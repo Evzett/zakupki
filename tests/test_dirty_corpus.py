@@ -165,17 +165,15 @@ def test_upload_zip_cp866_names(tmp_path):
     assert rejected == [{'name': 'b.zip', 'size': 44, 'readable': 'unsupported', 'note': 'архив повреждён'}]
 
 
-@pytest.mark.xfail(strict=True, reason='Артём: packages.accept_files не распаковывает архив в архиве — '
-                                       'вложенный .zip отклоняется, ТЗ из него теряется')
-def test_upload_nested_zip(tmp_path):
+def test_upload_nested_zip(tmp_path):            # ZAKUP-88-2, закрыт в ZAKUP-99 (reviser/uploads.py)
     from reviser.packages import accept_files
     saved, rejected = accept_files(tmp_path, [('a.zip', (CORPUS / '21_архив_в_архиве.zip').read_bytes())])
     assert 'ТЗ_вложенное.docx' in [p.name for p in saved], rejected
 
 
-@pytest.mark.xfail(strict=True, reason='Артём: загрузка пакета не принимает .rar (ACCEPTED без .rar/.7z), '
-                                       'хотя в ЕИС пакеты часто в rar')
-def test_upload_rar(tmp_path):
+def test_upload_rar(tmp_path):                   # ZAKUP-88-3, закрыт в ZAKUP-99 (reviser/uploads.py)
+    if not HAS_UNRAR:
+        pytest.skip('нет 7z / unrar / bsdtar — .rar не распаковать')
     from reviser.packages import accept_files
     saved, rejected = accept_files(tmp_path, [('a.rar', rar4_stored('TZ.docx', _docx_bytes()))])
     assert [p.name for p in saved] == ['TZ.docx'], rejected

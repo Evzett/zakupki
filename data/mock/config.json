@@ -36,11 +36,12 @@
  ],
  "limits": {
   "extensions": [
+   ".7z",
    ".doc",
    ".docx",
    ".pdf",
+   ".rar",
    ".rtf",
-   ".txt",
    ".zip"
   ],
   "max_file_mb": 50,

@@ -5,7 +5,6 @@
 """
 from __future__ import annotations
 
-import io
 import json
 import os
 import re
@@ -18,18 +17,17 @@ from typing import Literal
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
-from . import store, views
+from . import store, uploads, views
 from .config import ROOT
 
 router = APIRouter(prefix='/api')
 
-READABLE = {'.docx', '.doc', '.pdf'}
-ACCEPTED = READABLE | {'.rtf', '.txt', '.zip'}
-MAX_FILE = 50 * 1024 * 1024
-MAX_FILES = 30
-MAX_UNZIPPED = 200 * 1024 * 1024
+READABLE = uploads.DOCS                      # что идёт в проверку из папки пакета
+ACCEPTED = uploads.ACCEPTED                  # что принимаем на загрузке (архивы распаковываем)
+MAX_FILE, MAX_FILES, MAX_UNZIPPED = uploads.MAX_FILE, uploads.MAX_FILES, uploads.MAX_UNZIPPED
 WORKERS = threading.BoundedSemaphore(int(os.environ.get('REVISER_WORKERS', '2')))
 ETALON_DIR = ROOT / 'data' / 'etalons'
 
@@ -42,90 +40,24 @@ STATUS_RU = {'new': 'Не проверялся', 'checking': 'Проверяет
              'failed': 'Ошибка проверки'}
 
 
-# ---------- что прочитаем (экран 07, шаг 1) ----------
+# ---------- приём файлов и «что прочитаем» (экран 07, шаг 1) — reviser/uploads.py ----------
 
-def _pdf_info(p: Path) -> tuple[int, int]:
-    import pymupdf
-
-    from .ingest import _pdf_page_is_text
-    with pymupdf.open(str(p)) as doc:
-        return sum(_pdf_page_is_text(pg.get_text('blocks')) for pg in doc), doc.page_count
+readable = uploads.classify
 
 
-def readable(p: Path) -> dict:
-    suf, size = p.suffix.lower(), p.stat().st_size
-    info = {'name': p.name, 'size': size}
-    if suf == '.docx':
-        return {**info, 'readable': 'ok', 'note': 'прочитаем'}
-    if suf == '.doc':
-        return {**info, 'readable': 'convert', 'note': 'старый формат — переведём в DOCX'}
-    if suf == '.pdf':
-        try:
-            text, total = _pdf_info(p)
-        except Exception:  # noqa: BLE001
-            return {**info, 'readable': 'unsupported', 'note': 'PDF не открывается — файл повреждён или защищён'}
-        if not text:
-            return {**info, 'readable': 'scan', 'note': 'скан или чертёж — текст не распознать'}
-        note = 'прочитаем' if text == total else f'прочитаем {text} из {total} стр., остальные — чертежи или сканы'
-        return {**info, 'readable': 'ok', 'note': note, 'pages': total}
-    return {**info, 'readable': 'unsupported', 'note': f'формат {suf or "без расширения"} не читаем — сохраните в DOCX или PDF'}
+def accept_files(dst_dir: Path, files: list[tuple[str, bytes]]) -> tuple[list[Path], list[dict]]:
+    """Сохранить загрузку через uploads.save_uploads: (сохранённые файлы, отказы для ответа). Лимиты — ValueError."""
+    items = uploads.save_uploads(files, dst_dir)
+    return [it['path'] for it in items if it['path']], [uploads.public(it) for it in items if not it['path']]
 
 
-def _safe_name(name: str) -> str:
-    name = Path(name.replace('\\', '/')).name.strip()
-    return re.sub(r'[<>:"|?*\x00-\x1f]', '_', name) or 'file'
-
-
-def _zip_name(info: zipfile.ZipInfo) -> str:
-    if info.flag_bits & 0x800:          # имя уже в UTF-8
-        return info.filename
+def _receive(dst_dir: Path, files: list[tuple[str, bytes]]) -> tuple[list[Path], list[dict]]:
+    """Для ручек: (сохранённые файлы, строки ответа по каждому файлу); лимит → 400 с текстом из uploads."""
     try:
-        return info.filename.encode('cp437').decode('cp866')   # архивы из Windows и ЕИС
-    except (UnicodeEncodeError, UnicodeDecodeError):
-        return info.filename
-
-
-def _save(dst_dir: Path, name: str, data: bytes, rejected: list[dict]) -> Path | None:
-    name = _safe_name(name)
-    suf = Path(name).suffix.lower()
-    if suf not in ACCEPTED - {'.zip'}:
-        rejected.append({'name': name, 'size': len(data), 'readable': 'unsupported',
-                         'note': f'формат {suf or "без расширения"} не принимаем: нужны .docx, .doc, .pdf'})
-        return None
-    if len(data) > MAX_FILE:
-        rejected.append({'name': name, 'size': len(data), 'readable': 'unsupported', 'note': 'файл больше 50 МБ'})
-        return None
-    p = dst_dir / name
-    p.write_bytes(data)
-    return p
-
-
-def accept_files(dst_dir: Path, uploads: list[tuple[str, bytes]]) -> tuple[list[Path], list[dict]]:
-    """Сохранить загрузку: ZIP распаковать, имена обезвредить, лимиты проверить. Отказы — в ответ, не молча."""
-    saved, rejected = [], []
-    for name, data in uploads:
-        if Path(name).suffix.lower() == '.zip':
-            try:
-                zf = zipfile.ZipFile(io.BytesIO(data))
-            except zipfile.BadZipFile:
-                rejected.append({'name': _safe_name(name), 'size': len(data), 'readable': 'unsupported',
-                                 'note': 'архив повреждён'})
-                continue
-            total = sum(i.file_size for i in zf.infolist())
-            if total > MAX_UNZIPPED:
-                rejected.append({'name': _safe_name(name), 'size': len(data), 'readable': 'unsupported',
-                                 'note': 'после распаковки больше 200 МБ'})
-                continue
-            for info in zf.infolist():
-                if not info.is_dir():
-                    p = _save(dst_dir, _zip_name(info), zf.read(info), rejected)
-                    if p:
-                        saved.append(p)
-            continue
-        p = _save(dst_dir, name, data, rejected)
-        if p:
-            saved.append(p)
-    return saved, rejected
+        items = uploads.save_uploads(files, dst_dir)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return [it['path'] for it in items if it['path']], [uploads.public(it) for it in items]
 
 
 # ---------- реквизиты пакета из текста ----------
@@ -395,19 +327,21 @@ def packages_filters():
 
 @router.post('/packages')
 async def create_package(files: list[UploadFile] = File(...), title: str | None = None):
-    uploads = [(f.filename or 'file', await f.read()) for f in files]
+    got = [(f.filename or 'file', await f.read()) for f in files]
     pkg = store.create_package('Новый пакет')
-    saved, rejected = accept_files(store.package_dir(pkg['id']) / 'in', uploads)
-    if len(saved) > MAX_FILES:
+    try:
+        saved, items = await run_in_threadpool(_receive, store.package_dir(pkg['id']) / 'in', got)
+    except HTTPException:
         store.delete_package(pkg['id'])
         shutil.rmtree(store.package_dir(pkg['id']), ignore_errors=True)
-        raise HTTPException(400, f'В пакете {len(saved)} файлов, можно не больше {MAX_FILES}')
+        raise
     meta = detect_meta(quick_text(saved), ' '.join(p.name for p in saved))
     pkg = store.update_package(pkg['id'], title=title or _title_from(saved), files_count=len(saved), **meta)
-    store.log('uploaded', pkg['id'], files=[p.name for p in saved], rejected=[r['name'] for r in rejected])
+    store.log('uploaded', pkg['id'], files=[p.name for p in saved],
+              rejected=[f['name'] for f in items if f['readable'] == 'unsupported'])
     return {'id': pkg['id'], 'title': pkg['title'], 'purchase_number': pkg['purchase_number'],
             'customer': pkg['customer'], 'object_type': pkg['object_type'],
-            'files': [readable(p) for p in saved] + rejected,
+            'files': items,
             'suggested_etalon': suggest_etalon(pkg['object_type'])}
 
 
@@ -415,7 +349,8 @@ async def create_package(files: list[UploadFile] = File(...), title: str | None 
 async def add_files(pid: str, files: list[UploadFile] = File(...)):
     _pkg(pid)
     d = store.package_dir(pid) / 'in'
-    saved, rejected = accept_files(d, [(f.filename or 'file', await f.read()) for f in files])
+    saved, items = await run_in_threadpool(_receive, d, [(f.filename or 'file', await f.read()) for f in files])
+    rejected = [f for f in items if f['readable'] == 'unsupported']
     if sum(1 for p in d.iterdir() if p.is_file()) > MAX_FILES:
         for p in saved:
             p.unlink(missing_ok=True)
@@ -428,7 +363,7 @@ async def add_files(pid: str, files: list[UploadFile] = File(...)):
 @router.delete('/packages/{pid}/files/{name}')
 def delete_file(pid: str, name: str):
     _pkg(pid)
-    p = store.package_dir(pid) / 'in' / _safe_name(name)
+    p = store.package_dir(pid) / 'in' / uploads.safe_name(name)
     if not p.is_file():
         raise HTTPException(404, 'Файл не найден')
     p.unlink()

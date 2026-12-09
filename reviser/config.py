@@ -27,3 +27,10 @@ LLM_MODEL = os.environ.get('REVISER_MODEL', 'gemma4:26b')
 LLM_BATCH = int(os.environ.get('REVISER_BATCH', '12'))           # сегментов в одном запросе
 LLM_CONCURRENCY = int(os.environ.get('REVISER_CONCURRENCY', '6'))
 CACHE_DIR = Path(os.environ.get('REVISER_CACHE', ROOT / 'cache'))
+
+# ZAKUP-64: демо не должно висеть. Ограничиваем и один вызов, и весь этап; при срыве — откат на правила.
+LLM_CALL_TIMEOUT = float(os.environ.get('REVISER_CALL_TIMEOUT', '20'))      # один запрос к LLM, с
+LLM_RETRIES = int(os.environ.get('REVISER_RETRIES', '1'))                   # ретраев клиента OpenAI
+EXTRACT_DEADLINE = float(os.environ.get('REVISER_EXTRACT_DEADLINE', '45'))  # весь этап извлечения, с
+NORMS_HTTP_TIMEOUT = float(os.environ.get('REVISER_NORMS_TIMEOUT', '6'))    # один запрос статуса НПА, с
+NORMS_DEADLINE = float(os.environ.get('REVISER_NORMS_DEADLINE', '20'))      # весь этап статусов НПА, с

@@ -15,7 +15,7 @@ from docx.shared import Pt
 from docx.table import _Cell
 
 from .contracts import Finding, JobResult, Segment
-from .fix import apply_tracked_change, fix_text
+from .fix import apply_fixes, apply_tracked_change, build_fixes, fix_text
 from .texts import SEV_RU, TYPE_RU, sources_text
 
 
@@ -63,16 +63,24 @@ def write_review(result: JobResult, segments: list[Segment], review_src: dict[st
     for f in result.findings:
         for i, e in enumerate(f.evidence):
             per_file[e.file].append((f, i))
+    fixes_by_file: dict[str, list] = defaultdict(list)
+    for fx in build_fixes(result.norms, segments):      # готовые замены отменённых НПА (ZAKUP-89)
+        seg = segs.get(fx.segment_id)
+        if seg:
+            fixes_by_file[seg.file].append(fx)
     written = []
     applied: set[tuple[str, str]] = set()
     for fname, src in review_src.items():
         items = per_file.get(fname)
-        if not items:
+        fixes = fixes_by_file.get(fname)
+        if not items and not fixes:
             continue
         dst = out_dir / (Path(fname).stem + '.docx')
         shutil.copyfile(src, dst)
         doc = Document(str(dst))
-        for f, side in items:
+        if fixes:                                        # правки — до комментариев: перестройка абзаца
+            apply_fixes(doc, fixes, segments)            # снесла бы якорь комментария
+        for f, side in items or []:
             seg = segs.get(f.evidence[side].segment_id)
             para = _locate(doc, seg) if seg else None
             if para is None:
@@ -97,6 +105,10 @@ def write_summary(result: JobResult, path: Path) -> Path:
     errs = sum(f.severity == 'error' for f in result.findings)
     doc.add_paragraph(f'Замечаний: {len(result.findings)} (ошибок {errs}). НПА найдено: {len(result.norms)}. '
                       f'Время проверки: {result.stats.get("seconds_total", 0):.1f} с.')
+    fb = result.stats.get('extract_fallback')
+    if fb:
+        doc.add_paragraph(f'Внимание: LLM не ответил вовремя ({fb.get("reason")}), часть требований '
+                          f'({fb.get("rule_requirements", 0)} из {fb.get("segments", 0)} сегментов) извлечена правилами.')
     doc.add_heading('Противоречия и замечания', 1)
     t = doc.add_table(rows=1, cols=5)
     t.style = 'Table Grid'

@@ -67,10 +67,19 @@ def _parse_status(html: str) -> dict:
     return out
 
 
+def _reachable(client: httpx.Client, timeout: float = 3.0) -> bool:
+    """Быстрая проба: есть ли вообще сеть до standartgost.ru. Нет — работаем только из кэша."""
+    try:
+        client.get('https://standartgost.ru/', timeout=timeout, follow_redirects=True)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def fetch_status(code: str, client: httpx.Client) -> dict:
     url = _standartgost_url(code)
     try:
-        r = client.get(url, timeout=6, follow_redirects=True)
+        r = client.get(url, timeout=config.NORMS_HTTP_TIMEOUT, follow_redirects=True)
         if r.status_code == 200:
             d = _parse_status(r.text)
             d['source_url'] = url
@@ -92,11 +101,27 @@ def check_status(norms: list[NormRef], online: bool = True, max_age_days: float 
         elif online:
             todo.append(n)
     if todo:
-        with httpx.Client(headers=UA) as client, ThreadPoolExecutor(4) as ex:
-            for n, d in zip(todo, ex.map(lambda n: fetch_status(n.code, client), todo)):
+        client = httpx.Client(headers=UA)
+        if not _reachable(client):           # сети нет — оставляем статусы из кэша/непроверенными, не висим
+            client.close()
+            con.commit()
+            con.close()
+            return norms
+        deadline = time.time() + config.NORMS_DEADLINE
+        ex = ThreadPoolExecutor(4)
+        try:
+            futs = {ex.submit(fetch_status, n.code, client): n for n in todo}
+            for fut, n in futs.items():
+                try:
+                    d = fut.result(timeout=max(0.0, deadline - time.time()))
+                except Exception:            # noqa: BLE001 — таймаут этапа/запроса: НПА остаётся непроверенным
+                    continue
                 n.__dict__.update({k: v for k, v in d.items() if k in NormRef.model_fields})
                 if d['status'] != 'not_found' or 'сеть' not in (d.get('note') or ''):
                     con.execute('REPLACE INTO norms VALUES (?, ?, ?)', (n.code, json.dumps(d, ensure_ascii=False), time.time()))
+        finally:
+            ex.shutdown(wait=False, cancel_futures=True)
+            client.close()
         con.commit()
     con.close()
     return norms

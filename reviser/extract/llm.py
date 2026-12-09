@@ -11,10 +11,11 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from openai import OpenAI
-
 from .. import config
 from ..contracts import Requirement, Segment
+
+# openai импортируется лениво в make_client: пакет нужен только для похода в API, а extract_requirements
+# можно вызвать с уже готовым клиентом (в т. ч. поддельным в тестах) без установленного openai.
 
 SYSTEM = """Ты извлекаешь количественные и сроковые требования из технического задания госзакупки (44-ФЗ).
 Верни ТОЛЬКО JSON вида {"requirements": [ ... ]}. Каждый элемент:
@@ -42,12 +43,16 @@ class LLMStats:
     errors: list[str] = field(default_factory=list)
     invalid_json: int = 0
     cost: float = 0.0              # из usage.cost (RouterAI отдаёт стоимость запроса)
+    timed_out: bool = False        # этап упёрся в дедлайн — часть пачек не ответила
+    fallback_ids: list[str] = field(default_factory=list)  # сегменты, которые надо добрать правилами
 
 
-def make_client() -> OpenAI:
+def make_client() -> 'OpenAI':
     if not config.LLM_API_KEY:
         raise RuntimeError('Нет ROUTERAI_API_KEY в .env')
-    return OpenAI(base_url=config.LLM_BASE_URL, api_key=config.LLM_API_KEY, timeout=120, max_retries=2)
+    from openai import OpenAI
+    return OpenAI(base_url=config.LLM_BASE_URL, api_key=config.LLM_API_KEY,
+                  timeout=config.LLM_CALL_TIMEOUT, max_retries=config.LLM_RETRIES)
 
 
 def _parse_json(text: str) -> dict:
@@ -68,7 +73,8 @@ def _user_prompt(batch: list[Segment]) -> str:
 
 
 def extract_batch(client: OpenAI, model: str, batch: list[Segment], stats: LLMStats,
-                  json_mode: bool = True) -> list[Requirement]:
+                  json_mode: bool = True) -> tuple[list[Requirement], bool]:
+    """Вернуть (требования, ответил_ли). ok=False — сбой API или так и не вернулся валидный JSON."""
     msgs = [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': _user_prompt(batch)}]
     kw = {'response_format': {'type': 'json_object'}} if json_mode else {}
     t0 = time.perf_counter()
@@ -80,7 +86,7 @@ def extract_batch(client: OpenAI, model: str, batch: list[Segment], stats: LLMSt
                 kw = {}
                 continue
             stats.errors.append(f'{type(exc).__name__}: {str(exc)[:200]}')
-            return []
+            return [], False
         stats.calls += 1
         if r.usage:
             stats.prompt_tokens += r.usage.prompt_tokens or 0
@@ -100,27 +106,44 @@ def extract_batch(client: OpenAI, model: str, batch: list[Segment], stats: LLMSt
                     req.segment_id = batch[0].segment_id
                 out.append(req)
             stats.seconds += time.perf_counter() - t0
-            return out
+            return out, True
         except Exception:  # noqa: BLE001
             stats.invalid_json += 1
             msgs = msgs + [{'role': 'assistant', 'content': content[:2000]},
                            {'role': 'user', 'content': 'Ответ не является корректным JSON. Верни только JSON {"requirements": [...]}.'}]
     stats.seconds += time.perf_counter() - t0
-    return []
+    return [], False
 
 
 def extract_requirements(segments: list[Segment], model: str | None = None, batch_size: int | None = None,
-                         concurrency: int | None = None, client: OpenAI | None = None) -> tuple[list[Requirement], LLMStats]:
+                         concurrency: int | None = None, client: OpenAI | None = None,
+                         deadline: float | None = None) -> tuple[list[Requirement], LLMStats]:
+    """Извлечь требования пачками параллельно. Весь этап ограничен дедлайном (config.EXTRACT_DEADLINE):
+    пачки, не ответившие в срок или со сбоем, помечаются в stats.fallback_ids — их добирает пайплайн
+    экстрактором на правилах, чтобы демо не висело из-за одного медленного ответа LLM."""
     model = model or config.LLM_MODEL
     batch_size = batch_size or config.LLM_BATCH
     client = client or make_client()
     stats = LLMStats()
     batches = [segments[i:i + batch_size] for i in range(0, len(segments), batch_size)]
+    deadline_ts = time.perf_counter() + (deadline if deadline is not None else config.EXTRACT_DEADLINE)
     reqs: list[Requirement] = []
     wall = time.perf_counter()
-    with cf.ThreadPoolExecutor(max_workers=concurrency or config.LLM_CONCURRENCY) as ex:
-        for res in ex.map(lambda b: extract_batch(client, model, b, stats), batches):
-            reqs.extend(res)
+    ex = cf.ThreadPoolExecutor(max_workers=concurrency or config.LLM_CONCURRENCY)
+    try:
+        futs = {ex.submit(extract_batch, client, model, b, stats): b for b in batches}
+        for fut, batch in futs.items():
+            remaining = deadline_ts - time.perf_counter()
+            try:
+                res, ok = fut.result(timeout=max(0.0, remaining))
+                reqs.extend(res)
+                if not ok:
+                    stats.fallback_ids.extend(s.segment_id for s in batch)
+            except cf.TimeoutError:
+                stats.timed_out = True
+                stats.fallback_ids.extend(s.segment_id for s in batch)
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)   # не ждём зависшие пачки: у вызова свой таймаут
     stats.seconds = time.perf_counter() - wall
     by_id = {s.segment_id: s for s in segments}
     for i, r in enumerate(reqs):

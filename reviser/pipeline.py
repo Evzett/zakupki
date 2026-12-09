@@ -6,6 +6,7 @@ import time
 import uuid
 from pathlib import Path
 
+from .checkers.norm_value import check_norm_values
 from .checkers.norms_status import check_status, norm_findings
 from .checkers.solver import check, group_requirements
 from .checkers.xrefs import xref_findings
@@ -46,9 +47,17 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
         from .extract.llm import extract_requirements
         model = model or LLM_MODEL
         reqs, llm_stats = extract_requirements(cand, model=model)
+        if llm_stats.fallback_ids:                          # ZAKUP-64: LLM не ответил вовремя — добираем правилами
+            miss = {s.segment_id for s in cand} & set(llm_stats.fallback_ids)
+            rule_reqs = extract_rules([s for s in cand if s.segment_id in miss])
+            reqs = reqs + rule_reqs
+            stats['extract_fallback'] = {'reason': 'timeout' if llm_stats.timed_out else 'llm_error',
+                                         'segments': len(miss), 'rule_requirements': len(rule_reqs)}
+            for i, r in enumerate(reqs):                     # req_id должны остаться уникальными после слияния
+                r.req_id = f'r{i}'
         stats['llm'] = {'model': model, 'cost_rub': round(llm_stats.cost, 4), 'calls': llm_stats.calls, 'prompt_tokens': llm_stats.prompt_tokens,
                         'completion_tokens': llm_stats.completion_tokens, 'invalid_json': llm_stats.invalid_json,
-                        'errors': llm_stats.errors[:5]}
+                        'timed_out': llm_stats.timed_out, 'errors': llm_stats.errors[:5]}
     else:
         reqs = extract_rules(cand)
     stats['seconds_extract'] = time.perf_counter() - t
@@ -62,6 +71,7 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
     emb = embed_requirements(reqs) if use_llm else None
     stats['grouping'] = 'bge-m3' if emb else 'stems'
     findings = (check(reqs, segments, emb, stats) + norm_findings(job.norms, segments)
+                + check_norm_values(reqs, job.norms, segments, emb)
                 + xref_findings(segments, job.files, review_src)
                 + vague_findings(segments, use_llm=use_llm, model=model))
     for i, f in enumerate(findings):

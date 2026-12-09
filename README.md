@@ -138,6 +138,17 @@ docker compose --profile local up -d          # + Ollama на :11434 (закры
 Тесты разбора на файлах кейса (`tests/test_ingest.py`) берут папку `REVISER_DEMO_DIR` (по умолчанию `../пример Кейс 1`)
 и пропускаются, если её нет.
 
+**Выбор LLM на стенде** — автоматический (`reviser/config.py`, `resolve_llm`):
+- есть `ROUTERAI_API_KEY` в `.env` → работаем через RouterAI (модель из `.env`);
+- ключа нет → ходим в локальную **Ollama** по `OLLAMA_URL` — защита без интернета и закрытый контур.
+
+Модель Ollama — `OLLAMA_MODEL` (по умолчанию `qwen3.5-9b`); при первом `up` она один раз
+собирается командой `ollama create` из рецепта `ollama/<OLLAMA_MODEL>.Modelfile` в volume `ollama`
+(несколько минут, сервис `api` ждёт готовности), дальше старт мгновенный.
+`qwen3.5-9b` собирается из [Qwen/Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B) (GGUF Q4_K_M,
+~5.5 ГБ — влезает в 8 ГБ VRAM); другой репозиторий/квант — строка `FROM` в Modelfile.
+Другая модель целиком — свой `ollama/<имя>.Modelfile` и `OLLAMA_MODEL=<имя> docker compose up --build`.
+
 Для .doc нужен **LibreOffice** (`soffice` в PATH): он даёт координаты таблиц и Word-рецензию.
 На Windows без LibreOffice .doc конвертирует установленный MS Word; если нет и его —
 antiword: только текст, без рецензии.

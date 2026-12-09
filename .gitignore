@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 out/
 cache/
+data/
 .pytest_cache/
 logs_ui.txt
 data/demo/
@@ -13,3 +14,4 @@ frontend/dist/
 data/eis/
 models/
 data/app/
+docs/misha/

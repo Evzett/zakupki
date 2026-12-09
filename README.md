@@ -127,12 +127,14 @@ python -m bench.run_bench --rules --models anthropic/claude-haiku-5.5 --repeats 
 ```
 
 Для .doc нужен **LibreOffice** (`soffice` в PATH): он даёт координаты таблиц и Word-рецензию.
-Без LibreOffice .doc читается через antiword: только текст, без рецензии.
+На Windows без LibreOffice .doc конвертирует установленный MS Word; если нет и его —
+antiword: только текст, без рецензии.
 
 ## Конвейер
 
 ```text
-ingest.py          DOCX/DOC/PDF -> Segment (файл, раздел, абзац или ячейка таблицы, текст)
+ingest.py          DOCX/DOC/PDF -> Segment (файл, раздел, абзац или ячейка таблицы, текст, norm)
+normalize.py       Segment.norm для поиска: «20 (двадцати) дней» -> «20 дней», латиница-двойник -> кириллица
 extract/prefilter  в LLM — только сегменты с «число + единица/срок»
 extract/llm.py     OpenAI-совместимый API (по умолчанию локальная Ollama) -> Requirement JSON (object, parameter, operator,
                    value, unit, multiplier, aggregate, quote); пачки по 12 сегментов, параллельно

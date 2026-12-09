@@ -1,7 +1,7 @@
 """Сверка настоящего API с ТЗ на бэкенд (docs/backend-spec.md, 4.1–4.9), ZAKUP-98.
 
 Ручки экранов 01–07 проверяет tests/test_packages.py; здесь — то, что добавлено по итогам сверки:
-фильтры и поля экрана 08 в GET /api/eis/stats (4.9).
+фильтры и поля экрана 08 в GET /api/eis/stats (4.9), «проверьте год редакции» для НПА (4.7).
 """
 from __future__ import annotations
 
@@ -58,3 +58,13 @@ def test_eis_stats_filters(eis_dir):
     s = get(region='Таймырский')
     assert s['checked'] == 1 and s['kpi']['share_errors'] == 0 and s['filters']['region'] == 'Таймырский'
     assert get()['checked'] == 3                                          # срез не трогает базу
+
+
+def test_norm_action_future_year_with_dot():
+    """ТЗ 4.7: not_found с годом редакции в будущем — «проверьте год редакции», и для «СП 4.13130.2099» (через точку)."""
+    from reviser.contracts import NormRef
+    from reviser.views import _norm_action
+    nf = lambda code: NormRef(code=code, type='SP', status='not_found')  # noqa: E731
+    assert _norm_action(nf('СП 4.13130.2099')) == 'проверьте год редакции'
+    assert _norm_action(nf('ГОСТ 30735-2099')) == 'проверьте год редакции'
+    assert _norm_action(nf('СП 4.13130.2013')).startswith('не нашли')

@@ -8,6 +8,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -283,7 +284,7 @@ def canon_dim(r: Requirement) -> str:
 
 # ---------- экран 05: НПА ----------
 
-_YEAR = re.compile(r'[-–](\d{2,4})\s*$')
+_YEAR = re.compile(r'[.\-–](\d{4})\s*$')    # как в checkers/norms_status.py: «СП 4.13130.2027», «ГОСТ 1-2027»
 
 
 def _norm_action(n: NormRef) -> str:
@@ -293,7 +294,7 @@ def _norm_action(n: NormRef) -> str:
         return 'документ отменён: убрать ссылку или заменить действующим'
     if n.status == 'not_found':
         m = _YEAR.search(n.code)
-        if m and len(m.group(1)) == 4 and int(m.group(1)) > 2026:
+        if m and int(m.group(1)) > date.today().year:
             return 'проверьте год редакции'
         return 'не нашли в справочнике: проверьте обозначение'
     if n.status == 'unchecked':

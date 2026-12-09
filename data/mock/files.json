@@ -1,0 +1,28 @@
+{
+ "files": [
+  {
+   "name": "Описание объекта закупки.docx",
+   "status": "parsed",
+   "segments": 16,
+   "note": "",
+   "short": "Описание объекта закупки",
+   "findings": 6
+  },
+  {
+   "name": "Приложение 1 к ТЗ Котельная.docx",
+   "status": "parsed",
+   "segments": 8,
+   "note": "",
+   "short": "Прил. 1 Котельная",
+   "findings": 5
+  },
+  {
+   "name": "Приложение 2 к ТЗ Сети.docx",
+   "status": "parsed",
+   "segments": 6,
+   "note": "",
+   "short": "Прил. 2 Сети",
+   "findings": 2
+  }
+ ]
+}

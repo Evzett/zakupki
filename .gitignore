@@ -4,7 +4,8 @@ __pycache__/
 *.pyc
 out/
 cache/
-data/
+data/*
+!data/mock/
 .pytest_cache/
 logs_ui.txt
 data/demo/

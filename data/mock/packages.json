@@ -1,0 +1,103 @@
+{
+ "items": [
+  {
+   "id": "a1b2c3d4e5f6",
+   "title": "Котельная и сети, пос. Хета",
+   "purchase_number": "0319300000126000017",
+   "customer": "МКУ «Служба заказчика»",
+   "object_type": "котельная",
+   "files_count": 3,
+   "status": "has_errors",
+   "status_ru": "Есть ошибки",
+   "counts": {
+    "errors": 7,
+    "review": 1,
+    "scans": 0,
+    "norms_bad": 2
+   },
+   "progress": null,
+   "job_id": "j0b000000001",
+   "created_at": "2026-12-09T10:42:00+07:00"
+  },
+  {
+   "status_ru": "Проверяется",
+   "progress": {
+    "step": "Сверка между файлами и с НПА",
+    "percent": 60,
+    "stage": "check"
+   },
+   "job_id": null,
+   "id": "b2c3d4e5f6a1",
+   "title": "Школа на 50 мест, г. Дудинка",
+   "purchase_number": "0319300000126000231",
+   "customer": "МКУ «Служба заказчика»",
+   "object_type": "школа",
+   "files_count": 4,
+   "status": "checking",
+   "counts": {
+    "errors": 0,
+    "review": 0,
+    "scans": 0,
+    "norms_bad": 0
+   },
+   "created_at": "2026-12-09T09:15:00+07:00"
+  },
+  {
+   "status_ru": "Нужно проверить",
+   "progress": null,
+   "job_id": null,
+   "id": "c3d4e5f6a1b2",
+   "title": "Детский сад, с. Хатанга",
+   "purchase_number": "0319300000126000188",
+   "customer": "КГКУ «УКС»",
+   "object_type": "детский сад",
+   "files_count": 5,
+   "status": "review",
+   "counts": {
+    "errors": 0,
+    "review": 3,
+    "scans": 1,
+    "norms_bad": 1
+   },
+   "created_at": "2026-12-08T16:20:00+07:00"
+  },
+  {
+   "status_ru": "Без ошибок",
+   "progress": null,
+   "job_id": null,
+   "id": "d4e5f6a1b2c3",
+   "title": "Водоснабжение, пос. Диксон",
+   "purchase_number": "0319300000126000145",
+   "customer": "Администрация пос. Диксон",
+   "object_type": "водоснабжение",
+   "files_count": 3,
+   "status": "clean",
+   "counts": {
+    "errors": 0,
+    "review": 0,
+    "scans": 0,
+    "norms_bad": 0
+   },
+   "created_at": "2026-12-07T11:05:00+07:00"
+  },
+  {
+   "status_ru": "Возвращён заказчику",
+   "progress": null,
+   "job_id": null,
+   "id": "e5f6a1b2c3d4",
+   "title": "Очистные сооружения, с. Караул",
+   "purchase_number": "0319300000126000102",
+   "customer": "КГКУ «УКС»",
+   "object_type": "очистные сооружения",
+   "files_count": 6,
+   "status": "returned",
+   "counts": {
+    "errors": 2,
+    "review": 1,
+    "scans": 2,
+    "norms_bad": 2
+   },
+   "created_at": "2026-12-05T14:40:00+07:00"
+  }
+ ]
+}

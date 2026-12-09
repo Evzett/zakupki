@@ -1,0 +1,256 @@
+{
+ "generated_at": "2026-12-09T10:00:00",
+ "notices": {
+  "total": 120,
+  "imported": 120
+ },
+ "checked": 120,
+ "no_tz": 0,
+ "check_failed": 0,
+ "with_findings": 81,
+ "with_findings_pct": 67.5,
+ "with_errors": 75,
+ "with_errors_pct": 62.5,
+ "findings_total": 209,
+ "findings_per_package": 1.74,
+ "severity": {
+  "error": 176,
+  "review": 33
+ },
+ "types": [
+  {
+   "type": "arithmetic",
+   "name": "не сходится арифметика",
+   "findings": 41,
+   "packages": 35,
+   "share_pct": 29.2
+  },
+  {
+   "type": "norm_status",
+   "name": "НПА отменён или заменён",
+   "findings": 38,
+   "packages": 31,
+   "share_pct": 25.8
+  },
+  {
+   "type": "broken_xref",
+   "name": "ссылка на несуществующее приложение или пункт",
+   "findings": 38,
+   "packages": 31,
+   "share_pct": 25.8
+  },
+  {
+   "type": "vague_requirement",
+   "name": "неизмеримая формулировка",
+   "findings": 33,
+   "packages": 27,
+   "share_pct": 22.5
+  },
+  {
+   "type": "unit_mismatch",
+   "name": "разные единицы / виды дней",
+   "findings": 35,
+   "packages": 27,
+   "share_pct": 22.5
+  },
+  {
+   "type": "value_mismatch",
+   "name": "разные значения в файлах",
+   "findings": 24,
+   "packages": 22,
+   "share_pct": 18.3
+  }
+ ],
+ "old_norms": {
+  "packages": 36,
+  "share_pct": 30.0,
+  "packages_with_norms": 36,
+  "top": [
+   {
+    "code": "СНиП 41-01-2003",
+    "status": "replaced",
+    "replaced_by": "СП 60.13330.2020",
+    "packages": 12
+   },
+   {
+    "code": "СНиП 23-01-99",
+    "status": "replaced",
+    "replaced_by": "СП 131.13330.2020",
+    "packages": 11
+   },
+   {
+    "code": "СП 53-101-98",
+    "status": "cancelled",
+    "replaced_by": null,
+    "packages": 8
+   },
+   {
+    "code": "СНиП 2.04.01-85",
+    "status": "replaced",
+    "replaced_by": "СП 30.13330.2020",
+    "packages": 5
+   }
+  ]
+ },
+ "customers": [
+  {
+   "customer": "Администрация Таймырского района",
+   "checked": 24,
+   "with_findings": 15,
+   "share_pct": 62.5,
+   "findings": 34
+  },
+  {
+   "customer": "МКУ «Служба заказчика»",
+   "checked": 28,
+   "with_findings": 17,
+   "share_pct": 60.7,
+   "findings": 49
+  },
+  {
+   "customer": "Администрация пос. Диксон",
+   "checked": 33,
+   "with_findings": 19,
+   "share_pct": 57.6,
+   "findings": 57
+  },
+  {
+   "customer": "КГКУ «УКС»",
+   "checked": 35,
+   "with_findings": 30,
+   "share_pct": 85.7,
+   "findings": 69
+  }
+ ],
+ "months": [
+  {
+   "month": "2026-07",
+   "checked": 23,
+   "share_pct": 65.2
+  },
+  {
+   "month": "2026-08",
+   "checked": 22,
+   "share_pct": 77.3
+  },
+  {
+   "month": "2026-09",
+   "checked": 15,
+   "share_pct": 66.7
+  },
+  {
+   "month": "2026-10",
+   "checked": 11,
+   "share_pct": 54.5
+  },
+  {
+   "month": "2026-11",
+   "checked": 26,
+   "share_pct": 76.9
+  },
+  {
+   "month": "2026-12",
+   "checked": 23,
+   "share_pct": 56.5
+  }
+ ],
+ "methods": [
+  {
+   "method": "Открытый конкурс в электронной форме",
+   "checked": 67,
+   "share_pct": 61.2
+  },
+  {
+   "method": "Электронный аукцион",
+   "checked": 53,
+   "share_pct": 75.5
+  }
+ ],
+ "files": {
+  "total": 464,
+  "ok": 464,
+  "duplicates": 0,
+  "failed": 0,
+  "to_check": 464,
+  "by_ext": {
+   ".docx": 464
+  },
+  "scans": 112,
+  "parse_failed": 0,
+  "size_mb": 703.8
+ },
+ "run": {
+  "cost_rub": 214.11,
+  "avg_seconds": 33.4,
+  "llm": 120,
+  "rules": 0
+ },
+ "kpi": {
+  "checked": 120,
+  "downloaded": 120,
+  "share_errors": 0.625,
+  "share_old_norms": 0.3,
+  "cost_rub": 214.11,
+  "cost_per_package_rub": 1.78
+ },
+ "by_month": [
+  {
+   "month": "2026-07",
+   "share_errors": 0.522,
+   "checked": 23
+  },
+  {
+   "month": "2026-08",
+   "share_errors": 0.727,
+   "checked": 22
+  },
+  {
+   "month": "2026-09",
+   "share_errors": 0.6,
+   "checked": 15
+  },
+  {
+   "month": "2026-10",
+   "share_errors": 0.545,
+   "checked": 11
+  },
+  {
+   "month": "2026-11",
+   "share_errors": 0.731,
+   "checked": 26
+  },
+  {
+   "month": "2026-12",
+   "share_errors": 0.565,
+   "checked": 23
+  }
+ ],
+ "top_bad_norms": [
+  {
+   "code": "СНиП 41-01-2003",
+   "replaced_by": "СП 60.13330.2020",
+   "count": 12
+  },
+  {
+   "code": "СНиП 23-01-99",
+   "replaced_by": "СП 131.13330.2020",
+   "count": 11
+  },
+  {
+   "code": "СП 53-101-98",
+   "replaced_by": null,
+   "count": 8
+  },
+  {
+   "code": "СНиП 2.04.01-85",
+   "replaced_by": "СП 30.13330.2020",
+   "count": 5
+  }
+ ],
+ "filters": {
+  "year": null,
+  "region": null,
+  "method": null,
+  "object": null
+ }
+}

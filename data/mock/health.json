@@ -1,0 +1,10 @@
+{
+ "ok": false,
+ "model": "gemma4:26b",
+ "llm": false,
+ "llm_local": true,
+ "embed_model": "bge-m3",
+ "libreoffice": true,
+ "norms_cache": true,
+ "version": "dev"
+}

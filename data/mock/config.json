@@ -1,0 +1,49 @@
+{
+ "default_model": "gemma4:26b",
+ "models": [
+  {
+   "id": "gemma4:26b",
+   "label": "Gemma 4 26B — локально, сервер с видеокартой 16–24 ГБ (4 из 4, 6 с)"
+  },
+  {
+   "id": "ministral-3:14b",
+   "label": "Ministral 14B — локально, ноутбук с видеокартой 8 ГБ (4 из 4, 35 с)"
+  }
+ ],
+ "demo_files": [],
+ "modes": [
+  {
+   "id": "full",
+   "label": "Полная проверка",
+   "hint": "модель находит требования, солвер сверяет",
+   "eta_sec": 90,
+   "cost_rub": 0.0
+  },
+  {
+   "id": "quick",
+   "label": "Быстрая проверка",
+   "hint": "только правила и НПА, без модели",
+   "eta_sec": 0,
+   "cost_rub": 0.0
+  }
+ ],
+ "etalons": [
+  {
+   "id": "boiler_solid_fuel_44fz",
+   "title": "Типовое ТЗ: блочно-модульная котельная (БМК) на твёрдом топливе (уголь)",
+   "object_type": "котельная"
+  }
+ ],
+ "limits": {
+  "extensions": [
+   ".doc",
+   ".docx",
+   ".pdf",
+   ".rtf",
+   ".txt",
+   ".zip"
+  ],
+  "max_file_mb": 50,
+  "max_files": 30
+ }
+}

@@ -1,0 +1,553 @@
+{
+ "job_id": "j0b000000001",
+ "package_id": "a1b2c3d4e5f6",
+ "stage": "done",
+ "mode": "quick",
+ "model": null,
+ "error": null,
+ "steps": [
+  {
+   "key": "ingest",
+   "title": "Разбор файлов",
+   "state": "done",
+   "detail": "3 файлов, 30 абзацев"
+  },
+  {
+   "key": "extract",
+   "title": "Поиск требований",
+   "state": "done",
+   "detail": "13 требований с числами"
+  },
+  {
+   "key": "check",
+   "title": "Сверка между файлами и с НПА",
+   "state": "done",
+   "detail": "8 замечаний, 4 НПА"
+  },
+  {
+   "key": "report",
+   "title": "Готовим Word с замечаниями",
+   "state": "done",
+   "detail": "готово"
+  }
+ ],
+ "result": {
+  "job_id": "j0b000000001",
+  "stage": "done",
+  "files": [
+   {
+    "name": "Описание объекта закупки.docx",
+    "status": "parsed",
+    "segments": 16,
+    "note": ""
+   },
+   {
+    "name": "Приложение 1 к ТЗ Котельная.docx",
+    "status": "parsed",
+    "segments": 8,
+    "note": ""
+   },
+   {
+    "name": "Приложение 2 к ТЗ Сети.docx",
+    "status": "parsed",
+    "segments": 6,
+    "note": ""
+   }
+  ],
+  "findings": [
+   {
+    "finding_id": "F1",
+    "type": "arithmetic",
+    "severity": "error",
+    "title": "Не сходится с составом: суммарная установленная тепловая мощность",
+    "evidence": [
+     {
+      "segment_id": "Приложение 1 к ТЗ Котельная.docx#p1",
+      "file": "Приложение 1 к ТЗ Котельная.docx",
+      "section": "1. Тепломеханическое оборудование",
+      "quote": "ых котла номинальной тепловой мощностью 0,1 МВт кажд"
+     },
+     {
+      "segment_id": "Описание объекта закупки.docx#p3",
+      "file": "Описание объекта закупки.docx",
+      "section": "2. Котельная",
+      "quote": "ая мощность котельной должна составлять не менее 0,4 МВт."
+     }
+    ],
+    "calculation": "3 × 0,1 МВт = 0,3 МВт, требуется ≥ 0,4 МВт",
+    "recommendation": "Привести количество/мощность единиц и суммарное требование к согласованным значениям во всех файлах",
+    "source": "solver",
+    "fixes": []
+   },
+   {
+    "finding_id": "F2",
+    "type": "value_mismatch",
+    "severity": "error",
+    "title": "Разные значения: гарантийный срок",
+    "evidence": [
+     {
+      "segment_id": "Описание объекта закупки.docx#p5",
+      "file": "Описание объекта закупки.docx",
+      "section": "3. Гарантия",
+      "quote": "нтийный срок на оборудование составляет 24 месяца с да"
+     },
+     {
+      "segment_id": "Приложение 1 к ТЗ Котельная.docx#p3",
+      "file": "Приложение 1 к ТЗ Котельная.docx",
+      "section": "2. Гарантия",
+      "quote": "нтийный срок на оборудование составляет 12 месяцев с да"
+     }
+    ],
+    "calculation": "24 месяца vs 12 месяцев",
+    "recommendation": "Привести значение к единому во всех файлах пакета",
+    "source": "solver",
+    "fixes": [
+     {
+      "group": "P2",
+      "file": "Приложение 1 к ТЗ Котельная.docx",
+      "segment_id": "Приложение 1 к ТЗ Котельная.docx#p3",
+      "old": "12 месяцев",
+      "new": "24 месяца",
+      "why": "Привести к значению из файла Описание объекта закупки.docx",
+      "verified": true,
+      "check_note": "солвер перепроверил: противоречия ушли, новых нет",
+      "source": "rules"
+     }
+    ]
+   },
+   {
+    "finding_id": "F3",
+    "type": "value_mismatch",
+    "severity": "error",
+    "title": "Разные значения: гарантийный срок",
+    "evidence": [
+     {
+      "segment_id": "Приложение 1 к ТЗ Котельная.docx#p3",
+      "file": "Приложение 1 к ТЗ Котельная.docx",
+      "section": "2. Гарантия",
+      "quote": "нтийный срок на оборудование составляет 12 месяцев с да"
+     },
+     {
+      "segment_id": "Приложение 2 к ТЗ Сети.docx#p1",
+      "file": "Приложение 2 к ТЗ Сети.docx",
+      "section": "1. Гарантия",
+      "quote": "нтийный срок на оборудование составляет 24 месяца с да"
+     }
+    ],
+    "calculation": "12 месяцев vs 24 месяца",
+    "recommendation": "Привести значение к единому во всех файлах пакета",
+    "source": "solver",
+    "fixes": [
+     {
+      "group": "P2",
+      "file": "Приложение 1 к ТЗ Котельная.docx",
+      "segment_id": "Приложение 1 к ТЗ Котельная.docx#p3",
+      "old": "12 месяцев",
+      "new": "24 месяца",
+      "why": "Привести к значению из файла Описание объекта закупки.docx",
+      "verified": true,
+      "check_note": "солвер перепроверил: противоречия ушли, новых нет",
+      "source": "rules"
+     }
+    ]
+   },
+   {
+    "finding_id": "F4",
+    "type": "unit_mismatch",
+    "severity": "error",
+    "title": "Разночтение по единицам срока: срок ремонта / срок ремонта",
+    "evidence": [
+     {
+      "segment_id": "Описание объекта закупки.docx#p7",
+      "file": "Описание объекта закупки.docx",
+      "section": "4. Гарантийный ремонт",
+      "quote": "рок гарантийного ремонта оборудования — 10 календарных дней."
+     },
+     {
+      "segment_id": "Приложение 1 к ТЗ Котельная.docx#p5",
+      "file": "Приложение 1 к ТЗ Котельная.docx",
+      "section": "3. Гарантийный ремонт",
+      "quote": "рок гарантийного ремонта оборудования — 10 рабочих дней."
+     }
+    ],
+    "calculation": "10 календарных дней vs 10 рабочих дней (1 рабочий день ≈ 1,4 календарного: 10 vs 14 кал. дн.)",
+    "recommendation": "Установить единый вид дней (календарные или рабочие) для однотипных сроков",
+    "source": "solver",
+    "fixes": [
+     {
+      "group": "P3",
+      "file": "Приложение 1 к ТЗ Котельная.docx",
+      "segment_id": "Приложение 1 к ТЗ Котельная.docx#p5",
+      "old": "10 рабочих дней",
+      "new": "10 календарных дней",
+      "why": "Привести к значению из файла Описание объекта закупки.docx",
+      "verified": true,
+      "check_note": "солвер перепроверил: противоречия ушли, новых нет",
+      "source": "rules"
+     }
+    ]
+   },
+   {
+    "finding_id": "F5",
+    "type": "unit_mismatch",
+    "severity": "error",
+    "title": "Разночтение по единицам срока: срок ремонта / срок ремонта",
+    "evidence": [
+     {
+      "segment_id": "Приложение 1 к ТЗ Котельная.docx#p5",
+      "file": "Приложение 1 к ТЗ Котельная.docx",
+      "section": "3. Гарантийный ремонт",
+      "quote": "рок гарантийного ремонта оборудования — 10 рабочих дней."
+     },
+     {
+      "segment_id": "Приложение 2 к ТЗ Сети.docx#p3",
+      "file": "Приложение 2 к ТЗ Сети.docx",
+      "section": "2. Гарантийный ремонт",
+      "quote": "рок гарантийного ремонта оборудования — 10 календарных дней."
+     }
+    ],
+    "calculation": "10 рабочих дней vs 10 календарных дней (1 рабочий день ≈ 1,4 календарного: 14 vs 10 кал. дн.)",
+    "recommendation": "Установить единый вид дней (календарные или рабочие) для однотипных сроков",
+    "source": "solver",
+    "fixes": [
+     {
+      "group": "P3",
+      "file": "Приложение 1 к ТЗ Котельная.docx",
+      "segment_id": "Приложение 1 к ТЗ Котельная.docx#p5",
+      "old": "10 рабочих дней",
+      "new": "10 календарных дней",
+      "why": "Привести к значению из файла Описание объекта закупки.docx",
+      "verified": true,
+      "check_note": "солвер перепроверил: противоречия ушли, новых нет",
+      "source": "rules"
+     }
+    ]
+   },
+   {
+    "finding_id": "F6",
+    "type": "norm_format",
+    "severity": "warning",
+    "title": "СП 4.13130.2027: год редакции в будущем",
+    "evidence": [
+     {
+      "segment_id": "Описание объекта закупки.docx#p9",
+      "file": "Описание объекта закупки.docx",
+      "section": "5. Нормативные документы",
+      "quote": "СП 4.13130.2027"
+     }
+    ],
+    "calculation": "",
+    "recommendation": "Проверить обозначение",
+    "source": "rules",
+    "fixes": []
+   },
+   {
+    "finding_id": "F7",
+    "type": "norm_status",
+    "severity": "error",
+    "title": "СП 53-101-98: отменён",
+    "evidence": [
+     {
+      "segment_id": "Описание объекта закупки.docx#p9",
+      "file": "Описание объекта закупки.docx",
+      "section": "5. Нормативные документы",
+      "quote": "СП 53-101-98"
+     }
+    ],
+    "calculation": "",
+    "recommendation": "Заменить ссылку на действующий документ",
+    "source": "norm_checker",
+    "fixes": []
+   },
+   {
+    "finding_id": "F8",
+    "type": "norm_status",
+    "severity": "error",
+    "title": "СНиП 23-01-99: заменён",
+    "evidence": [
+     {
+      "segment_id": "Описание объекта закупки.docx#p9",
+      "file": "Описание объекта закупки.docx",
+      "section": "5. Нормативные документы",
+      "quote": "СНиП 23-01-99"
+     }
+    ],
+    "calculation": "замена: СП 131.13330.2020",
+    "recommendation": "Заменить ссылку на действующий документ",
+    "source": "norm_checker",
+    "fixes": []
+   }
+  ],
+  "norms": [
+   {
+    "code": "СП 89.13330.2016",
+    "type": "SP",
+    "mentions": [
+     "Описание объекта закупки.docx#p9"
+    ],
+    "raw": [
+     "СП 89.13330.2016"
+    ],
+    "status": "active",
+    "replaced_by": null,
+    "title": "Котельные установки",
+    "source_url": "https://standartgost.ru/g/СП_89.13330.2016",
+    "note": null
+   },
+   {
+    "code": "СП 4.13130.2027",
+    "type": "SP",
+    "mentions": [
+     "Описание объекта закупки.docx#p9"
+    ],
+    "raw": [
+     "СП 4.13130.2027"
+    ],
+    "status": "not_found",
+    "replaced_by": null,
+    "title": null,
+    "source_url": null,
+    "note": "нет такой редакции в справочнике"
+   },
+   {
+    "code": "СП 53-101-98",
+    "type": "SP",
+    "mentions": [
+     "Описание объекта закупки.docx#p9"
+    ],
+    "raw": [
+     "СП 53-101-98"
+    ],
+    "status": "cancelled",
+    "replaced_by": null,
+    "title": "Изготовление и контроль качества стальных строительных конструкций",
+    "source_url": "https://standartgost.ru/g/СП_53-101-98",
+    "note": "срок действия до 01.07.2013"
+   },
+   {
+    "code": "СНиП 23-01-99",
+    "type": "SNIP",
+    "mentions": [
+     "Описание объекта закупки.docx#p9"
+    ],
+    "raw": [
+     "СНиП 23-01-99"
+    ],
+    "status": "replaced",
+    "replaced_by": "СП 131.13330.2020",
+    "title": "Строительная климатология",
+    "source_url": "https://standartgost.ru/g/СНиП_23-01-99",
+    "note": null
+   }
+  ],
+  "requirements": [
+   {
+    "req_id": "r0",
+    "segment_id": "Описание объекта закупки.docx#p3",
+    "object": "котельной",
+    "parameter": "суммарная установленная тепловая мощность",
+    "operator": ">=",
+    "value": 0.4,
+    "value_max": null,
+    "unit": "МВт",
+    "multiplier": 1,
+    "aggregate": "total",
+    "quote": "ая мощность котельной должна составлять не менее 0,4 МВт."
+   },
+   {
+    "req_id": "r1",
+    "segment_id": "Описание объекта закупки.docx#p5",
+    "object": "3. Гарантия",
+    "parameter": "гарантийный срок",
+    "operator": "=",
+    "value": 24.0,
+    "value_max": null,
+    "unit": "месяца",
+    "multiplier": 1,
+    "aggregate": "each",
+    "quote": "нтийный срок на оборудование составляет 24 месяца с да"
+   },
+   {
+    "req_id": "r2",
+    "segment_id": "Описание объекта закупки.docx#p7",
+    "object": "4. Гарантийный ремонт",
+    "parameter": "срок ремонта",
+    "operator": "=",
+    "value": 10.0,
+    "value_max": null,
+    "unit": "календарных дней",
+    "multiplier": 1,
+    "aggregate": "each",
+    "quote": "рок гарантийного ремонта оборудования — 10 календарных дней."
+   },
+   {
+    "req_id": "r3",
+    "segment_id": "Описание объекта закупки.docx#p11",
+    "object": "котлов",
+    "parameter": "КПД водогрейных котлов",
+    "operator": ">=",
+    "value": 82.0,
+    "value_max": null,
+    "unit": "%",
+    "multiplier": 1,
+    "aggregate": "each",
+    "quote": "КПД водогрейных котлов — не менее 82 %. Раб"
+   },
+   {
+    "req_id": "r4",
+    "segment_id": "Описание объекта закупки.docx#p11",
+    "object": "котлов",
+    "parameter": "рабочее давление теплоносителя",
+    "operator": "<=",
+    "value": 0.6,
+    "value_max": null,
+    "unit": "МПа",
+    "multiplier": 1,
+    "aggregate": "each",
+    "quote": "82 %. Рабочее давление теплоносителя — не более 0,6 МПа."
+   },
+   {
+    "req_id": "r5",
+    "segment_id": "Описание объекта закупки.docx#p13",
+    "object": "котельной",
+    "parameter": "нагрузка",
+    "operator": ">=",
+    "value": 72.0,
+    "value_max": null,
+    "unit": "часов",
+    "multiplier": 1,
+    "aggregate": "each",
+    "quote": "е опробование котельной под нагрузкой — не менее 72 часов."
+   },
+   {
+    "req_id": "r6",
+    "segment_id": "Описание объекта закупки.docx#p15",
+    "object": "котельной",
+    "parameter": "нормативный срок службы",
+    "operator": ">=",
+    "value": 15.0,
+    "value_max": null,
+    "unit": "лет",
+    "multiplier": 1,
+    "aggregate": "each",
+    "quote": "Нормативный срок службы котельной — не менее 15 лет."
+   },
+   {
+    "req_id": "r7",
+    "segment_id": "Приложение 1 к ТЗ Котельная.docx#p1",
+    "object": "котла",
+    "parameter": "номинальной тепловой мощностью",
+    "operator": "=",
+    "value": 0.1,
+    "value_max": null,
+    "unit": "МВт",
+    "multiplier": 3,
+    "aggregate": "each",
+    "quote": "ых котла номинальной тепловой мощностью 0,1 МВт кажд"
+   },
+   {
+    "req_id": "r8",
+    "segment_id": "Приложение 1 к ТЗ Котельная.docx#p3",
+    "object": "2. Гарантия",
+    "parameter": "гарантийный срок",
+    "operator": "=",
+    "value": 12.0,
+    "value_max": null,
+    "unit": "месяцев",
+    "multiplier": 1,
+    "aggregate": "each",
+    "quote": "нтийный срок на оборудование составляет 12 месяцев с да"
+   },
+   {
+    "req_id": "r9",
+    "segment_id": "Приложение 1 к ТЗ Котельная.docx#p5",
+    "object": "3. Гарантийный ремонт",
+    "parameter": "срок ремонта",
+    "operator": "=",
+    "value": 10.0,
+    "value_max": null,
+    "unit": "рабочих дней",
+    "multiplier": 1,
+    "aggregate": "each",
+    "quote": "рок гарантийного ремонта оборудования — 10 рабочих дней."
+   },
+   {
+    "req_id": "r10",
+    "segment_id": "Приложение 2 к ТЗ Сети.docx#p1",
+    "object": "1. Гарантия",
+    "parameter": "гарантийный срок",
+    "operator": "=",
+    "value": 24.0,
+    "value_max": null,
+    "unit": "месяца",
+    "multiplier": 1,
+    "aggregate": "each",
+    "quote": "нтийный срок на оборудование составляет 24 месяца с да"
+   },
+   {
+    "req_id": "r11",
+    "segment_id": "Приложение 2 к ТЗ Сети.docx#p3",
+    "object": "2. Гарантийный ремонт",
+    "parameter": "срок ремонта",
+    "operator": "=",
+    "value": 10.0,
+    "value_max": null,
+    "unit": "календарных дней",
+    "multiplier": 1,
+    "aggregate": "each",
+    "quote": "рок гарантийного ремонта оборудования — 10 календарных дней."
+   },
+   {
+    "req_id": "r12",
+    "segment_id": "Приложение 2 к ТЗ Сети.docx#p5",
+    "object": "трубопроводов",
+    "parameter": "высота прокладки надземных",
+    "operator": ">=",
+    "value": 2.5,
+    "value_max": null,
+    "unit": "м",
+    "multiplier": 1,
+    "aggregate": "each",
+    "quote": "ота прокладки надземных трубопроводов — не менее 2,5 м."
+   }
+  ],
+  "stats": {
+   "_stage": "report",
+   "files": 3,
+   "segments": 30,
+   "segments_to_llm": 12,
+   "seconds_extract": 0.0,
+   "seconds_norms": 0.0,
+   "grouping": "stems",
+   "parameter_groups": 2,
+   "parameter_links": 6,
+   "fixes": {
+    "groups": 3,
+    "proposed": 2,
+    "verified": 2
+   },
+   "seconds_fixes": 0.0,
+   "seconds_total": 0.13
+  },
+  "downloads": {
+   "report_docx": "data/app/packages/a1b2c3d4e5f6/jobs/j0b000000001/out/report.docx",
+   "review": [
+    "data/app/packages/a1b2c3d4e5f6/jobs/j0b000000001/out/review/Описание объекта закупки.docx",
+    "data/app/packages/a1b2c3d4e5f6/jobs/j0b000000001/out/review/Приложение 1 к ТЗ Котельная.docx",
+    "data/app/packages/a1b2c3d4e5f6/jobs/j0b000000001/out/review/Приложение 2 к ТЗ Сети.docx"
+   ]
+  }
+ },
+ "files_in": [
+  "Описание объекта закупки.docx",
+  "Приложение 1 к ТЗ Котельная.docx",
+  "Приложение 2 к ТЗ Сети.docx"
+ ],
+ "elapsed": 8.0,
+ "cost_rub": 0.0,
+ "review_files": [
+  "Описание объекта закупки.docx",
+  "Приложение 1 к ТЗ Котельная.docx",
+  "Приложение 2 к ТЗ Сети.docx"
+ ]
+}

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .checkers.norms_status import check_status, norm_findings
 from .checkers.solver import check
+from .checkers.xrefs import xref_findings
 from .contracts import JobResult
 from .extract.embed import embed_requirements
 from .extract.norms import extract_norms
@@ -56,7 +57,8 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
     stats['seconds_norms'] = time.perf_counter() - t
     emb = embed_requirements(reqs) if use_llm else None
     stats['grouping'] = 'bge-m3' if emb else 'stems'
-    findings = check(reqs, segments, emb) + norm_findings(job.norms, segments)
+    findings = (check(reqs, segments, emb) + norm_findings(job.norms, segments)
+                + xref_findings(segments, job.files, review_src))
     for i, f in enumerate(findings):
         f.finding_id = f'F{i + 1}'
     job.findings = findings

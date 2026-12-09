@@ -414,7 +414,8 @@
           "norm_status",
           "norm_format",
           "norm_value",
-          "text_conflict"
+          "text_conflict",
+          "broken_xref"
         ],
         "title": "Type",
         "type": "string"
@@ -558,7 +559,8 @@
               "norm_status",
               "norm_format",
               "norm_value",
-              "text_conflict"
+              "text_conflict",
+              "broken_xref"
             ],
             "title": "Type",
             "type": "string"

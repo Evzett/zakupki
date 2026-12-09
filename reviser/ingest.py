@@ -4,9 +4,11 @@
 и на файл можно повесить комментарии Word. Без LibreOffice — запасной путь antiword (только текст,
 loc.kind='text', рецензия для такого файла не строится; это честно пишется в FileStatus.note).
 Графические PDF (план, скан сертификата) помечаются skipped_graphic, а не пропускаются молча.
+На Windows без LibreOffice .doc конвертируется установленным MS Word (COM), до отката на antiword.
 """
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -17,12 +19,25 @@ from docx import Document
 from docx.oxml.ns import qn
 
 from .contracts import FileStatus, Loc, Segment
+from .normalize import normalize
 
 MIN_PDF_CHARS_PER_PAGE = 200
+# У чертежа (план школы) много коротких подписей и размеров: средняя длина строки ~6 символов,
+# у обычного текста — десятки. Такая страница не проверяется, как и скан.
+MIN_PDF_AVG_LINE = 15.0
+
+_T, _BR_TAB = qn('w:t'), {qn('w:tab'), qn('w:br'), qn('w:cr')}
 
 
 def _text(el) -> str:
-    return ''.join(t.text or '' for t in el.iter(qn('w:t'))).strip()
+    """Текст абзаца: табуляции и разрывы строк — пробелом, иначе слова по обе стороны склеиваются."""
+    parts = []
+    for e in el.iter():
+        if e.tag == _T:
+            parts.append(e.text or '')
+        elif e.tag in _BR_TAB:
+            parts.append(' ')
+    return re.sub(r'[ \t\u00a0]{2,}', ' ', ''.join(parts)).strip()
 
 
 def parse_docx(path: Path, file_label: str | None = None) -> list[Segment]:
@@ -72,6 +87,32 @@ def convert_doc(path: Path, out_dir: Path) -> Path | None:
     return out if out.exists() else None
 
 
+_WORD_PS = r"""
+$ErrorActionPreference = 'Stop'
+$w = New-Object -ComObject Word.Application
+try {
+    $w.Visible = $false; $w.DisplayAlerts = 0
+    $d = $w.Documents.Open($env:REVISER_SRC, $false, $true)
+    $d.SaveAs2($env:REVISER_DST, 16)
+    $d.Close($false)
+} finally { $w.Quit() }
+"""
+
+
+def convert_doc_msword(path: Path, out_dir: Path) -> Path | None:
+    """Запасной путь для Windows-ноутбука без LibreOffice: установленный MS Word через COM."""
+    if os.name != 'nt':
+        return None
+    out = (out_dir / (path.stem + '.docx')).resolve()
+    env = dict(os.environ, REVISER_SRC=str(path.resolve()), REVISER_DST=str(out))
+    try:
+        subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', _WORD_PS],
+                       check=True, capture_output=True, timeout=180, env=env)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out if out.exists() else None
+
+
 def parse_doc_text_fallback(path: Path) -> list[Segment]:
     antiword = shutil.which('antiword')
     if not antiword:
@@ -93,18 +134,28 @@ def parse_doc_text_fallback(path: Path) -> list[Segment]:
             for i, b in enumerate(blocks) if b.strip()]
 
 
+def _pdf_page_is_text(blocks: list) -> bool:
+    text = ''.join(b[4] for b in blocks if b[6] == 0)
+    chars = sum(not ch.isspace() for ch in text)
+    lines = [ln for ln in text.split('\n') if ln.strip()]
+    return chars >= MIN_PDF_CHARS_PER_PAGE and chars / max(1, len(lines)) >= MIN_PDF_AVG_LINE
+
+
 def parse_pdf(path: Path) -> tuple[list[Segment], bool]:
+    """Сегменты текстовых страниц; graphic=True, если текстовых страниц нет (скан, чертёж)."""
     import pymupdf
-    doc = pymupdf.open(str(path))
-    segs, chars = [], 0
-    for pno, page in enumerate(doc):
-        for b_i, block in enumerate(page.get_text('blocks')):
-            txt = block[4].strip()
-            chars += len(txt)
-            if txt:
-                segs.append(Segment(segment_id=f'{path.name}#pg{pno}b{b_i}', file=path.name,
-                                    loc=Loc(kind='pdf', page=pno, para=b_i), text=txt))
-    graphic = chars < MIN_PDF_CHARS_PER_PAGE * max(1, len(doc)) or _mostly_numbers(segs)
+    segs = []
+    with pymupdf.open(str(path)) as doc:
+        for pno, page in enumerate(doc):
+            blocks = page.get_text('blocks')
+            if not _pdf_page_is_text(blocks):
+                continue
+            for b_i, block in enumerate(blocks):
+                txt = re.sub(r'\s+', ' ', block[4]).strip()
+                if txt and block[6] == 0:
+                    segs.append(Segment(segment_id=f'{path.name}#pg{pno}b{b_i}', file=path.name,
+                                        loc=Loc(kind='pdf', page=pno, para=b_i), text=txt))
+    graphic = not segs or _mostly_numbers(segs)
     return segs, graphic
 
 
@@ -127,12 +178,14 @@ def ingest(paths: list[Path], work_dir: Path | None = None) -> tuple[list[Segmen
                 review_src[p.name] = p
                 statuses.append(FileStatus(name=p.name, status='parsed', segments=len(s)))
             elif suf == '.doc':
-                conv = convert_doc(p, work_dir)
+                conv, tool = convert_doc(p, work_dir), 'LibreOffice'
+                if not conv:
+                    conv, tool = convert_doc_msword(p, work_dir), 'MS Word'
                 if conv:
                     s = parse_docx(conv, file_label=p.name)
                     review_src[p.name] = conv
                     statuses.append(FileStatus(name=p.name, status='converted', segments=len(s),
-                                               note='сконвертирован в .docx (LibreOffice); рецензия — в .docx'))
+                                               note=f'сконвертирован в .docx ({tool}); рецензия — в .docx'))
                 else:
                     s = parse_doc_text_fallback(p)
                     statuses.append(FileStatus(name=p.name, status='parsed', segments=len(s),
@@ -148,6 +201,8 @@ def ingest(paths: list[Path], work_dir: Path | None = None) -> tuple[list[Segmen
             else:
                 statuses.append(FileStatus(name=p.name, status='failed', note=f'неподдерживаемый формат {suf}'))
                 s = []
+            for seg in s:
+                seg.norm = normalize(seg.text)
             segs.extend(s)
         except Exception as exc:  # noqa: BLE001 — один битый файл не валит пакет
             statuses.append(FileStatus(name=p.name, status='failed', note=f'{type(exc).__name__}: {exc}'))

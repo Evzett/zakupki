@@ -27,7 +27,9 @@ class Segment(BaseModel):
     file: str
     section: str = ''                # левая ячейка строки таблицы или ближайший заголовок
     loc: Loc
-    text: str
+    text: str                        # дословно — его цитируем в замечаниях и комментариях Word
+    norm: str = ''                   # для поиска и сравнения: «20 (двадцати) дней» -> «20 дней», латинские
+                                     # буквы-двойники -> кириллица, «м³» -> «м3»; см. reviser/normalize.py
 
 
 class FileStatus(BaseModel):

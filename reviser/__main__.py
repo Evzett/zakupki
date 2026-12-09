@@ -32,6 +32,7 @@ def main(argv=None):
     r.add_argument('--model', default=None)
     r.add_argument('--no-llm', action='store_true', help='экстрактор на правилах, без API')
     r.add_argument('--offline', action='store_true', help='не ходить в standartgost.ru (только кэш)')
+    r.add_argument('--no-fixes', action='store_true', help='не предлагать готовые правки (фича 19)')
     s = sub.add_parser('segments')
     s.add_argument('paths', nargs='+')
     sub.add_parser('serve')
@@ -39,7 +40,7 @@ def main(argv=None):
 
     if a.cmd == 'run':
         from .pipeline import run
-        job = run(collect(a.paths), Path(a.out), model=a.model, use_llm=not a.no_llm, norms_online=not a.offline,
+        job = run(collect(a.paths), Path(a.out), model=a.model, use_llm=not a.no_llm, norms_online=not a.offline, fixes=not a.no_fixes,
                   progress=lambda st: print(f'… {st}', flush=True))
         for f in job.files:
             print(f'  {f.status:16s} {f.name} {f.note}')
@@ -50,6 +51,8 @@ def main(argv=None):
                 print(f'- [{f.type}] {f.title}: {f.calculation}')
                 for e in f.evidence:
                     print(f'      «{e.quote[:110]}» — {e.file}')
+                for x in f.fixes:
+                    print(f'      правка {x.group}{" ✓" if x.verified else " ?"}: {x.file}: «{x.old}» → «{x.new}» ({x.check_note})')
         print(f'\nРезультат: {a.out}/result.json, report.docx, review/*.docx')
     elif a.cmd == 'segments':
         from .ingest import ingest

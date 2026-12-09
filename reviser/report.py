@@ -15,6 +15,7 @@ from docx.shared import Pt
 from docx.table import _Cell
 
 from .contracts import Finding, JobResult, Segment
+from .fix import apply_tracked_change, fix_text
 
 TYPE_RU = {'arithmetic': 'Арифметика', 'value_mismatch': 'Разные значения', 'threshold_mismatch': 'Разные пороги',
            'unit_mismatch': 'Разные единицы', 'norm_status': 'Статус НПА', 'norm_format': 'Обозначение НПА',
@@ -47,6 +48,9 @@ def _comment_text(f: Finding, side: int) -> str:
         lines.append(f'Расчёт: {f.calculation}')
     if f.recommendation:
         lines.append(f'Рекомендация: {f.recommendation}')
+    if f.fixes and f.fixes[0].verified:
+        here = any(x.segment_id == f.evidence[side].segment_id for x in f.fixes)
+        lines.append(fix_text(f) + (' — внесена в этот файл исправлением, примите её в Word' if here else ''))
     return '\n'.join(lines)
 
 
@@ -60,6 +64,7 @@ def write_review(result: JobResult, segments: list[Segment], review_src: dict[st
         for i, e in enumerate(f.evidence):
             per_file[e.file].append((f, i))
     written = []
+    applied: set[tuple[str, str]] = set()
     for fname, src in review_src.items():
         items = per_file.get(fname)
         if not items:
@@ -74,6 +79,11 @@ def write_review(result: JobResult, segments: list[Segment], review_src: dict[st
                 continue
             runs = para.runs or [para.add_run('')]
             doc.add_comment(runs, text=_comment_text(f, side), author='ИИ-ревизор', initials='ИИ')
+            for x in f.fixes:
+                key = (x.segment_id, x.old)
+                if x.verified and x.segment_id == seg.segment_id and key not in applied:
+                    applied.add(key)
+                    apply_tracked_change(para, x.old, x.new)
         doc.save(str(dst))
         written.append(dst)
     return written
@@ -100,7 +110,7 @@ def write_summary(result: JobResult, path: Path) -> Path:
                 e = f.evidence[i]
                 row[1 + i].text = f'«{e.quote[:250]}»\n{e.file}'
         row[3].text = f.calculation
-        row[4].text = f.recommendation
+        row[4].text = f.recommendation + (f'\n\n{fix_text(f)}' if f.fixes else '')
     doc.add_heading('Нормативные документы', 1)
     t = doc.add_table(rows=1, cols=4)
     t.style = 'Table Grid'

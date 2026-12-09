@@ -13,12 +13,13 @@ from .extract.embed import embed_requirements
 from .extract.norms import extract_norms
 from .extract.prefilter import has_requirement
 from .extract.rules import extract_rules
+from .fix import propose_fixes
 from .ingest import ingest
 from .report import write_review, write_summary
 
 
 def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: bool = True,
-        norms_online: bool = True, progress=lambda stage: None) -> JobResult:
+        norms_online: bool = True, fixes: bool = True, progress=lambda stage: None) -> JobResult:
     t0 = time.perf_counter()
     paths = [Path(x) for x in paths]
     out_dir = Path(out_dir)
@@ -59,6 +60,10 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
     for i, f in enumerate(findings):
         f.finding_id = f'F{i + 1}'
     job.findings = findings
+    if fixes and findings:
+        t = time.perf_counter()
+        stats['fixes'] = propose_fixes(findings, reqs, segments, use_llm=use_llm, model=model)
+        stats['seconds_fixes'] = time.perf_counter() - t
 
     progress('report')
     review_files = write_review(job, segments, review_src, out_dir / 'review')

@@ -336,6 +336,68 @@
         ],
         "title": "Evidence",
         "type": "object"
+      },
+      "Fix": {
+        "description": "Готовая правка к замечанию (фича 19): замена в одном фрагменте, перепроверенная солвером.",
+        "properties": {
+          "group": {
+            "default": "",
+            "description": "набор правок, которые проверены вместе (связанные замечания правим разом)",
+            "title": "Group",
+            "type": "string"
+          },
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "segment_id": {
+            "title": "Segment Id",
+            "type": "string"
+          },
+          "old": {
+            "description": "дословный фрагмент текста документа, который заменяем",
+            "title": "Old",
+            "type": "string"
+          },
+          "new": {
+            "description": "на что заменить",
+            "title": "New",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          },
+          "verified": {
+            "default": false,
+            "description": "солвер заново извлёк требования из правленого текста: противоречие ушло, новых нет",
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "check_note": {
+            "default": "",
+            "title": "Check Note",
+            "type": "string"
+          },
+          "source": {
+            "default": "llm",
+            "enum": [
+              "llm",
+              "rules"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "segment_id",
+          "old",
+          "new"
+        ],
+        "title": "Fix",
+        "type": "object"
       }
     },
     "properties": {
@@ -397,6 +459,14 @@
         ],
         "title": "Source",
         "type": "string"
+      },
+      "fixes": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/Fix"
+        },
+        "title": "Fixes",
+        "type": "array"
       }
     },
     "required": [
@@ -533,6 +603,14 @@
             ],
             "title": "Source",
             "type": "string"
+          },
+          "fixes": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/Fix"
+            },
+            "title": "Fixes",
+            "type": "array"
           }
         },
         "required": [
@@ -543,6 +621,68 @@
           "evidence"
         ],
         "title": "Finding",
+        "type": "object"
+      },
+      "Fix": {
+        "description": "Готовая правка к замечанию (фича 19): замена в одном фрагменте, перепроверенная солвером.",
+        "properties": {
+          "group": {
+            "default": "",
+            "description": "набор правок, которые проверены вместе (связанные замечания правим разом)",
+            "title": "Group",
+            "type": "string"
+          },
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "segment_id": {
+            "title": "Segment Id",
+            "type": "string"
+          },
+          "old": {
+            "description": "дословный фрагмент текста документа, который заменяем",
+            "title": "Old",
+            "type": "string"
+          },
+          "new": {
+            "description": "на что заменить",
+            "title": "New",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          },
+          "verified": {
+            "default": false,
+            "description": "солвер заново извлёк требования из правленого текста: противоречие ушло, новых нет",
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "check_note": {
+            "default": "",
+            "title": "Check Note",
+            "type": "string"
+          },
+          "source": {
+            "default": "llm",
+            "enum": [
+              "llm",
+              "rules"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "segment_id",
+          "old",
+          "new"
+        ],
+        "title": "Fix",
         "type": "object"
       },
       "NormRef": {

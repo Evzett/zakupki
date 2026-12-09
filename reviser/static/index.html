@@ -63,6 +63,9 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 18px
 .q blockquote{margin:0;font-size:14px}
 .calc{margin-top:10px;font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--accent-soft);color:#173e6b;padding:6px 10px;border-radius:6px;display:inline-block}
 .rec{margin-top:8px;font-size:14px;color:var(--muted)} .rec b{color:var(--ink)}
+.fix{margin-top:10px;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.fix del{background:#fde8e8;color:#9b1c1c} .fix ins{background:#e3f5ea;color:#1d6b3a;text-decoration:none}
+.fix .fx-ok{color:#1d6b3a;font-size:12px} .fix .fx-no{color:var(--muted);font-size:12px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;color:var(--muted);font-weight:500;font-size:13px;border-bottom:1px solid var(--line);padding:8px}
 td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
@@ -258,6 +261,9 @@ function drawFindings() {
       <blockquote>«${esc(e.quote)}»</blockquote></div>`).join('')}</div>
     ${f.calculation ? `<div class="calc">${esc(f.calculation)}</div>` : ''}
     ${f.recommendation ? `<div class="rec"><b>Что сделать:</b> ${esc(f.recommendation)}</div>` : ''}
+    ${f.fixes && f.fixes.length ? `<div class="fix"><b>Готовая правка</b>
+      ${f.fixes.map(x => `<div>${esc(x.file)}: <del>${esc(x.old)}</del> → <ins>${esc(x.new)}</ins></div>`).join('')}
+      <span class="${f.fixes[0].verified ? 'fx-ok' : 'fx-no'}">${f.fixes[0].verified ? '✓ ' : ''}${esc(f.fixes[0].check_note)}</span></div>` : ''}
   </div>`).join('') : '<div class="empty">Нет замечаний этого вида</div>';
 }
 </script>

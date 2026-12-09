@@ -79,6 +79,19 @@ FindingType = Literal['arithmetic', 'value_mismatch', 'threshold_mismatch', 'uni
                       'norm_status', 'norm_format', 'norm_value', 'text_conflict']
 
 
+class Fix(BaseModel):
+    """Готовая правка к замечанию (фича 19): замена в одном фрагменте, перепроверенная солвером."""
+    group: str = Field('', description='набор правок, которые проверены вместе (связанные замечания правим разом)')
+    file: str
+    segment_id: str
+    old: str = Field(description='дословный фрагмент текста документа, который заменяем')
+    new: str = Field(description='на что заменить')
+    why: str = ''
+    verified: bool = Field(False, description='солвер заново извлёк требования из правленого текста: противоречие ушло, новых нет')
+    check_note: str = ''
+    source: Literal['llm', 'rules'] = 'llm'
+
+
 class Finding(BaseModel):
     finding_id: str
     type: FindingType
@@ -88,6 +101,7 @@ class Finding(BaseModel):
     calculation: str = ''
     recommendation: str = ''
     source: Literal['solver', 'norm_checker', 'llm_judge', 'rules'] = 'solver'
+    fixes: list[Fix] = []
 
 
 class JobResult(BaseModel):

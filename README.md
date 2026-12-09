@@ -105,6 +105,7 @@ Dockerfile, docker-compose.yml, .github/workflows/   стенд и CI        А�
 - [docs/deploy.md](docs/deploy.md) — Docker, стенд, CI.
 - [docs/roadmap.md](docs/roadmap.md) — роадмап от MVP до тиража;
 - [docs/requirements.md](docs/requirements.md) — требования и критерии приёмки;
+- [docs/market-analysis.md](docs/market-analysis.md) — похожие решения и новые функции Ф1–Ф8;
 - [docs/user-flow.md](docs/user-flow.md) — путь пользователя;
 - [docs/tracker-questions.md](docs/tracker-questions.md) — вопросы трекеру хакатона.
 

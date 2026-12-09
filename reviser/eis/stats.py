@@ -125,3 +125,23 @@ def write(db, root: Path = ROOT) -> dict:
     (root / 'stats.json').write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding='utf-8')
     (root / 'stats.md').write_text(to_markdown(s), encoding='utf-8')
     return s
+
+
+def download_report(db, root: Path = ROOT) -> str:
+    """Итог выгрузки по каталогу: закупки и файлы по статусам, объём, последний запуск download."""
+    notices = dict(db.execute('select status, count(*) from notices group by status').fetchall())
+    files = {r[0]: (r[1], r[2] or 0) for r in db.execute('select status, count(*), sum(size) from files group by status')}
+    ok = sum(files.get(k, (0, 0))[0] for k in ('ok', 'duplicate', 'skipped'))
+    gb = sum(v[1] for v in files.values()) / 2**30
+    lines = ['Закупки: ' + (', '.join(f'{k} {v}' for k, v in sorted(notices.items())) or 'нет'),
+             'Файлы: ' + (', '.join(f'{k} {v[0]}' for k, v in sorted(files.items())) or 'нет'),
+             f'Итого: скачано {ok} (≈{gb:.1f} ГБ, без учёта жёстких ссылок), ошибки {files.get("failed", (0, 0))[0]}, '
+             f'пропущено {files.get("skipped_too_large", (0, 0))[0]} больше лимита + {files.get("duplicate", (0, 0))[0]} дублей',
+             f'Ссылок из XML: {db.execute("select count(*) from links").fetchone()[0]}']
+    last = Path(root) / 'logs' / 'last_download.json'
+    if last.exists():
+        s = json.loads(last.read_text(encoding='utf-8'))
+        lines.append(f'Последний запуск {s["started"]} – {s["finished"]}: скачано {s["downloaded"]}, ошибки {s["errors"]}, '
+                     f'пропущено {s["skipped"]}' + (f', остановлено: {s["stopped"]}' if s.get('stopped') else '')
+                     + f'; журнал {s["log"]}')
+    return '\n'.join(lines)

@@ -103,3 +103,71 @@ def parse_documents(page: str) -> list[dict]:
 def total_pages(page: str) -> int | None:
     nums = [int(x) for x in re.findall(r'data-pagenumber="(\d+)"', page)]
     return max(nums) if nums else None
+
+
+# --- XML-извещения 44-ФЗ (FTP открытых данных ЕИС, архивы notification_*.xml.zip) ---------------------------
+# Схемы менялись (fcsNotificationEA44 → epNotificationEF2020 …), поэтому ищем элементы по локальному имени,
+# без привязки к пространству имён и пути.
+
+def _local(tag: str) -> str:
+    return tag.rsplit('}', 1)[-1]
+
+
+def _first(root, *names: str) -> str:
+    want = set(names)
+    for el in root.iter():
+        if _local(el.tag) in want and el.text and el.text.strip():
+            return el.text.strip()
+    return ''
+
+
+def _date_ru(s: str) -> str:
+    """2026-12-01T10:00:00+07:00 → 01.12.2026 (как в карточке поиска)."""
+    m = re.match(r'(\d{4})-(\d{2})-(\d{2})', s)
+    return f'{m.group(3)}.{m.group(2)}.{m.group(1)}' if m else s
+
+
+def parse_notice_xml(data: bytes) -> tuple[Notice | None, list[dict]]:
+    """Извещение из XML → (Notice, [{uid, name, url}]). Не извещение (протокол, отмена без номера) → (None, [])."""
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError:
+        return None, []
+    reg = _first(root, 'purchaseNumber')
+    if not re.fullmatch(r'\d{11,19}', reg):
+        return None, []
+    href = _first(root, 'href')
+    n = Notice(reg_number=reg, url=href or f'https://zakupki.gov.ru/epz/order/notice/ea20/view/common-info.html?regNumber={reg}')
+    n.object = _first(root, 'purchaseObjectInfo')
+    for el in root.iter():
+        if _local(el.tag) in ('placingWay', 'placingWayInfo'):
+            n.method = '44-ФЗ ' + _first(el, 'name')
+            break
+    for el in root.iter():
+        if _local(el.tag) in ('responsibleOrg', 'responsibleOrgInfo', 'customer'):
+            n.customer = _first(el, 'fullName')
+            break
+    price = _first(root, 'maxPrice')
+    try:
+        n.price = float(price) if price else None
+    except ValueError:
+        n.price = None
+    n.published = _date_ru(_first(root, 'docPublishDate', 'publishDTInEIS', 'plannedPublishDate'))
+    okpd = sorted({el.text.strip() for el in root.iter()
+                   if _local(el.tag) in ('OKPDCode', 'code') and el.text and re.fullmatch(r'\d{2}(\.\d+)+', el.text.strip())})
+    if okpd:
+        n.extra['ОКПД2'] = ', '.join(okpd)
+    files, seen = [], set()
+    for el in root.iter():
+        if _local(el.tag) not in ('attachment', 'attachmentInfo'):
+            continue
+        url = _first(el, 'url')
+        if not url:
+            continue
+        uid = _first(el, 'publishedContentId') or (re.search(r'uid=([0-9A-Za-z]+)', url) or [None, url[-32:]])[1]
+        if uid in seen:
+            continue
+        seen.add(uid)
+        files.append({'uid': uid, 'name': _first(el, 'fileName'), 'url': html.unescape(url)})
+    return n, files

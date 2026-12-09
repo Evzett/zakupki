@@ -6,19 +6,22 @@ import sqlite3
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / 'data' / 'eis'
+PACKAGES = 'packages'                   # файлы закупки: <root>/packages/<номер>/
 
 SCHEMA = '''
 create table if not exists notices(
   reg_number text primary key, url text, method text, stage text, object text, customer text, customer_url text,
   price real, published text, updated text, extra text, query text,
-  status text default 'found',          -- found | downloaded | no_files | download_failed | imported
+  status text default 'found',          -- found | downloaded | partial | no_files | download_failed | imported
   error text, found_at text default current_timestamp);
 create table if not exists files(
   reg_number text, uid text, name text, url text, path text, sha256 text, size integer, ext text,
   is_tz integer default 0,              -- 1: идёт в проверку (описание объекта, ТЗ, приложения)
   from_archive text,                    -- имя архива, если файл распакован из него
-  status text default 'new',            -- new | ok | duplicate | failed | skipped
+  status text default 'new',            -- new | ok | duplicate | failed | skipped | skipped_too_large
   error text, primary key(reg_number, uid, name));
+create table if not exists links(      -- ссылки на документы из XML-извещений (FTP/архивы): без страницы «Документы»
+  reg_number text, uid text, name text, url text, primary key(reg_number, uid));
 create table if not exists runs(
   reg_number text primary key, status text, mode text, error text,
   files_in integer, parsed integer, scans integer, failed integer,

@@ -20,8 +20,26 @@ def main(argv=None):
     s.add_argument('--to', dest='date_to', default='', help='дата размещения по, ДД.ММ.ГГГГ')
     s.add_argument('--pages', type=int, default=10, help='страниц по 50 закупок')
     s.add_argument('--param', action='append', default=[], help='доп. параметр поиска ЕИС key=value (регион, ОКПД2…)')
-    d = sub.add_parser('download', help='скачать файлы найденных закупок')
+    f = sub.add_parser('ftp', help='XML-извещения 44-ФЗ с FTP открытых данных ЕИС → каталог и ссылки на документы')
+    f.add_argument('--region', action='append', required=True, help='имя региона на FTP, напр. Krasnojarskij_kraj (можно несколько)')
+    f.add_argument('--from', dest='date_from', default='', help='период архивов с, ДД.ММ.ГГГГ')
+    f.add_argument('--to', dest='date_to', default='', help='по, ДД.ММ.ГГГГ')
+    f.add_argument('--host', default=None, help='FTP-хост (по умолчанию ftp.zakupki.gov.ru)')
+    f.add_argument('--min-price', type=float, default=500_000, help='НМЦК от, ₽ (docs/eis-dataset.md: 500 000)')
+    f.add_argument('--okpd', action='append', default=[], help='префикс ОКПД2 (можно несколько), напр. 41.20')
+    x = sub.add_parser('xml', help='то же из XML/ZIP извещений, скачанных заранее (файлы или папки)')
+    x.add_argument('src', nargs='+')
+    x.add_argument('--min-price', type=float, default=500_000)
+    x.add_argument('--okpd', action='append', default=[])
+    e = sub.add_parser('estimate', help='оценить место на диске под очередь закупок и проверить свободное')
+    e.add_argument('--files', type=int, default=100_000, help='целевое число файлов для оценки')
+    d = sub.add_parser('download', help='скачать файлы найденных закупок (продолжает с места обрыва)')
     d.add_argument('--limit', type=int)
+    d.add_argument('--max-mb', type=float, default=50, help='не качать файлы больше, МБ (0 — без лимита)')
+    d.add_argument('--min-free-gb', type=float, default=5, help='остановиться, если на диске свободно меньше, ГБ')
+    d.add_argument('--force', action='store_true', help='качать, даже если по оценке места не хватает')
+    d.add_argument('--delay', type=float, default=1.0, help='пауза между запросами, с (не меньше 1)')
+    sub.add_parser('report', help='итог по каталогу: закупки и файлы по статусам, последний запуск')
     i = sub.add_parser('import', help='взять пакеты из папки: одна подпапка = одна закупка')
     i.add_argument('src')
     c = sub.add_parser('check', help='прогнать проверку по скачанным пакетам')
@@ -39,12 +57,29 @@ def main(argv=None):
     if a.cmd in ('search', 'download'):
         from .client import EisClient
         from .download import download_all, search
-        cli = EisClient()
+        cli = EisClient(delay=max(1.0, getattr(a, 'delay', 1.0)))
         if a.cmd == 'search':
             extra = dict(p.split('=', 1) for p in a.param)
             print(f'Новых закупок: {search(cli, db, a.query, a.date_from, a.date_to, a.pages, extra=extra)}')
         else:
-            print(download_all(cli, db, a.limit, root))
+            s = download_all(cli, db, a.limit, root, max_mb=a.max_mb or None, min_free_gb=a.min_free_gb, force=a.force)
+            print(f'Журнал: {s["log"]}')
+    elif a.cmd == 'ftp':
+        from .ftp import HOST, fetch, import_xml
+        for reg in a.region:
+            paths = fetch(reg, root, a.date_from, a.date_to, host=a.host or HOST)
+            import_xml(db, paths, min_price=a.min_price or None, okpd=tuple(a.okpd), query=f'ftp:{reg}')
+    elif a.cmd == 'xml':
+        from .ftp import import_xml
+        import_xml(db, a.src, min_price=a.min_price or None, okpd=tuple(a.okpd))
+    elif a.cmd == 'estimate':
+        from .disk import estimate
+        est = estimate(db, root, target_files=a.files)
+        print(est['text'])
+        sys.exit(0 if est['fits'] and est.get('target_fits', True) else 2)
+    elif a.cmd == 'report':
+        from .stats import download_report
+        print(download_report(db, root))
     elif a.cmd == 'import':
         from .download import import_dir
         print(f'Взято пакетов: {import_dir(db, Path(a.src), root)}')

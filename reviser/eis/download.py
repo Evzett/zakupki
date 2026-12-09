@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import os
 import re
 import shutil
 import subprocess
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
-from .client import EisClient, filename_from
+from .client import EisClient, TooLarge
 from .parse import documents_url, parse_documents, parse_search, total_pages
-from .store import ROOT, upsert_notice
+from .store import PACKAGES, ROOT, upsert_notice
 
 CHECK_EXT = {'.docx', '.doc', '.pdf', '.rtf'}
 ARCHIVES = {'.zip', '.rar', '.7z'}
@@ -75,70 +78,209 @@ def unpack(archive: Path, dest: Path) -> list[Path]:
     return [p for p in dest.rglob('*') if p.is_file() and p not in before]
 
 
-def register_file(db, reg: str, uid: str, path: Path, url: str = '', from_archive: str | None = None) -> str:
-    """Записать файл в каталог. Повтор по хэшу внутри закупки помечается duplicate и в проверку не идёт."""
-    data = path.read_bytes()
-    sha = hashlib.sha256(data).hexdigest()
-    dup = db.execute('select 1 from files where reg_number=? and sha256=? and status="ok"', (reg, sha)).fetchone()
+def _sha256(path: Path) -> str:
+    with open(path, 'rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def _hardlink_same(db, sha: str, path: Path) -> int:
+    """Такой же файл (по SHA-256) уже лежит на диске в другой закупке или папке → заменить копию жёсткой ссылкой.
+
+    Раскладка <номер>/<файлы> сохраняется, а место занимает один экземпляр. Возвращает сэкономленные байты.
+    """
+    for (other,) in db.execute('select path from files where sha256=? and path is not null and path<>? '
+                               'and status in ("ok","duplicate","skipped")', (sha, str(path))):
+        src = Path(other)
+        try:
+            if not src.is_file() or src.samefile(path):
+                continue
+            tmp = path.with_name(path.name + '.lnk')
+            os.link(src, tmp)
+            os.replace(tmp, path)
+            return src.stat().st_size
+        except OSError:  # другая файловая система, нет прав — оставляем копию
+            return 0
+    return 0
+
+
+def register_file(db, reg: str, uid: str, path: Path, url: str = '', from_archive: str | None = None,
+                  stats: dict | None = None) -> str:
+    """Записать файл в каталог. Повтор по хэшу внутри закупки помечается duplicate и в проверку не идёт;
+    одинаковые файлы на диске (в т. ч. в разных закупках) заменяются жёсткими ссылками."""
+    sha = _sha256(path)
+    size = path.stat().st_size
+    dup = db.execute('select 1 from files where reg_number=? and sha256=? and status="ok" and uid<>?',
+                     (reg, sha, uid)).fetchone()
+    saved = _hardlink_same(db, sha, path)
+    if stats is not None:
+        stats['bytes_saved'] = stats.get('bytes_saved', 0) + saved
     ext = path.suffix.lower()
     status = 'duplicate' if dup else ('ok' if ext in CHECK_EXT or ext in ARCHIVES else 'skipped')
     db.execute('insert or replace into files(reg_number,uid,name,url,path,sha256,size,ext,is_tz,from_archive,status) '
                'values(?,?,?,?,?,?,?,?,?,?,?)',
-               (reg, uid, path.name, url, str(path), sha, len(data), ext, int(status == 'ok' and is_tz(path.name)),
+               (reg, uid, path.name, url, str(path), sha, size, ext, int(status == 'ok' and is_tz(path.name)),
                 from_archive, status))
     return status
 
 
-def _add_with_archives(db, reg: str, uid: str, path: Path, url: str = '') -> None:
-    if register_file(db, reg, uid, path, url) == 'ok' and path.suffix.lower() in ARCHIVES:
+def _add_with_archives(db, reg: str, uid: str, path: Path, url: str = '', stats: dict | None = None) -> str:
+    status = register_file(db, reg, uid, path, url, stats=stats)
+    if status == 'ok' and path.suffix.lower() in ARCHIVES:
         try:
             for x in unpack(path, path.parent / (path.stem + '_files')):
-                register_file(db, reg, f'{uid}/{x.name}', x, from_archive=path.name)
+                register_file(db, reg, f'{uid}/{x.name}', x, from_archive=path.name, stats=stats)
         except Exception as e:  # noqa: BLE001
             db.execute('update files set status="failed", error=? where reg_number=? and uid=?', (str(e)[:300], reg, uid))
+    return status
 
 
-def download_notice(cli: EisClient, db, reg: str, url: str, root: Path = ROOT) -> int:
-    links = parse_documents(cli.get(documents_url(url)).text)
-    folder = root / 'packages' / reg
+class RunLog:
+    """Журнал выгрузки: события в logs/download-<время>.log, итог «скачано / ошибки / пропущено» в конце
+    и в logs/last_download.json."""
+
+    KEYS = ('notices_done', 'notices_partial', 'notices_failed', 'files_downloaded', 'files_failed',
+            'skipped_existing', 'skipped_too_large', 'duplicates', 'bytes', 'bytes_saved')
+
+    def __init__(self, root: Path, echo=print):
+        self.dir = Path(root) / 'logs'
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.started = datetime.now()
+        self.path = self.dir / f'download-{self.started:%Y%m%d-%H%M%S}.log'
+        self.f = open(self.path, 'a', encoding='utf-8')
+        self.echo = echo
+        self.c = dict.fromkeys(self.KEYS, 0)
+        self.stopped = ''
+
+    def write(self, msg: str, echo: bool = False) -> None:
+        self.f.write(f'{datetime.now():%Y-%m-%d %H:%M:%S} {msg}\n')
+        self.f.flush()
+        if echo:
+            self.echo(msg)
+
+    def summary(self) -> dict:
+        c = self.c
+        skipped = c['skipped_existing'] + c['skipped_too_large'] + c['duplicates']
+        return {**c, 'downloaded': c['files_downloaded'], 'errors': c['files_failed'] + c['notices_failed'],
+                'skipped': skipped, 'gb': round(c['bytes'] / 2**30, 2), 'saved_gb': round(c['bytes_saved'] / 2**30, 2),
+                'started': self.started.isoformat(timespec='seconds'), 'finished': datetime.now().isoformat(timespec='seconds'),
+                'stopped': self.stopped, 'log': str(self.path)}
+
+    def line(self) -> str:
+        s = self.summary()
+        return (f"скачано {s['downloaded']} файлов ({s['gb']} ГБ), ошибки {s['errors']} "
+                f"(закупок {s['notices_failed']}, файлов {s['files_failed']}), пропущено {s['skipped']} "
+                f"(уже были {s['skipped_existing']}, больше лимита {s['skipped_too_large']}, дубли {s['duplicates']}); "
+                f"закупок готово {s['notices_done']}, частично {s['notices_partial']}; "
+                f"жёсткие ссылки сэкономили {s['saved_gb']} ГБ")
+
+    def close(self) -> dict:
+        s = self.summary()
+        self.write('ИТОГ: ' + self.line() + (f' — остановлено: {self.stopped}' if self.stopped else ''), echo=True)
+        (self.dir / 'last_download.json').write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding='utf-8')
+        self.f.close()
+        return s
+
+
+def _target_picker(db, folder: Path, uid: str):
+    """Путь для файла: имя из ЕИС; если такое имя уже занято другим файлом каталога — с хвостом из uid.
+    Файл, оставшийся от оборванного запуска (на диске, но не в каталоге), перезаписывается."""
+    def pick(name: str) -> Path:
+        path = folder / _safe(name)
+        taken = db.execute('select 1 from files where path=? and uid<>?', (str(path), uid)).fetchone()
+        return path.with_name(f'{path.stem}_{uid[:8]}{path.suffix}') if taken else path
+    return pick
+
+
+def notice_links(cli: EisClient | None, db, reg: str, url: str) -> list[dict]:
+    """Ссылки на документы: из XML-извещения (таблица links), иначе со страницы «Документы»."""
+    rows = db.execute('select uid, name, url from links where reg_number=?', (reg,)).fetchall()
+    if rows:
+        return [dict(r) for r in rows]
+    return parse_documents(cli.get(documents_url(url)).text)
+
+
+def download_notice(cli: EisClient, db, reg: str, url: str, root: Path = ROOT, max_bytes: int | None = None,
+                    run: RunLog | None = None) -> int:
+    links = notice_links(cli, db, reg, url)
+    folder = root / PACKAGES / reg
     folder.mkdir(parents=True, exist_ok=True)
-    n = 0
+    c = run.c if run else {}
+    n = failed = 0
     for f in links:
-        if db.execute('select 1 from files where reg_number=? and uid=? and status in ("ok","duplicate")', (reg, f['uid'])).fetchone():
+        if db.execute('select 1 from files where reg_number=? and uid=? and status in ("ok","duplicate","skipped","skipped_too_large")',
+                      (reg, f['uid'])).fetchone():
+            c['skipped_existing'] = c.get('skipped_existing', 0) + 1
             continue
         try:
-            r = cli.get(f['url'])
-            name = _safe(filename_from(r, f['name'] or f['uid']))
-            path = folder / name
-            if path.exists():
-                path = folder / f'{path.stem}_{f["uid"][:6]}{path.suffix}'
-            path.write_bytes(r.content)
-            _add_with_archives(db, reg, f['uid'], path, f['url'])
+            path, size = cli.download(f['url'], folder, f['name'] or f['uid'], max_bytes, _target_picker(db, folder, f['uid']))
+            status = _add_with_archives(db, reg, f['uid'], path, f['url'], stats=c)
             n += 1
+            c['files_downloaded'] = c.get('files_downloaded', 0) + 1
+            c['bytes'] = c.get('bytes', 0) + size
+            if status == 'duplicate':
+                c['duplicates'] = c.get('duplicates', 0) + 1
+            if run:
+                run.write(f'ok {reg} {path.name} {size} {status}')
+        except TooLarge as e:
+            db.execute('insert or replace into files(reg_number,uid,name,url,status,error) values(?,?,?,?,"skipped_too_large",?)',
+                       (reg, f['uid'], f['name'], f['url'], str(e)[:300]))
+            c['skipped_too_large'] = c.get('skipped_too_large', 0) + 1
+            if run:
+                run.write(f'too_large {reg} {f["name"]} {e}')
         except Exception as e:  # noqa: BLE001
+            failed += 1
             db.execute('insert or replace into files(reg_number,uid,name,url,status,error) values(?,?,?,?,"failed",?)',
                        (reg, f['uid'], f['name'], f['url'], str(e)[:300]))
-    status = 'downloaded' if n or links else 'no_files'
-    db.execute('update notices set status=?, error=null where reg_number=?', (status, reg))
+            c['files_failed'] = c.get('files_failed', 0) + 1
+            if run:
+                run.write(f'error {reg} {f["name"]} {f["url"]} {e}')
+        db.commit()  # после каждого файла: обрыв не теряет уже скачанное
+    # partial — часть файлов не скачалась: при следующем запуске закупка возьмётся снова, готовые файлы пропустятся
+    status = 'partial' if failed else ('downloaded' if links else 'no_files')
+    db.execute('update notices set status=?, error=? where reg_number=?',
+               (status, f'не скачано файлов: {failed}' if failed else None, reg))
     db.commit()
     return n
 
 
-def download_all(cli: EisClient, db, limit: int | None = None, root: Path = ROOT, log=print) -> dict:
-    rows = db.execute("select reg_number, url from notices where status in ('found','download_failed') "
-                      "order by published desc" + (f' limit {int(limit)}' if limit else '')).fetchall()
-    done = failed = files = 0
-    for i, r in enumerate(rows, 1):
-        try:
-            files += download_notice(cli, db, r['reg_number'], r['url'], root)
-            done += 1
-        except Exception as e:  # noqa: BLE001
-            failed += 1
-            db.execute("update notices set status='download_failed', error=? where reg_number=?", (str(e)[:300], r['reg_number']))
-            db.commit()
-        if i % 10 == 0 or i == len(rows):
-            log(f'  {i}/{len(rows)}: скачано закупок {done}, ошибок {failed}, файлов {files}')
-    return {'notices': done, 'failed': failed, 'files': files}
+PENDING = ('found', 'download_failed', 'partial')
+
+
+def download_all(cli: EisClient, db, limit: int | None = None, root: Path = ROOT, log=print,
+                 max_mb: float | None = 50, min_free_gb: float = 5, force: bool = False) -> dict:
+    """Скачать файлы всех закупок, которые ещё не скачаны (или скачаны не целиком). Повторный запуск продолжает
+    с места обрыва. Перед стартом — оценка места, во время работы — остановка, если свободно меньше min_free_gb."""
+    from .disk import estimate, free_bytes
+    q = ','.join('?' * len(PENDING))
+    rows = db.execute(f'select reg_number, url from notices where status in ({q}) order by published desc'
+                      + (f' limit {int(limit)}' if limit else ''), PENDING).fetchall()
+    est = estimate(db, root, pending=len(rows))
+    log(est['text'])
+    if not est['fits'] and not force:
+        raise SystemExit('Мало места на диске для выгрузки (см. оценку выше). Освободите место, уменьшите --limit '
+                         'или запустите с --force.')
+    run = RunLog(root, echo=log)
+    run.write(f'старт: закупок в очереди {len(rows)}; {est["text"]}', echo=False)
+    max_bytes = int(max_mb * 2**20) if max_mb else None
+    try:
+        for i, r in enumerate(rows, 1):
+            if free_bytes(root) < min_free_gb * 2**30:
+                run.stopped = f'на диске осталось меньше {min_free_gb} ГБ'
+                break
+            try:
+                download_notice(cli, db, r['reg_number'], r['url'], root, max_bytes, run)
+                st = db.execute('select status from notices where reg_number=?', (r['reg_number'],)).fetchone()[0]
+                run.c['notices_partial' if st == 'partial' else 'notices_done'] += 1
+            except Exception as e:  # noqa: BLE001
+                run.c['notices_failed'] += 1
+                db.execute("update notices set status='download_failed', error=? where reg_number=?", (str(e)[:300], r['reg_number']))
+                db.commit()
+                run.write(f'notice_error {r["reg_number"]} {e}')
+            if i % 10 == 0 or i == len(rows):
+                run.write(f'{i}/{len(rows)}: ' + run.line(), echo=True)
+    except KeyboardInterrupt:
+        run.stopped = 'прервано (Ctrl+C / SIGINT); повторный запуск продолжит'
+    return run.close()
 
 
 def import_dir(db, src: Path, root: Path = ROOT, log=print) -> int:
@@ -147,7 +289,7 @@ def import_dir(db, src: Path, root: Path = ROOT, log=print) -> int:
     for d in sorted(p for p in Path(src).iterdir() if p.is_dir()):
         m = re.search(r'\d{19}', d.name)
         reg = m.group(0) if m else 'local-' + hashlib.sha1(d.name.encode()).hexdigest()[:10]
-        folder = root / 'packages' / reg
+        folder = root / PACKAGES / reg
         folder.mkdir(parents=True, exist_ok=True)
         db.execute("insert or ignore into notices(reg_number, object, status, query) values(?,?,'imported','import')",
                    (reg, d.name))

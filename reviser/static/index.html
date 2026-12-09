@@ -146,7 +146,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const SEV = {error:'Ошибка', warning:'Предупреждение', review:'На проверку'};
 const TYPE = {arithmetic:'Арифметика', value_mismatch:'Разные значения', threshold_mismatch:'Разные пороги/сроки',
   unit_mismatch:'Единицы измерения', norm_status:'Статус НПА', norm_format:'Обозначение НПА',
-  norm_value:'Значение по НПА', text_conflict:'Противоречие в тексте', broken_xref:'Битая ссылка'};
+  norm_value:'Значение по НПА', text_conflict:'Противоречие в тексте', broken_xref:'Битая ссылка', vague_requirement:'Неизмеримая формулировка'};
 const NST = {active:'Действует', cancelled:'Отменён', replaced:'Заменён', not_found:'Не найден', unchecked:'Не проверялся'};
 const FST = {parsed:'Прочитан', converted:'Сконвертирован', skipped_graphic:'Графика — пропущен', failed:'Ошибка'};
 const STAGES = [['ingest','Чтение файлов'],['extract','Извлечение требований'],['check','Проверки и НПА'],['report','Рецензия Word']];

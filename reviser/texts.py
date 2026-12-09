@@ -16,7 +16,7 @@ SOURCES_PATH = Path(__file__).resolve().parents[1] / 'data' / 'sources.json'
 TYPE_RU = {'arithmetic': 'Арифметика', 'value_mismatch': 'Разные значения', 'threshold_mismatch': 'Разные пороги',
            'unit_mismatch': 'Разные единицы', 'norm_status': 'Статус НПА', 'norm_format': 'Обозначение НПА',
            'norm_value': 'Норма ГОСТ/СП', 'text_conflict': 'Текстовое разночтение',
-           'broken_xref': 'Битая ссылка'}
+           'broken_xref': 'Битая ссылка', 'vague_requirement': 'Неизмеримая формулировка'}
 SEV_RU = {'error': 'ошибка', 'warning': 'предупреждение', 'review': 'на проверку'}
 SEV_CARD = {'error': 'Ошибка', 'warning': 'Предупреждение', 'review': 'Нужно проверить'}
 
@@ -25,7 +25,7 @@ KIND_RU = {'arithmetic': 'не сходится с составом', 'value_mis
            'threshold_mismatch': 'разные пороги в файлах', 'unit_mismatch': 'разные единицы срока',
            'norm_status': 'устаревший НПА', 'norm_format': 'неточное обозначение НПА',
            'norm_value': 'расходится с нормой', 'text_conflict': 'текстовое разночтение',
-           'broken_xref': 'битая ссылка внутри пакета'}
+           'broken_xref': 'битая ссылка внутри пакета', 'vague_requirement': 'неизмеримая формулировка'}
 
 # Заголовок карточки простым языком; {p} — параметр из исходного заголовка солвера
 TITLE_RU = {'arithmetic': 'Сумма по составу не сходится с итогом: {p}',
@@ -36,7 +36,8 @@ TITLE_RU = {'arithmetic': 'Сумма по составу не сходится 
             'norm_format': 'Обозначение документа записано неточно: {p}',
             'norm_value': 'Значение расходится с нормой: {p}',
             'text_conflict': 'Разночтение в тексте: {p}',
-            'broken_xref': 'Ссылка ведёт в никуда: {p}'}
+            'broken_xref': 'Ссылка ведёт в никуда: {p}',
+            'vague_requirement': 'Требование нельзя проверить: {p}'}
 
 _POINT = re.compile(r'^\s*(\d{1,2}(?:\.\d{1,3}){0,4})\.?\s+(?=\S)')
 

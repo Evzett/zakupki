@@ -415,7 +415,8 @@
           "norm_format",
           "norm_value",
           "text_conflict",
-          "broken_xref"
+          "broken_xref",
+          "vague_requirement"
         ],
         "title": "Type",
         "type": "string"
@@ -560,7 +561,8 @@
               "norm_format",
               "norm_value",
               "text_conflict",
-              "broken_xref"
+              "broken_xref",
+              "vague_requirement"
             ],
             "title": "Type",
             "type": "string"

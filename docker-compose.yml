@@ -3,7 +3,9 @@ services:
   reviser:
     build: .
     image: zakupki-reviser:latest
-    env_file: .env                    # ключ RouterAI только здесь, в git не попадает
+    env_file:                         # ключ RouterAI только здесь, в git не попадает; нет файла — работает без него
+      - path: .env
+        required: false
     environment:
       REVISER_DEMO_DIR: /app/data/demo
     ports:
@@ -22,8 +24,11 @@ services:
   ollama:
     image: ollama/ollama:latest
     profiles: ["local"]
+    ports:
+      - "11434:11434"
     volumes:
       - ./models:/root/.ollama
+    # GPU ноутбука: Docker Desktop с WSL2 и драйвер NVIDIA
     deploy:
       resources:
         reservations:

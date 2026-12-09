@@ -126,6 +126,18 @@ docker compose up --build                                             # стен
 python -m bench.run_bench --rules --models anthropic/claude-haiku-5.5 --repeats 3
 ```
 
+### Стенд в Docker
+
+```bash
+docker compose up --build                     # интерфейс и API на http://localhost:8000
+docker compose --profile local up -d          # + Ollama на :11434 (закрытый контур, GPU)
+```
+
+Образ API уже содержит LibreOffice. Демо-пакет монтируется из `./data/demo`, кэш статусов НПА — из
+`./cache`, пакеты и решения — из `./data/app`, ключ RouterAI (только для разработки) — из `.env`.
+Тесты разбора на файлах кейса (`tests/test_ingest.py`) берут папку `REVISER_DEMO_DIR` (по умолчанию `../пример Кейс 1`)
+и пропускаются, если её нет.
+
 Для .doc нужен **LibreOffice** (`soffice` в PATH): он даёт координаты таблиц и Word-рецензию.
 На Windows без LibreOffice .doc конвертирует установленный MS Word; если нет и его —
 antiword: только текст, без рецензии.

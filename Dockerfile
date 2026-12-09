@@ -3,7 +3,7 @@ FROM python:3.12-slim
 
 # LibreOffice (без GUI) — конвертация .doc -> .docx с таблицами; antiword — запасной путь; шрифты для PDF/DOCX
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libreoffice-writer-nogui antiword fonts-dejavu-core \
+ && apt-get install -y --no-install-recommends libreoffice-writer-nogui antiword fonts-dejavu-core fonts-liberation \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

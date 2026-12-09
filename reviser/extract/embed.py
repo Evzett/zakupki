@@ -4,10 +4,12 @@
 """
 from __future__ import annotations
 
+import os
+
 from .. import config
 from ..contracts import Requirement
 
-EMBED_MODEL = 'baai/bge-m3'
+EMBED_MODEL = os.environ.get('REVISER_EMBED_MODEL', 'baai/bge-m3')  # в Ollama: bge-m3
 
 
 def embed_requirements(reqs: list[Requirement], client=None) -> dict | None:

@@ -11,3 +11,4 @@ data/packages/
 frontend/node_modules/
 frontend/dist/
 data/eis/
+models/

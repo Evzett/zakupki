@@ -12,3 +12,22 @@ services:
       - ./cache:/app/cache            # SQLite-кэш статусов НПА: прогрет заранее, демо не зависит от сети
       - ./data/demo:/app/data/demo:ro # пакет «Хета» для кнопки «Демо» (файлы заказчика, в git не кладём)
     restart: unless-stopped
+
+  # Закрытый контур (требование АГЗ, 09.12): модель локально, текст ТЗ наружу не уходит.
+  #   docker compose --profile local up -d
+  #   docker compose exec ollama ollama pull gemma4:26b && docker compose exec ollama ollama pull bge-m3
+  # и в .env: ROUTERAI_BASE_URL=http://ollama:11434/v1, ROUTERAI_API_KEY=local,
+  #           REVISER_MODEL=gemma4:26b, REVISER_EMBED_MODEL=bge-m3
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["local"]
+    volumes:
+      - ./models:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped

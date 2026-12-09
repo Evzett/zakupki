@@ -19,9 +19,11 @@ def load_env(path: Path = ROOT / '.env') -> None:
 
 load_env()
 
-LLM_BASE_URL = os.environ.get('ROUTERAI_BASE_URL', 'https://routerai.ru/api/v1')
-LLM_API_KEY = os.environ.get('ROUTERAI_API_KEY', '')
-LLM_MODEL = os.environ.get('REVISER_MODEL', 'deepseek/deepseek-v4-flash')
+# По умолчанию — локальная модель в Ollama: АГЗ запрещает отправлять тексты ТЗ в облако (звонок 09.12).
+# Облачный адрес (RouterAI) задаётся в .env вручную и только для разработки на открытых данных.
+LLM_BASE_URL = os.environ.get('ROUTERAI_BASE_URL', 'http://localhost:11434/v1')
+LLM_API_KEY = os.environ.get('ROUTERAI_API_KEY', '') or 'local'   # Ollama ключ не проверяет
+LLM_MODEL = os.environ.get('REVISER_MODEL', 'gemma4:26b')
 LLM_BATCH = int(os.environ.get('REVISER_BATCH', '12'))           # сегментов в одном запросе
 LLM_CONCURRENCY = int(os.environ.get('REVISER_CONCURRENCY', '6'))
 CACHE_DIR = Path(os.environ.get('REVISER_CACHE', ROOT / 'cache'))

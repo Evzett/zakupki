@@ -134,7 +134,7 @@ python -m bench.run_bench --rules --models anthropic/claude-haiku-5.5 --repeats 
 ```text
 ingest.py          DOCX/DOC/PDF -> Segment (файл, раздел, абзац или ячейка таблицы, текст)
 extract/prefilter  в LLM — только сегменты с «число + единица/срок»
-extract/llm.py     OpenAI-совместимый API (RouterAI) -> Requirement JSON (object, parameter, operator,
+extract/llm.py     OpenAI-совместимый API (по умолчанию локальная Ollama) -> Requirement JSON (object, parameter, operator,
                    value, unit, multiplier, aggregate, quote); пачки по 12 сегментов, параллельно
 extract/rules.py   офлайн-экстрактор на правилах (запасной путь и нижняя планка бенчмарка)
 extract/norms.py   regex НПА: ГОСТ, ГОСТ Р, СП, СНиП, СанПиН, СО, ПУЭ, ФЗ, ПП РФ + неполные обозначения

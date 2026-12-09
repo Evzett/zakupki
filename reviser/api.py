@@ -35,12 +35,10 @@ ROOT = Path(tempfile.gettempdir()) / 'reviser_jobs'
 STATIC = Path(__file__).parent / 'static'
 DEMO_DIR = Path(os.environ.get('REVISER_DEMO_DIR', Path(__file__).resolve().parents[2] / 'пример Кейс 1'))
 ALLOWED = {'.docx', '.doc', '.pdf', '.txt', '.rtf'}
+# Только локальные модели (Ollama): тексты ТЗ не покидают контур. Теги проверяются при установке (ZAKUP-96).
 MODELS = [
-    ('deepseek/deepseek-v4-flash', 'DeepSeek V4 Flash — по умолчанию'),
-    ('google/gemma-4-26b-a4b-it', 'Gemma 4 26B-A4B — маленькая, открытые веса, самая быстрая'),
-    ('qwen/qwen3.5-35b-a3b', 'Qwen3.5-35B-A3B — маленькая, открытые веса'),
-    ('sber/gigachat-4', 'GigaChat-4 — отечественная, дешёвая'),
-    ('google/gemini-3.1-flash-lite', 'Gemini 3.1 Flash Lite'),
+    ('gemma4:26b', 'Gemma 4 26B — локально, сервер с видеокартой 16–24 ГБ (4 из 4, 6 с)'),
+    ('ministral-3:14b', 'Ministral 14B — локально, ноутбук с видеокартой 8 ГБ (4 из 4, 35 с)'),
 ]
 
 

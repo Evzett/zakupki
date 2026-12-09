@@ -79,13 +79,26 @@ python -m pytest -q tests                                             # 4 обя
 python -m bench.run_bench --rules --models anthropic/claude-haiku-5.5 --repeats 3
 ```
 
+### Стенд в Docker
+
+```bash
+docker compose up --build        # интерфейс и API на http://localhost:8000, ollama на :11434
+```
+
+Образ API уже содержит LibreOffice. Демо-пакет монтируется из папки `../пример Кейс 1`
+(другая папка — `DEMO_DIR=...`), кэш статусов НПА — из `./cache`, ключ RouterAI — из `.env`.
+Тесты разбора на файлах кейса (`tests/test_ingest.py`) берут ту же папку или `REVISER_DEMO_DIR`
+и пропускаются, если её нет.
+
 Для .doc нужен **LibreOffice** (`soffice` в PATH): он даёт координаты таблиц и Word-рецензию.
-Без LibreOffice .doc читается через antiword: только текст, без рецензии.
+На Windows без LibreOffice .doc конвертирует установленный MS Word; если нет и его —
+antiword: только текст, без рецензии.
 
 ## Конвейер
 
 ```text
-ingest.py          DOCX/DOC/PDF -> Segment (файл, раздел, абзац или ячейка таблицы, текст)
+ingest.py          DOCX/DOC/PDF -> Segment (файл, раздел, абзац или ячейка таблицы, текст, norm)
+normalize.py       Segment.norm для поиска: «20 (двадцати) дней» -> «20 дней», латиница-двойник -> кириллица
 extract/prefilter  в LLM — только сегменты с «число + единица/срок»
 extract/llm.py     OpenAI-совместимый API (RouterAI) -> Requirement JSON (object, parameter, operator,
                    value, unit, multiplier, aggregate, quote); пачки по 12 сегментов, параллельно

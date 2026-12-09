@@ -112,6 +112,13 @@ SQLite, файл `data/app/reviser.sqlite` (путь — переменная `R
 Все ответы — JSON, ошибки — `{"detail": "текст по-русски"}`. Префикс `/api`. Старые ручки `/api/jobs/*`
 оставляем для совместимости.
 
+> **Статус реализации (09.12, ZAKUP-98).** В настоящем API (`reviser/api.py`, `reviser/packages.py`, ZAKUP-95) есть все
+> ручки 4.1–4.8, кроме `GET /api/jobs/{id}/etalon` (4.6, ZAKUP-94) — поэтому `tabs.etalon` в `GET /api/packages/{id}`
+> пока `null`. 4.9: фильтры `year / region / method / object` и поля `kpi`, `by_month`, `top_bad_norms` в
+> `GET /api/eis/stats` есть; `POST /api/eis/refresh` и `GET /api/norms` (P2) — нет. Ответы шире ТЗ, но совместимы:
+> списки замечаний — `{"items", "total"}`, решение возвращает `{"finding", "package"}`, у пакета есть `status_ru`,
+> `files`, `history`. Мок для фронта с теми же путями — `reviser/mock_api.py` (порт 8001, `frontend/README.md`).
+
 ### 4.1 Пакеты — экран 01 (P0)
 
 `GET /api/packages?status=&customer=&object=&period=&q=&sort=-created_at&page=1&per_page=20`

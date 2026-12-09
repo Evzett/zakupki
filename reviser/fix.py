@@ -216,7 +216,7 @@ def propose_fixes(findings: list[Finding], reqs: list[Requirement], segments: li
         st = LLMStats()
 
         def extract(batch):
-            return extract_batch(client, model, batch, st)
+            return extract_batch(client, model, batch, st)[0]   # (требования, ответил_ли)
     else:
         from .extract.rules import extract_rules as extract
         client = None

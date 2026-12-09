@@ -1,0 +1,38 @@
+qwen/qwen3-14b                                recall 0.88 op 1.00 mult 1.00 prec 1.00 contra 4.0/4 (min 4) false 0.7 123.3s 0.169₽ fail 0.3
+qwen/qwen3-32b                                recall 0.88 op 0.98 mult 1.00 prec 1.00 contra 4.0/4 (min 4) false 0.0 87.9s 0.143₽ fail 0.0
+qwen/qwen3.6-27b                              recall 0.54 op 1.00 mult 1.00 prec 1.00 contra 2.0/4 (min 1) false 0.0 94.2s 3.908₽ fail 1.7
+qwen/qwen3.8-27b                              recall 1.00 op 1.00 mult 1.00 prec 1.00 contra 4.0/4 (min 4) false 0.0 191.0s 2.278₽ fail 0.0
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\claude-worker\working\hacks\zakup-reviser\bench\run_bench.py", line 138, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\claude-worker\working\hacks\zakup-reviser\bench\run_bench.py", line 108, in main
+    reqs, st = extract_requirements(segs, model=m, batch_size=a.batch, concurrency=4, client=client)
+               ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\claude-worker\working\hacks\zakup-reviser\reviser\extract\llm.py", line 122, in extract_requirements
+    for res in ex.map(lambda b: extract_batch(client, model, b, stats), batches):
+               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\concurrent\futures\_base.py", line 639, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Python314\Lib\concurrent\futures\_base.py", line 311, in _result_or_cancel
+    return fut.result(timeout)
+           ~~~~~~~~~~^^^^^^^^^
+  File "C:\Python314\Lib\concurrent\futures\_base.py", line 450, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Python314\Lib\concurrent\futures\_base.py", line 395, in __get_result
+    raise self._exception
+  File "C:\Python314\Lib\concurrent\futures\thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "C:\Python314\Lib\concurrent\futures\thread.py", line 73, in run
+    return fn(*args, **kwargs)
+  File "C:\Users\claude-worker\working\hacks\zakup-reviser\reviser\extract\llm.py", line 122, in <lambda>
+    for res in ex.map(lambda b: extract_batch(client, model, b, stats), batches):
+                                ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\claude-worker\working\hacks\zakup-reviser\reviser\extract\llm.py", line 89, in extract_batch
+    content = r.choices[0].message.content or ''
+              ~~~~~~~~~^^^
+TypeError: 'NoneType' object is not subscriptable

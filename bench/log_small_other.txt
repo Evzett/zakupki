@@ -1,0 +1,33 @@
+sber/gigachat-4                               recall 1.00 op 1.00 mult 1.00 prec 1.00 contra 4.0/4 (min 4) false 0.0 37.1s 0.071₽ fail 0.0
+google/gemma-4-26b-a4b-it                     recall 1.00 op 1.00 mult 1.00 prec 1.00 contra 4.0/4 (min 4) false 0.0 5.9s 0.094₽ fail 0.0
+google/gemma-3-12b-it                         recall 0.61 op 0.64 mult 1.00 prec 1.00 contra 1.0/4 (min 1) false 0.0 58.9s 0.063₽ fail 0.3
+mistralai/ministral-8b-2512                   recall 0.87 op 1.00 mult 0.95 prec 0.91 contra 4.0/4 (min 4) false 1.0 20.7s 0.078₽ fail 0.0
+mistralai/ministral-14b-2512                  recall 0.96 op 0.97 mult 1.00 prec 1.00 contra 4.0/4 (min 4) false 1.0 35.0s 0.109₽ fail 0.0
+nvidia/nemotron-3-nano-30b-a3b                recall 0.26 op 0.67 mult 0.59 prec 0.67 contra 0.7/4 (min 0) false 0.0 99.0s 0.447₽ fail 3.3
+z-ai/glm-5.3-flash                            recall 0.59 op 1.00 mult 1.00 prec 1.00 contra 2.0/4 (min 1) false 0.0 111.1s 0.605₽ fail 1.7
+deepseek/deepseek-v4.1-flash-1017             recall 1.00 op 1.00 mult 1.00 prec 1.00 contra 4.0/4 (min 4) false 0.0 9.6s 0.258₽ fail 0.0
+meta-llama/llama-3.1-8b-instruct              recall 1.00 op 0.91 mult 1.00 prec 1.00 contra 3.0/4 (min 3) false 1.0 12.5s 0.014₽ fail 0.0
+thinkingmachines/inkling-2-mini               recall 0.80 op 1.00 mult 1.00 prec 1.00 contra 3.0/4 (min 1) false 0.0 78.4s 0.146₽ fail 1.7
+| Модель | Противоречия из 4 (мин.) | Recall | Оператор | Кол-во/сумма | Precision | Ложные замечания | Время, с | Цена набора, ₽ | Сбои JSON/API |
+|---|---|---|---|---|---|---|---|---|---|
+| deepseek/deepseek-v4-flash | 4.0 (4) | 1.00 | 1.00 | 1.00 | 1.00 | 0.0 | 8.6 | 0.066 | 0.0 |
+| sber/gigachat-4 | 4.0 (4) | 1.00 | 1.00 | 1.00 | 1.00 | 0.0 | 37.1 | 0.071 | 0.0 |
+| google/gemma-4-26b-a4b-it | 4.0 (4) | 1.00 | 1.00 | 1.00 | 1.00 | 0.0 | 5.9 | 0.094 | 0.0 |
+| deepseek/deepseek-v4.1-flash-1017 | 4.0 (4) | 1.00 | 1.00 | 1.00 | 1.00 | 0.0 | 9.6 | 0.258 | 0.0 |
+| anthropic/claude-haiku-5.5 | 4.0 (4) | 1.00 | 1.00 | 1.00 | 1.00 | 0.0 | 103.6 | 0.344 | 0.0 |
+| google/gemini-3.1-flash-lite | 4.0 (4) | 1.00 | 1.00 | 1.00 | 1.00 | 0.0 | 7.6 | 0.481 | 0.0 |
+| anthropic/claude-sonnet-5.5 | 4.0 (4) | 1.00 | 1.00 | 1.00 | 1.00 | 0.0 | 17.1 | 3.894 | 0.0 |
+| yandex/gpt-pro-5.1 | 4.0 (4) | 1.00 | 1.00 | 1.00 | 1.00 | 0.0 | 34.2 | 4.518 | 0.0 |
+| sber/gigachat-3-pro | 4.0 (4) | 0.98 | 1.00 | 1.00 | 0.98 | 0.5 | 15.7 | 0.784 | 0.0 |
+| mistralai/ministral-14b-2512 | 4.0 (4) | 0.96 | 0.97 | 1.00 | 1.00 | 1.0 | 35.0 | 0.109 | 0.0 |
+| openai/gpt-4.1-mini | 4.0 (4) | 0.96 | 1.00 | 1.00 | 1.00 | 0.0 | 23.8 | 0.417 | 0.0 |
+| mistralai/ministral-8b-2512 | 4.0 (4) | 0.87 | 1.00 | 0.95 | 0.91 | 1.0 | 20.7 | 0.078 | 0.0 |
+| openai/gpt-5.4-nano | 3.7 (3) | 1.00 | 0.97 | 1.00 | 0.99 | 0.7 | 12.1 | 0.298 | 0.0 |
+| qwen/qwen3-30b-a3b-instruct-2507 | 3.3 (3) | 0.94 | 0.77 | 1.00 | 1.00 | 0.0 | 33.0 | 0.083 | 0.0 |
+| meta-llama/llama-3.1-8b-instruct | 3.0 (3) | 1.00 | 0.91 | 1.00 | 1.00 | 1.0 | 12.5 | 0.014 | 0.0 |
+| qwen/qwen3.5-9b | 3.0 (1) | 0.87 | 0.89 | 1.00 | 1.00 | 0.7 | 61.2 | 0.195 | 1.3 |
+| thinkingmachines/inkling-2-mini | 3.0 (1) | 0.80 | 1.00 | 1.00 | 1.00 | 0.0 | 78.4 | 0.146 | 1.7 |
+| rules (без LLM) | 2.0 (2) | 0.83 | 1.00 | 0.89 | 0.91 | 0.0 | 0.0 | 0.000 | 0.0 |
+| z-ai/glm-5.3-flash | 2.0 (1) | 0.59 | 1.00 | 1.00 | 1.00 | 0.0 | 111.1 | 0.605 | 1.7 |
+| google/gemma-3-12b-it | 1.0 (1) | 0.61 | 0.64 | 1.00 | 1.00 | 0.0 | 58.9 | 0.063 | 0.3 |
+| nvidia/nemotron-3-nano-30b-a3b | 0.7 (0) | 0.26 | 0.67 | 0.59 | 0.67 | 0.0 | 99.0 | 0.447 | 3.3 |

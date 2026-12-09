@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+out/
+cache/
+.pytest_cache/
+logs_ui.txt

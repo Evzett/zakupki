@@ -57,7 +57,7 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
     stats['seconds_norms'] = time.perf_counter() - t
     emb = embed_requirements(reqs) if use_llm else None
     stats['grouping'] = 'bge-m3' if emb else 'stems'
-    findings = (check(reqs, segments, emb) + norm_findings(job.norms, segments)
+    findings = (check(reqs, segments, emb, stats) + norm_findings(job.norms, segments)
                 + xref_findings(segments, job.files, review_src))
     for i, f in enumerate(findings):
         f.finding_id = f'F{i + 1}'

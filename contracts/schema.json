@@ -112,6 +112,11 @@
       "text": {
         "title": "Text",
         "type": "string"
+      },
+      "norm": {
+        "default": "",
+        "title": "Norm",
+        "type": "string"
       }
     },
     "required": [

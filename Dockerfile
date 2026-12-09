@@ -15,6 +15,8 @@ COPY contracts/ contracts/
 # справочник обоснований (статьи 44-ФЗ, решения ФАС) и типовые ТЗ — для карточек замечаний и сверки
 COPY data/sources.json data/sources.json
 COPY data/etalons/ data/etalons/
+# очистка старых пакетов: docker compose exec reviser python scripts/cleanup.py --dry-run (ZAKUP-102)
+COPY scripts/cleanup.py scripts/cleanup.py
 
 # версия для GET /api/health: docker build --build-arg REVISER_VERSION=$(git rev-parse --short HEAD) .
 ARG REVISER_VERSION=dev

@@ -8,6 +8,7 @@ data/*
 !data/mock/
 .pytest_cache/
 logs_ui.txt
+logs/
 data/demo/
 data/packages/
 frontend/node_modules/

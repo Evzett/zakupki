@@ -8,12 +8,16 @@ services:
         required: false
     environment:
       REVISER_DEMO_DIR: /app/data/demo
+      REVISER_LOG_DIR: /app/logs
+      # автоочистка пакетов старше N дней (ZAKUP-102, docs/deploy.md); 0 — выключить. Переопределить — в .env
+      REVISER_RETENTION_DAYS: ${REVISER_RETENTION_DAYS:-7}
     ports:
       - "8000:8000"
     volumes:
       - ./cache:/app/cache            # SQLite-кэш статусов НПА: прогрет заранее, демо не зависит от сети
       - ./data/demo:/app/data/demo:ro # пакет «Хета» для кнопки «Демо» (файлы заказчика, в git не кладём)
       - ./data/app:/app/data/app      # пакеты, проверки, решения (SQLite): переживают перезапуск контейнера
+      - ./logs:/app/logs              # журнал reviser.log (JSON, без текста документов), ротация 10 МБ × 5
     restart: unless-stopped
 
   # Закрытый контур (требование АГЗ, 09.12): модель локально, текст ТЗ наружу не уходит.

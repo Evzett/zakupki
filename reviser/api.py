@@ -11,6 +11,7 @@ GET  /api/jobs/{id}/report.docx сводный отчёт (?errors=&review=&fixe
 GET  /api/jobs/{id}/review.zip  все рецензированные .docx (те же параметры)
 GET  /api/jobs/{id}/review/{n}  один рецензированный .docx
 GET  /api/eis/stats             статистика по выгрузке ЕИС (reviser/eis/stats.py), для экрана «Аналитика ЕИС»
+                                (?year=&region=&method=&object= — срез; kpi, by_month, top_bad_norms)
 /api/packages/…, /api/jobs/{id}/files|findings|matrix|norms|report/preview — reviser/packages.py (экраны 01–07)
 
 Пакеты и проверки хранятся в SQLite (reviser/store.py) и переживают перезапуск сервера.
@@ -151,10 +152,13 @@ def review(job_id: str, errors: int = 1, review: int = 1, fixes: int = 1, dismis
 
 
 @app.get('/api/eis/stats')
-def eis_stats():
-    from .eis.stats import compute
+def eis_stats(year: int | None = None, region: str | None = None, method: str | None = None,
+              object: str | None = None):  # noqa: A002
+    from .eis.stats import compute, filtered
     from .eis.store import ROOT as EIS_DEFAULT, connect
     root = Path(os.environ.get('REVISER_EIS_DIR', EIS_DEFAULT))
     if not (root / 'eis.sqlite').exists():
         raise HTTPException(404, 'выгрузки ЕИС нет: python -m reviser.eis search / download / check')
-    return compute(connect(root))
+    s = compute(filtered(connect(root), year, region, method, object))
+    s['filters'] = {'year': year, 'region': region, 'method': method, 'object': object}
+    return s

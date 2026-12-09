@@ -5,10 +5,11 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-from .store import ROOT
+from .store import ROOT, SCHEMA
 
 TYPE_RU = {
     'arithmetic': 'не сходится арифметика', 'value_mismatch': 'разные значения в файлах',
@@ -66,10 +67,13 @@ def compute(db, min_customer: int = 3) -> dict:
                      "where r.status='done' and coalesce(n.customer,'')<>'' group by n.customer having count(*)>=? "
                      "order by 4*1.0/count(*) desc limit 20", (min_customer,))]
     months: dict[str, list[int]] = {}
-    for pub, f in db.execute("select n.published, r.findings from runs r join notices n using(reg_number) where r.status='done'"):
-        m = months.setdefault(_month(pub), [0, 0])
+    for pub, f, e in db.execute("select n.published, r.findings, exists(select 1 from findings x where "
+                                "x.reg_number=r.reg_number and x.severity='error') from runs r join notices n "
+                                "using(reg_number) where r.status='done'"):
+        m = months.setdefault(_month(pub), [0, 0, 0])
         m[0] += 1
         m[1] += f > 0
+        m[2] += e
     methods = [{'method': m or 'не указан', 'checked': n, 'share_pct': _pct(w, n)}
                for m, n, w in db.execute("select n.method, count(*), sum(r.findings>0) from runs r join notices n "
                                          "using(reg_number) where r.status='done' group by n.method order by 2 desc")]
@@ -88,7 +92,49 @@ def compute(db, min_customer: int = 3) -> dict:
         'customers': customers, 'months': [{'month': k, 'checked': v[0], 'share_pct': _pct(v[1], v[0])} for k, v in sorted(months.items())],
         'methods': methods, 'files': files,
         'run': {'cost_rub': round(run[0], 2), 'avg_seconds': round(run[1] or 0, 1), 'llm': run[2] or 0, 'rules': run[3] or 0},
+        # поля экрана 08 по ТЗ на бэкенд, 4.9 (доли — от 0 до 1)
+        'kpi': {'checked': checked, 'downloaded': one('select count(distinct reg_number) from files'),
+                'share_errors': round(with_err / checked, 3) if checked else 0.0,
+                'share_old_norms': round(pk_old_norm / checked, 3) if checked else 0.0,
+                'cost_rub': round(run[0], 2), 'cost_per_package_rub': round(run[0] / checked, 2) if checked else 0.0},
+        'by_month': [{'month': k, 'share_errors': round(v[2] / v[0], 3) if v[0] else 0.0, 'checked': v[0]}
+                     for k, v in sorted(months.items())],
+        'top_bad_norms': [{'code': n['code'], 'replaced_by': n['replaced_by'], 'count': n['packages']} for n in norms_bad],
     }
+
+
+def filtered(db, year: int | None = None, region: str | None = None, method: str | None = None,
+             object: str | None = None) -> sqlite3.Connection:  # noqa: A002
+    """Срез каталога по фильтрам экрана 08: копия в памяти только с подходящими закупками — compute() не меняется.
+
+    year — год публикации; region — подстрока в заказчике или в данных извещения (отдельного поля региона нет);
+    method — способ закупки; object — подстрока в объекте закупки."""
+    where, args = [], []
+    if year:
+        where.append('published LIKE ?')
+        args.append(f'%.{int(year)}%')
+    if region:
+        where.append('(customer LIKE ? OR extra LIKE ?)')
+        args += [f'%{region}%'] * 2
+    if method:
+        where.append('method = ?')
+        args.append(method)
+    if object:
+        where.append('object LIKE ?')
+        args.append(f'%{object}%')
+    if not where:
+        return db
+    path = next(r[2] for r in db.execute('pragma database_list') if r[1] == 'main')
+    mem = sqlite3.connect(':memory:')
+    mem.row_factory = sqlite3.Row
+    mem.executescript(SCHEMA)
+    mem.execute('attach database ? as src', (path,))
+    regs = f'select reg_number from src.notices where {" and ".join(where)}'
+    for t in ('notices', 'files', 'links', 'runs', 'findings', 'norms'):
+        mem.execute(f'insert into main.{t} select * from src.{t} where reg_number in ({regs})', args)
+    mem.commit()
+    mem.execute('detach database src')
+    return mem
 
 
 def to_markdown(s: dict) -> str:

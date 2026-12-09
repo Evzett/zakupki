@@ -360,6 +360,11 @@ def _compare(a: Requirement, b: Requirement, sim: str, canon: dict, add) -> None
         if not intersects(ia, ib):
             add('value_mismatch', sev, f'Значение не удовлетворяет требованию: {bound.parameter}', [exact, bound],
                 _pair_text(exact, bound, canon, ' не удовлетворяет '), 'Согласовать значение с требованием')
+        elif bound.operator != 'range' and _close(va, vb):
+            # «24 месяца» и «не менее 24 месяцев»: куратор АГЗ (09.12) — это ошибка, такие находят постоянно
+            add('threshold_mismatch', sev, f'Разная формулировка: {bound.parameter}', [exact, bound],
+                _pair_text(exact, bound, canon) + ': в одном месте точное значение, в другом — граница',
+                'Сформулировать требование одинаково во всех файлах: либо точное значение, либо «не менее / не более»')
         return
     if sim != 'strong':
         return                  # «гарантия ≥ 5 лет» и «ремонт ≤ 20 дней» связаны лишь понятием — границы не сравниваем

@@ -7,7 +7,7 @@ import uuid
 from pathlib import Path
 
 from .checkers.norms_status import check_status, norm_findings
-from .checkers.solver import check
+from .checkers.solver import check, group_requirements
 from .checkers.xrefs import xref_findings
 from .contracts import JobResult
 from .extract.embed import embed_requirements
@@ -20,17 +20,20 @@ from .report import write_review, write_summary
 
 
 def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: bool = True,
-        norms_online: bool = True, fixes: bool = True, progress=lambda stage: None) -> JobResult:
+        norms_online: bool = True, fixes: bool = True, progress=lambda stage: None,
+        live: dict | None = None) -> JobResult:
+    """live — словарь, куда пишется stats по ходу работы (шаги проверки на экране 07)."""
     t0 = time.perf_counter()
     paths = [Path(x) for x in paths]
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     job = JobResult(job_id=uuid.uuid4().hex[:12], stage='ingest')
-    stats: dict = {}
+    stats: dict = live if live is not None else {}
 
     progress('ingest')
     segments, statuses, review_src = ingest(paths, out_dir / '_work')
     job.files = statuses
+    stats['files'] = len(statuses)
     stats['segments'] = len(segments)
 
     progress('extract')
@@ -61,8 +64,11 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
                 + xref_findings(segments, job.files, review_src))
     for i, f in enumerate(findings):
         f.finding_id = f'F{i + 1}'
+    # группы параметров — те же, что сравнивал солвер: по ним строится матрица «параметр × файл» (экран 03)
+    groups = [g.as_dict() for g in group_requirements(reqs, segments, emb)]
     job.findings = findings
     if fixes and findings:
+        progress('fixes')
         t = time.perf_counter()
         stats['fixes'] = propose_fixes(findings, reqs, segments, use_llm=use_llm, model=model)
         stats['seconds_fixes'] = time.perf_counter() - t
@@ -75,6 +81,9 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
     job.stats = stats
     job.stage = 'done'
     (out_dir / 'result.json').write_text(job.model_dump_json(indent=2), encoding='utf-8')
+    (out_dir / 'groups.json').write_text(json.dumps(groups, ensure_ascii=False, indent=1), encoding='utf-8')
+    (out_dir / 'review_src.json').write_text(json.dumps({k: str(v) for k, v in review_src.items()}, ensure_ascii=False),
+                                             encoding='utf-8')
     (out_dir / 'segments.json').write_text(json.dumps([s.model_dump() for s in segments], ensure_ascii=False, indent=1),
                                            encoding='utf-8')
     return job

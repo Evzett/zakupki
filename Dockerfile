@@ -12,6 +12,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY reviser/ reviser/
 COPY contracts/ contracts/
+# справочник обоснований (статьи 44-ФЗ, решения ФАС) и типовые ТЗ — для карточек замечаний и сверки
+COPY data/sources.json data/sources.json
+COPY data/etalons/ data/etalons/
 
 ENV PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8
 EXPOSE 8000

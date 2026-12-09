@@ -16,12 +16,8 @@ from docx.table import _Cell
 
 from .contracts import Finding, JobResult, Segment
 from .fix import apply_tracked_change, fix_text
+from .texts import SEV_RU, TYPE_RU, sources_text
 
-TYPE_RU = {'arithmetic': 'Арифметика', 'value_mismatch': 'Разные значения', 'threshold_mismatch': 'Разные пороги',
-           'unit_mismatch': 'Разные единицы', 'norm_status': 'Статус НПА', 'norm_format': 'Обозначение НПА',
-           'norm_value': 'Норма ГОСТ/СП', 'text_conflict': 'Текстовое разночтение',
-           'broken_xref': 'Битая ссылка'}
-SEV_RU = {'error': 'ошибка', 'warning': 'предупреждение', 'review': 'на проверку'}
 
 
 def _locate(doc, seg: Segment):
@@ -40,7 +36,7 @@ def _locate(doc, seg: Segment):
     return None
 
 
-def _comment_text(f: Finding, side: int) -> str:
+def _comment_text(f: Finding, side: int, norms=None) -> str:
     other = [e for i, e in enumerate(f.evidence) if i != side]
     lines = [f'[{TYPE_RU.get(f.type, f.type)} · {SEV_RU[f.severity]}] {f.title}']
     for e in other:
@@ -52,6 +48,9 @@ def _comment_text(f: Finding, side: int) -> str:
     if f.fixes and f.fixes[0].verified:
         here = any(x.segment_id == f.evidence[side].segment_id for x in f.fixes)
         lines.append(fix_text(f) + (' — внесена в этот файл исправлением, примите её в Word' if here else ''))
+    basis = sources_text(f, norms)
+    if basis:
+        lines.append(basis)
     return '\n'.join(lines)
 
 
@@ -79,7 +78,7 @@ def write_review(result: JobResult, segments: list[Segment], review_src: dict[st
             if para is None:
                 continue
             runs = para.runs or [para.add_run('')]
-            doc.add_comment(runs, text=_comment_text(f, side), author='ИИ-ревизор', initials='ИИ')
+            doc.add_comment(runs, text=_comment_text(f, side, result.norms), author='ИИ-ревизор', initials='ИИ')
             for x in f.fixes:
                 key = (x.segment_id, x.old)
                 if x.verified and x.segment_id == seg.segment_id and key not in applied:
@@ -111,7 +110,9 @@ def write_summary(result: JobResult, path: Path) -> Path:
                 e = f.evidence[i]
                 row[1 + i].text = f'«{e.quote[:250]}»\n{e.file}'
         row[3].text = f.calculation
-        row[4].text = f.recommendation + (f'\n\n{fix_text(f)}' if f.fixes else '')
+        basis = sources_text(f, result.norms)
+        row[4].text = (f.recommendation + (f'\n\n{fix_text(f)}' if f.fixes else '')
+                       + (f'\n\n{basis}' if basis else ''))
     doc.add_heading('Нормативные документы', 1)
     t = doc.add_table(rows=1, cols=4)
     t.style = 'Table Grid'

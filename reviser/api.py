@@ -1,69 +1,55 @@
-"""FastAPI для фронта (контракт — reviser/contracts.py).
+"""FastAPI для фронта (контракт — reviser/contracts.py, ТЗ — docs/backend-spec.md).
 
 GET  /                          демо-интерфейс (reviser/static/index.html)
-GET  /api/config                модель по умолчанию, список моделей, есть ли демо-пакет
-POST /api/jobs                  multipart files[] (+ model, use_llm) -> {"job_id"}
-POST /api/demo                  запустить проверку на демо-пакете (REVISER_DEMO_DIR) -> {"job_id"}
-GET  /api/jobs/{id}             -> {"stage", "result": JobResult | null, "error", "files_in"}
-GET  /api/jobs/{id}/report.docx сводный отчёт
-GET  /api/jobs/{id}/review.zip  все рецензированные .docx
+GET  /api/config                модель по умолчанию, режимы проверки, эталоны, лимиты, есть ли демо-пакет
+POST /api/jobs                  multipart files[] (+ model, use_llm) -> {"job_id", "package_id"} — пакет + проверка
+POST /api/demo                  проверка демо-пакета (REVISER_DEMO_DIR) -> {"job_id", "package_id"}
+GET  /api/jobs/{id}             -> {"stage", "steps", "result": JobResult | null, "error", "files_in", "package_id"}
+GET  /api/jobs/{id}/report.docx сводный отчёт (?errors=&review=&fixes=&dismissed= — что включить)
+GET  /api/jobs/{id}/review.zip  все рецензированные .docx (те же параметры)
 GET  /api/jobs/{id}/review/{n}  один рецензированный .docx
 GET  /api/eis/stats             статистика по выгрузке ЕИС (reviser/eis/stats.py), для экрана «Аналитика ЕИС»
+/api/packages/…, /api/jobs/{id}/files|findings|matrix|norms|report/preview — reviser/packages.py (экраны 01–07)
+
+Пакеты и проверки хранятся в SQLite (reviser/store.py) и переживают перезапуск сервера.
 """
+
 from __future__ import annotations
 
 import os
 import shutil
-import tempfile
-import threading
-import time
-import uuid
-import zipfile
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
+from . import packages, store
 from .config import LLM_MODEL
-from .pipeline import run
 
-app = FastAPI(title='ИИ-ревизор ТЗ')
-app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], allow_headers=['*'])
-JOBS: dict[str, dict] = {}
-ROOT = Path(tempfile.gettempdir()) / 'reviser_jobs'
 STATIC = Path(__file__).parent / 'static'
 DEMO_DIR = Path(os.environ.get('REVISER_DEMO_DIR', Path(__file__).resolve().parents[2] / 'пример Кейс 1'))
-ALLOWED = {'.docx', '.doc', '.pdf', '.txt', '.rtf'}
+ALLOWED = packages.READABLE
 # Только локальные модели (Ollama): тексты ТЗ не покидают контур. Теги проверяются при установке (ZAKUP-96).
 MODELS = [
     ('gemma4:26b', 'Gemma 4 26B — локально, сервер с видеокартой 16–24 ГБ (4 из 4, 6 с)'),
     ('ministral-3:14b', 'Ministral 14B — локально, ноутбук с видеокартой 8 ГБ (4 из 4, 35 с)'),
 ]
+# Оценка для карточки «Как проверять» (экран 07): среднее по последним 20 проверкам, пока их нет — эти константы
+MODES = {'full': ('Полная проверка', 'модель находит требования, солвер сверяет', 90),
+         'quick': ('Быстрая проверка', 'только правила и НПА, без модели', 15)}
 
 
-def _start(paths: list[Path], d: Path, model: str | None, use_llm: bool) -> str:
-    job_id = d.name
-    JOBS[job_id] = {'stage': 'queued', 'result': None, 'error': None, 'dir': d, 'started': time.time(),
-                    'files_in': [p.name for p in paths]}
-
-    def work():
-        try:
-            res = run(paths, d / 'out', model=model or None, use_llm=use_llm,
-                      progress=lambda st: JOBS[job_id].update(stage=st))
-            res.job_id = job_id
-            JOBS[job_id].update(stage='done', result=res.model_dump())
-        except Exception as exc:  # noqa: BLE001
-            JOBS[job_id].update(stage='failed', error=f'{type(exc).__name__}: {exc}')
-
-    threading.Thread(target=work, daemon=True).start()
-    return job_id
+@asynccontextmanager
+async def lifespan(_app):
+    store.recover_interrupted()
+    yield
 
 
-def _new_dir() -> Path:
-    d = ROOT / uuid.uuid4().hex[:12]
-    (d / 'in').mkdir(parents=True)
-    return d
+app = FastAPI(title='ИИ-ревизор ТЗ', lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], allow_headers=['*'])
+app.include_router(packages.router)
 
 
 @app.get('/')
@@ -71,86 +57,90 @@ def index():
     return FileResponse(STATIC / 'index.html')
 
 
+def _modes() -> list[dict]:
+    out = []
+    for mid, (label, hint, eta) in MODES.items():
+        rows = store.query("SELECT started_at, finished_at, cost_rub FROM jobs WHERE mode=? AND stage='done' "
+                           'ORDER BY finished_at DESC LIMIT 20', (mid,))
+        secs = [(store.datetime.fromisoformat(r['finished_at']) - store.datetime.fromisoformat(r['started_at'])).total_seconds()
+                for r in rows if r['started_at'] and r['finished_at']]
+        out.append({'id': mid, 'label': label, 'hint': hint,
+                    'eta_sec': round(sum(secs) / len(secs)) if secs else eta,
+                    'cost_rub': round(sum(r['cost_rub'] for r in rows) / len(rows), 2) if rows else 0.0})
+    return out
+
+
 @app.get('/api/config')
 def config():
     demo = sorted(p.name for p in DEMO_DIR.glob('*') if p.suffix.lower() in ALLOWED) if DEMO_DIR.is_dir() else []
     models = MODELS if any(m == LLM_MODEL for m, _ in MODELS) else [(LLM_MODEL, LLM_MODEL), *MODELS]
-    return {'default_model': LLM_MODEL, 'models': [{'id': m, 'label': l} for m, l in models], 'demo_files': demo}
+    return {'default_model': LLM_MODEL, 'models': [{'id': m, 'label': l} for m, l in models], 'demo_files': demo,
+            'modes': _modes(), 'etalons': packages.etalons(),
+            'limits': {'extensions': sorted(packages.ACCEPTED), 'max_file_mb': packages.MAX_FILE // 2**20,
+                       'max_files': packages.MAX_FILES}}
 
 
 @app.post('/api/jobs')
 async def create_job(files: list[UploadFile] = File(...), model: str | None = Form(None), use_llm: bool = Form(True)):
-    d = _new_dir()
-    paths = []
-    for f in files:
-        name = Path(f.filename or 'file').name
-        if Path(name).suffix.lower() not in ALLOWED:
-            continue
-        p = d / 'in' / name
-        with p.open('wb') as out:
-            shutil.copyfileobj(f.file, out)
-        paths.append(p)
-    if not paths:
+    res = await packages.create_package(files)
+    if not packages._input_files(res['id']):
+        store.delete_package(res['id'])
+        shutil.rmtree(store.package_dir(res['id']), ignore_errors=True)
         raise HTTPException(400, 'Нет файлов поддерживаемых форматов: .docx, .doc, .pdf')
-    return {'job_id': _start(paths, d, model, use_llm)}
+    jid = packages.start_check(res['id'], 'full' if use_llm else 'quick', model)
+    return {'job_id': jid, 'package_id': res['id']}
 
 
 @app.post('/api/demo')
 def demo_job(model: str | None = Form(None), use_llm: bool = Form(True)):
     if not DEMO_DIR.is_dir():
-        raise HTTPException(404, f'Демо-пакет не найден: задайте REVISER_DEMO_DIR')
-    d = _new_dir()
-    paths = []
-    for p in sorted(DEMO_DIR.iterdir()):
-        if p.suffix.lower() in ALLOWED:
-            shutil.copy2(p, d / 'in' / p.name)
-            paths.append(d / 'in' / p.name)
-    return {'job_id': _start(paths, d, model, use_llm)}
+        raise HTTPException(404, 'Демо-пакет не найден: задайте REVISER_DEMO_DIR')
+    paths = [p for p in sorted(DEMO_DIR.iterdir()) if p.suffix.lower() in ALLOWED]
+    pkg = store.create_package(packages._title_from(paths))
+    for p in paths:
+        shutil.copy2(p, store.package_dir(pkg['id']) / 'in' / p.name)
+    meta = packages.detect_meta(packages.quick_text(paths), ' '.join(p.name for p in paths))
+    store.update_package(pkg['id'], files_count=len(paths), **meta)
+    store.log('uploaded', pkg['id'], files=[p.name for p in paths], demo=True)
+    jid = packages.start_check(pkg['id'], 'full' if use_llm else 'quick', model)
+    return {'job_id': jid, 'package_id': pkg['id']}
 
 
 @app.get('/api/jobs/{job_id}')
 def get_job(job_id: str):
-    j = JOBS.get(job_id)
+    j = store.get_job(job_id)
     if not j:
-        raise HTTPException(404)
-    out = {k: v for k, v in j.items() if k != 'dir'}
-    out['elapsed'] = round(time.time() - j['started'], 1)
-    if j['result']:
-        out['review_files'] = sorted(p.name for p in (j['dir'] / 'out' / 'review').glob('*.docx'))
+        raise HTTPException(404, 'Проверка не найдена')
+    out_dir = store.job_dir(j['package_id'], job_id) / 'out'
+    started = store.datetime.fromisoformat(j['started_at'])
+    end = store.datetime.fromisoformat(j['finished_at']) if j['finished_at'] else store.datetime.now().astimezone()
+    out = {'job_id': job_id, 'package_id': j['package_id'], 'stage': j['stage'], 'mode': j['mode'],
+           'model': j['model'], 'error': j['error'], 'steps': j['progress'] or [], 'result': None,
+           'files_in': [p.name for p in packages._input_files(j['package_id'])],
+           'elapsed': round((end - started).total_seconds(), 1), 'cost_rub': j['cost_rub']}
+    if j['stage'] == 'done' and (out_dir / 'result.json').exists():
+        out['result'] = packages.views.load(out_dir).result.model_dump()
+        out['review_files'] = sorted(p.name for p in (out_dir / 'review').glob('*.docx'))
     return out
 
 
-def _job_dir(job_id: str) -> Path:
-    p = JOBS.get(job_id, {}).get('dir')
-    if not p:
-        raise HTTPException(404)
-    return p
-
-
 @app.get('/api/jobs/{job_id}/report.docx')
-def report(job_id: str):
-    p = _job_dir(job_id) / 'out' / 'report.docx'
-    if not p.exists():
-        raise HTTPException(404)
-    return FileResponse(p, filename='Отчёт ревизора.docx')
+def report(job_id: str, errors: int = 1, review: int = 1, fixes: int = 1, dismissed: int = 0):
+    return packages.report_response(job_id, errors=errors, review=review, fixes=fixes, dismissed=dismissed)
 
 
 @app.get('/api/jobs/{job_id}/review/{name}')
-def review_one(job_id: str, name: str):
-    p = _job_dir(job_id) / 'out' / 'review' / Path(name).name
+def review_one(job_id: str, name: str, errors: int = 1, review: int = 1, fixes: int = 1, dismissed: int = 0):
+    _, d = packages.export_dir(job_id, errors, review, fixes, dismissed)
+    p = d / 'review' / Path(name).name
     if not p.exists():
-        raise HTTPException(404)
+        raise HTTPException(404, 'Файл не найден')
     return FileResponse(p, filename=p.name)
 
 
 @app.get('/api/jobs/{job_id}/review.zip')
-def review(job_id: str):
-    p = _job_dir(job_id)
-    z = p / 'review.zip'
-    with zipfile.ZipFile(z, 'w') as zf:
-        for f in (p / 'out' / 'review').glob('*.docx'):
-            zf.write(f, f.name)
-    return FileResponse(z, filename='Рецензия.zip')
+def review(job_id: str, errors: int = 1, review: int = 1, fixes: int = 1, dismissed: int = 0):
+    return packages.review_zip_response(job_id, errors=errors, review=review, fixes=fixes, dismissed=dismissed)
 
 
 @app.get('/api/eis/stats')

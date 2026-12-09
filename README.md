@@ -145,10 +145,19 @@ checkers/solver    арифметика (N × на единицу vs сумма)
                    календарные vs рабочие дни; единицы: кВт/МВт/Гкал/ч, м3/сут, мм/м, кПа/кН/м2, дни/мес/лет
 checkers/norms_status  standartgost.ru по полям карточки (дата введения, завершение срока действия,
                    «заменён на») + SQLite-кэш; формальные проверки обозначений
-report.py          комментарии Word (python-docx 1.2, add_comment) на обеих сторонах + report.docx
-api.py             FastAPI: POST /api/jobs, GET /api/jobs/{id}, /report.docx, /review.zip
+report.py          комментарии Word (python-docx 1.2, add_comment) на обеих сторонах + report.docx;
+                   в комментарии — «Основание»: статья 44-ФЗ и решение ФАС из data/sources.json
+texts.py           общие тексты карточек и Word: заголовки простым языком, «п. 3.5», ссылки на источники
+api.py             FastAPI: POST /api/jobs, POST /api/demo, GET /api/jobs/{id} (+ steps), /report.docx, /review.zip
+packages.py        API под экраны 01–07: пакеты, загрузка (ZIP, лимиты, «что прочитаем»), проверка, решения,
+                   матрица «параметр × файл», НПА с местами упоминания, выгрузки с галочками
+store.py           SQLite data/app/reviser.sqlite: packages, jobs, decisions, events — переживает перезапуск
+views.py           данные вкладок из result.json / segments.json / groups.json, без пересчёта
 contracts.py       единый контракт; python -m reviser.contracts -> JSON Schema
 ```
+
+Полное описание API — [docs/backend-spec.md](docs/backend-spec.md). Пакеты и результаты лежат в `data/app/`
+(`REVISER_DATA_DIR`), в git не попадают; в Docker это том `./data/app`.
 
 ## Что уже найдено в пакете кейса «Хета»
 

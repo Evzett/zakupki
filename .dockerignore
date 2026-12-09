@@ -11,3 +11,5 @@ docs
 data
 tests
 logs_ui.txt
+!data/sources.json
+!data/etalons

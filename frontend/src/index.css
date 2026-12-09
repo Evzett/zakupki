@@ -1,0 +1,130 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/manrope/400.css";
+@import "@fontsource/manrope/500.css";
+@import "@fontsource/manrope/600.css";
+@import "@fontsource/manrope/700.css";
+@import "@fontsource/golos-text/400.css";
+@import "@fontsource/golos-text/500.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Палитра v5 из Figma «ИИ-ревизор ТЗ — интерфейс» (docs/design.md).
+ * Переменные shadcn указывают на цвета макета, плюс несколько своих токенов,
+ * которых в shadcn нет: ink, error-soft, lavender, fix, panel, tile, sidebar-muted.
+ */
+@theme inline {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-golos: "Golos Text", var(--font-sans);
+
+  --color-ink: var(--ink);
+  --color-error: var(--destructive);
+  --color-error-soft: var(--error-soft);
+  --color-lavender: var(--lavender);
+  --color-accent-soft: var(--accent);
+  --color-fix: var(--fix);
+  --color-panel: var(--panel);
+  --color-tile: var(--tile);
+  --color-returned: var(--returned);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-info-label: var(--info-label);
+  --color-info-value: var(--info-value);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+
+  /* скругления макета: 24 карточки, 16 строки, 999 кнопки */
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: var(--radius);
+  --radius-xl: 16px;
+  --radius-2xl: 18px;
+  --radius-3xl: 24px;
+  --radius-4xl: 32px;
+}
+
+:root {
+  --radius: 14px;
+
+  --ink: #111317;
+  --background: #f4f5f7;
+  --foreground: #111317;
+  --card: #ffffff;
+  --card-foreground: #111317;
+  --popover: #ffffff;
+  --popover-foreground: #111317;
+  --primary: #7b5cf0;
+  --primary-foreground: #f4f5f7;
+  --secondary: #eeeafe;
+  --secondary-foreground: #111317;
+  --muted: #f4f5f7;
+  --muted-foreground: #80868f;
+  --accent: #ece7fe;
+  --accent-foreground: #111317;
+  --destructive: #e5484d;
+  --border: #e6e7eb;
+  --input: #e6e7eb;
+  --ring: #7b5cf0;
+
+  --error-soft: #fdecec;
+  --lavender: #eeeafe;
+  --fix: #ecebff;
+  --panel: #f4f4f4;
+  --tile: #f6f7f9;
+  --returned: #e5e5e5;
+  --info-label: #5e5e70;
+  --info-value: #1c1c24;
+
+  --sidebar: #16171b;
+  --sidebar-foreground: #ffffff;
+  --sidebar-muted: #8e9099;
+  --sidebar-primary: #7b5cf0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ece7fe;
+  --sidebar-accent-foreground: #111317;
+  --sidebar-border: #26272d;
+  --sidebar-ring: #7b5cf0;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans antialiased;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

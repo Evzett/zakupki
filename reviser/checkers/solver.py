@@ -309,7 +309,7 @@ def check(reqs: list[Requirement], segments: list[Segment], emb: dict | None = N
             vt, vtmax, _ = canon[total.req_id]
             s = ve * each.multiplier
             if not _satisfies(s, total.operator, vt, vtmax):
-                add('arithmetic', 'error', f'Суммарный {total.parameter} не сходится с составом', [each, total],
+                add('arithmetic', 'error', f'Не сходится с составом: {total.parameter}', [each, total],
                     f'{each.multiplier} × {fmt(each.value)} {each.unit} = {fmt(s / qe.factor)} {each.unit}, '
                     f'требуется {_qc(total, each, canon)}',
                     'Привести количество/мощность единиц и суммарное требование к согласованным значениям во всех файлах')

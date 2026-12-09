@@ -16,11 +16,26 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Солвер на 4 обязательных противоречиях (без LLM и сети)
-        run: python -m pytest -q tests
+        run: python -m pytest -q tests -m "not e2e"
       - name: Схема контракта совпадает с кодом
         run: |
           python -m reviser.contracts > /tmp/schema.json
           diff -u contracts/schema.json /tmp/schema.json
+
+  e2e:
+    # ZAKUP-28: сквозной тест по эталону data/gold/case1.json — пакет через API, все 4 обязательных
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Пакет через API, сверка с эталоном (LLM, если задан секрет ROUTERAI_API_KEY, иначе правила)
+        env:
+          ROUTERAI_API_KEY: ${{ secrets.ROUTERAI_API_KEY }}
+        run: python -m pytest -q -s tests/e2e
 
   docker:
     runs-on: ubuntu-latest

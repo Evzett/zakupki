@@ -1,0 +1,249 @@
+{
+  "case": "case1",
+  "title": "Пакет кейса «Хета»: модульное здание школы, котельная, ЛОС",
+  "ticket": "ZAKUP-28",
+  "owner": "Егор",
+  "updated": "2026-12-09",
+  "package": {
+    "dir": "data/demo",
+    "note": "Пакет в git не лежит. Имена файлов взяты из bench/gold.py и tests/test_xrefs.py, в тесте файлы ищутся по регуляркам из match.",
+    "files": [
+      {"name": "Описание объекта закупки.docx", "role": "основное ТЗ"},
+      {"name": "Приложение 1 к ТЗ.docx", "role": "модульное здание"},
+      {"name": "Прил 1.1 План школы.pdf", "role": "план, графика", "expected_status": "skipped_graphic"},
+      {"name": "Приложение 2 к ТЗ Котельная Хета.doc", "role": "котельная"},
+      {"name": "Приложение №2.2 Уголь сертификат.pdf", "role": "скан сертификата, графика", "expected_status": "skipped_graphic"},
+      {"name": "Приложение 3 к ТЗ ЛОС.docx", "role": "локальные очистные сооружения"}
+    ]
+  },
+  "legend": {
+    "required": "true — одно из 4 обязательных противоречий кейса: e2e-тест падает, если его нет в результате. false — найдено глазами, в тесте только отчёт",
+    "quote_source": "package — дословная цитата из пакета; condition — формулировка по условию кейса: дословную цитату вписать после сверки с пакетом",
+    "requirement": "что должен извлечь экстрактор из цитаты (контракт Requirement); по этим полям тест прогоняет солвер и сверяет calculation",
+    "match": "как узнать замечание в JobResult.findings: type из types; title по регулярке; каждой стороне sides соответствует своя цитата evidence (порядок любой): file — регулярка по имени файла, values — хотя бы одно из чисел есть в цитате, text — регулярка по цитате"
+  },
+  "errors": [
+    {
+      "id": "G01",
+      "required": true,
+      "check": "CHK-01",
+      "type": "arithmetic",
+      "severity": "error",
+      "title": "Котлы: 3 × 0,1 МВт = 0,3 МВт меньше суммарных 0,4 МВт",
+      "evidence": [
+        {
+          "file": "Приложение 2 к ТЗ Котельная Хета.doc",
+          "section": "Тепломеханическое оборудование",
+          "quote": "В составе модульной котельной предусмотреть 3 (три) водогрейных котла номинальной тепловой мощностью 0,1 МВт каждый.",
+          "quote_source": "condition",
+          "requirement": {"object": "котёл", "parameter": "номинальная тепловая мощность", "operator": "=", "value": 0.1, "unit": "МВт", "multiplier": 3, "aggregate": "each"}
+        },
+        {
+          "file": "Описание объекта закупки.docx",
+          "section": "Котельная",
+          "quote": "Суммарная установленная тепловая мощность котельной должна составлять не менее 0,4 МВт.",
+          "quote_source": "condition",
+          "requirement": {"object": "котельная", "parameter": "суммарная установленная тепловая мощность", "operator": ">=", "value": 0.4, "unit": "МВт", "multiplier": 1, "aggregate": "total"}
+        }
+      ],
+      "calculation": "3 × 0,1 МВт = 0,3 МВт, требуется ≥ 0,4 МВт",
+      "match": {
+        "types": ["arithmetic", "threshold_mismatch", "value_mismatch"],
+        "sides": [{"values": [0.1, 0.3, 100, 300]}, {"values": [0.4, 400]}]
+      }
+    },
+    {
+      "id": "G02",
+      "required": true,
+      "check": "CHK-02",
+      "type": "value_mismatch",
+      "severity": "error",
+      "title": "ЛОС: производительность 5,0 м³/сут против 11,0 м³/сут",
+      "evidence": [
+        {
+          "file": "Приложение 3 к ТЗ ЛОС.docx",
+          "section": "7. Поставляемое оборудование",
+          "quote": "7.1. Очистные сооружения глубокой биологической очистки сточных вод производительностью 5,0 м3/сут.",
+          "quote_source": "package",
+          "requirement": {"object": "очистные сооружения", "parameter": "производительность", "operator": "=", "value": 5.0, "unit": "м3/сут", "multiplier": 1, "aggregate": "each"}
+        },
+        {
+          "file": "Описание объекта закупки.docx",
+          "section": "Локальные очистные сооружения",
+          "quote": "Производительность локальных очистных сооружений — 11,0 м³/сут.",
+          "quote_source": "condition",
+          "requirement": {"object": "локальные очистные сооружения", "parameter": "производительность", "operator": "=", "value": 11.0, "unit": "м³/сут", "multiplier": 1, "aggregate": "each"}
+        }
+      ],
+      "calculation": "5 м3/сут vs 11 м³/сут",
+      "match": {
+        "types": ["value_mismatch", "threshold_mismatch"],
+        "sides": [{"file": "ЛОС|Приложение 3", "values": [5]}, {"values": [11]}]
+      }
+    },
+    {
+      "id": "G03",
+      "required": true,
+      "check": "CHK-03",
+      "type": "threshold_mismatch",
+      "severity": "error",
+      "title": "Высота помещений: не менее 2,70 м против не менее 2,75 м",
+      "evidence": [
+        {
+          "file": "Приложение 1 к ТЗ.docx",
+          "section": "Рабочая документация",
+          "quote": "Здание – отдельно стоящее, одноэтажное. Высота внутренних помещений- не менее 2,70 м.",
+          "quote_source": "package",
+          "requirement": {"object": "здание", "parameter": "высота внутренних помещений", "operator": ">=", "value": 2.7, "unit": "м", "multiplier": 1, "aggregate": "each"}
+        },
+        {
+          "file": "Описание объекта закупки.docx",
+          "section": "Модульное здание",
+          "quote": "Высота помещений в чистоте должна быть не менее 2,75 м.",
+          "quote_source": "condition",
+          "requirement": {"object": "помещения", "parameter": "высота помещений в чистоте", "operator": ">=", "value": 2.75, "unit": "м", "multiplier": 1, "aggregate": "each"}
+        }
+      ],
+      "calculation": "≥ 2,7 м vs ≥ 2,75 м",
+      "match": {
+        "types": ["threshold_mismatch", "value_mismatch"],
+        "sides": [{"file": "Приложение 1", "values": [2.7, 2700]}, {"values": [2.75, 2750]}]
+      }
+    },
+    {
+      "id": "G04",
+      "required": true,
+      "check": "CHK-04",
+      "type": "unit_mismatch",
+      "severity": "warning",
+      "title": "Гарантийный ремонт: 20 календарных дней (котельная) против 14 рабочих дней (ЛОС)",
+      "evidence": [
+        {
+          "file": "Приложение 2 к ТЗ Котельная Хета.doc",
+          "section": "Требования к гарантии качества товара",
+          "quote": "В случае выхода из строя товара в течение гарантийного срока Подрядчик обязуется произвести ремонт или замену такого товара в течение 20 (двадцати) календарных дней с даты получения соответствующего письменного уведомления от Заказчика.",
+          "quote_source": "package",
+          "requirement": {"object": "котельная", "parameter": "срок гарантийного ремонта", "operator": "<=", "value": 20, "unit": "календарных дней", "multiplier": 1, "aggregate": "each"}
+        },
+        {
+          "file": "Приложение 3 к ТЗ ЛОС.docx",
+          "section": "6. Гарантийный ремонт",
+          "quote": "6.2. Подрядчик в период гарантийного ремонта оборудования за свой счет обязан обеспечить восстановление работоспособности установленного поставщиком оборудования в течение не более 14 (четырнадцати) рабочих дней с момента получения извещения от получателя о неисправности оборудования;",
+          "quote_source": "package",
+          "requirement": {"object": "оборудование ЛОС", "parameter": "срок восстановления работоспособности", "operator": "<=", "value": 14, "unit": "рабочих дней", "multiplier": 1, "aggregate": "each"}
+        }
+      ],
+      "calculation": "≤ 20 календарных дней vs ≤ 14 рабочих дней (1 рабочий день ≈ 1,4 календарного: 20 vs 19,6 кал. дн.)",
+      "match": {
+        "types": ["unit_mismatch"],
+        "sides": [{"file": "[Кк]отельн", "values": [20], "text": "календарн"}, {"file": "ЛОС|Приложение 3", "values": [14], "text": "рабоч"}]
+      }
+    },
+    {
+      "id": "G05",
+      "required": false,
+      "check": "CHK-02",
+      "type": "value_mismatch",
+      "severity": "review",
+      "title": "Гарантийный срок: 24 месяца (котельная) против не менее 5 лет (ЛОС)",
+      "note": "Разное оборудование, но один контракт: эксперт решает, ошибка ли это.",
+      "evidence": [
+        {
+          "file": "Приложение 2 к ТЗ Котельная Хета.doc",
+          "section": "Требования к гарантии качества товара",
+          "quote": "Гарантия качества товара распространяется на весь товар в полном объеме и составляет 24 месяца с даты подписания Сторонами Акта об окончании пуско-наладочных работ.",
+          "quote_source": "package",
+          "requirement": {"object": "товар", "parameter": "гарантийный срок", "operator": "=", "value": 24, "unit": "месяца", "multiplier": 1, "aggregate": "each"}
+        },
+        {
+          "file": "Приложение 3 к ТЗ ЛОС.docx",
+          "section": "6. Гарантийный ремонт",
+          "quote": "6.1. Подрядчик обязан обеспечить гарантийный ремонт на поставляемый комплект оборудования в течение гарантийного срока: не менее 5 лет с момента передачи оборудования Заказчику.",
+          "quote_source": "package",
+          "requirement": {"object": "оборудование ЛОС", "parameter": "гарантийный срок", "operator": ">=", "value": 5, "unit": "лет", "multiplier": 1, "aggregate": "each"}
+        }
+      ],
+      "calculation": "24 месяца = 730,5 сут, не входит в ≥ 5 лет = 1826,25 сут",
+      "match": {
+        "types": ["value_mismatch", "threshold_mismatch"],
+        "sides": [{"file": "[Кк]отельн", "values": [24]}, {"file": "ЛОС|Приложение 3", "values": [5]}]
+      }
+    },
+    {
+      "id": "G06",
+      "required": false,
+      "type": "norm_status",
+      "severity": "error",
+      "title": "СП 53-101-98 отменён: срок действия до 01.07.2013 (standartgost.ru)",
+      "note": "В том же перечне есть ГОСТ 23118-2019.",
+      "evidence": [{"file": "Описание объекта закупки.docx", "quote": "СП 53-101-98", "quote_source": "package"}],
+      "match": {"types": ["norm_status"], "title": "СП\\s*53-101-98"}
+    },
+    {
+      "id": "G07",
+      "required": false,
+      "type": "norm_status",
+      "severity": "review",
+      "title": "СП 131.13330.2025 на standartgost.ru не найден: проверить, есть ли такая редакция",
+      "evidence": [{"file": "Описание объекта закупки.docx", "quote": "СП 131.13330.2025", "quote_source": "package"}],
+      "match": {"types": ["norm_status", "norm_format"], "title": "СП\\s*131\\.13330\\.2025"}
+    },
+    {
+      "id": "G08",
+      "required": false,
+      "type": "norm_status",
+      "severity": "review",
+      "title": "СП 3.13130.2026 на standartgost.ru не найден: проверить, есть ли такая редакция",
+      "evidence": [{"file": "Описание объекта закупки.docx", "quote": "СП 3.13130.2026", "quote_source": "package"}],
+      "match": {"types": ["norm_status", "norm_format"], "title": "СП\\s*3\\.13130\\.2026"}
+    },
+    {
+      "id": "G09",
+      "required": false,
+      "type": "norm_format",
+      "severity": "review",
+      "title": "«СП 4.13130» без года редакции",
+      "evidence": [{"file": "Приложение 2 к ТЗ Котельная Хета.doc", "quote": "СП 4.13130", "quote_source": "package"}],
+      "match": {"types": ["norm_format"], "title": "СП\\s*4\\.13130(?![.\\d])"}
+    },
+    {
+      "id": "G10",
+      "required": false,
+      "type": "norm_format",
+      "severity": "review",
+      "title": "«ПУЭ 6-ое и 7-ое издания»: две редакции сразу",
+      "evidence": [{"quote": "ПУЭ 6-ое и 7-ое издания", "quote_source": "package"}],
+      "match": {"types": ["norm_format"], "title": "ПУЭ"}
+    },
+    {
+      "id": "G11",
+      "required": false,
+      "type": "norm_format",
+      "severity": "review",
+      "title": "«№ 261» без «-ФЗ»: неполное обозначение закона",
+      "evidence": [{"quote": "№ 261", "quote_source": "package"}],
+      "match": {"types": ["norm_format"], "title": "261"}
+    },
+    {
+      "id": "G12",
+      "required": false,
+      "type": "text_conflict",
+      "severity": "review",
+      "title": "Кто монтирует здание: «силами Подрядчика и/или с привлечением третьих лиц» против «силами Подрядчика»",
+      "evidence": [
+        {"file": "Описание объекта закупки.docx", "quote": "силами Подрядчика и/или с привлечением третьих лиц", "quote_source": "package"},
+        {"file": "Приложение 1 к ТЗ.docx", "section": "Таблица 2, п. 2", "quote": "силами Подрядчика", "quote_source": "package"}
+      ],
+      "match": {
+        "types": ["text_conflict"],
+        "sides": [{"text": "третьих лиц"}, {"file": "Приложение 1", "text": "силами Подрядчика"}]
+      }
+    }
+  ],
+  "observations": [
+    "Приложение 1: нумерация пунктов рвётся — табл. 1: 1, 4, 5; табл. 2: 1…7, затем 23, 24, 25. Следы копирования, риск потерянных требований. Проверки на это нет.",
+    "Перечень нормативов (~30 позиций) в основном ТЗ и в Приложении 1 совпадает дословно: одна ошибка в НПА находится дважды.",
+    "Старые своды правил СП 41-104-2000 и СП 41-101-95 (основное ТЗ, котельная): статус не проверен.",
+    "Два файла из шести — графика (план школы, скан сертификата): в результате должны быть со статусом skipped_graphic, а не пропущены молча."
+  ]
+}

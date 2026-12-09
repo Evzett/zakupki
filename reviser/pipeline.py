@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 import uuid
 from pathlib import Path
@@ -18,27 +19,43 @@ from .extract.prefilter import has_requirement
 from .extract.rules import extract_rules
 from .fix import propose_fixes
 from .ingest import ingest
+from .logs import ctx, safe_file
 from .report import write_review, write_summary
+
+log = logging.getLogger('reviser.pipeline')
 
 
 def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: bool = True,
         norms_online: bool = True, fixes: bool = True, progress=lambda stage: None,
-        live: dict | None = None) -> JobResult:
-    """live — словарь, куда пишется stats по ходу работы (шаги проверки на экране 07)."""
+        live: dict | None = None, job_id: str | None = None) -> JobResult:
+    """live — словарь, куда пишется stats по ходу работы (шаги проверки на экране 07);
+    job_id — id проверки из store (для журнала), иначе новый."""
     t0 = time.perf_counter()
     paths = [Path(x) for x in paths]
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    job = JobResult(job_id=uuid.uuid4().hex[:12], stage='ingest')
+    job = JobResult(job_id=job_id or uuid.uuid4().hex[:12], stage='ingest')
     stats: dict = live if live is not None else {}
+    clock = {'stage': None, 't': t0}
 
-    progress('ingest')
+    def stage(name: str, **more) -> None:
+        """Смена этапа: в журнал — сколько длился предыдущий, затем progress для экрана 07."""
+        t = time.perf_counter()
+        if clock['stage']:
+            log.info('этап завершён', extra=ctx(job.job_id, clock['stage'], seconds=round(t - clock['t'], 2)))
+        clock.update(stage=name, t=t)
+        log.info('этап начат', extra=ctx(job.job_id, name, **more))
+        progress(name)
+
+    stage('ingest', use_llm=use_llm, files=[safe_file(p) for p in paths])
     segments, statuses, review_src = ingest(paths, out_dir / '_work')
     job.files = statuses
     stats['files'] = len(statuses)
     stats['segments'] = len(segments)
+    log.info('файлы разобраны', extra=ctx(job.job_id, 'ingest', segments=len(segments),
+                                          files=[f'{safe_file(f.name)}: {f.status}' for f in statuses]))
 
-    progress('extract')
+    stage('extract')
     cand = [s for s in segments if has_requirement(s.text)]
     stats['segments_to_llm'] = len(cand)
     t = time.perf_counter()
@@ -55,6 +72,8 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
                                          'segments': len(miss), 'rule_requirements': len(rule_reqs)}
             for i, r in enumerate(reqs):                     # req_id должны остаться уникальными после слияния
                 r.req_id = f'r{i}'
+            log.warning('модель не ответила, требования добраны правилами',
+                        extra=ctx(job.job_id, 'extract', **stats['extract_fallback']))
         stats['llm'] = {'model': model, 'cost_rub': round(llm_stats.cost, 4), 'calls': llm_stats.calls, 'prompt_tokens': llm_stats.prompt_tokens,
                         'completion_tokens': llm_stats.completion_tokens, 'invalid_json': llm_stats.invalid_json,
                         'timed_out': llm_stats.timed_out, 'errors': llm_stats.errors[:5]}
@@ -64,7 +83,7 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
     job.requirements = reqs
     job.norms = extract_norms(segments)
 
-    progress('check')
+    stage('check', requirements=len(reqs), norms=len(job.norms))
     t = time.perf_counter()
     check_status(job.norms, online=norms_online)
     stats['seconds_norms'] = time.perf_counter() - t
@@ -80,12 +99,12 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
     groups = [g.as_dict() for g in group_requirements(reqs, segments, emb)]
     job.findings = findings
     if fixes and findings:
-        progress('fixes')
+        stage('fixes', findings=len(findings))
         t = time.perf_counter()
         stats['fixes'] = propose_fixes(findings, reqs, segments, use_llm=use_llm, model=model)
         stats['seconds_fixes'] = time.perf_counter() - t
 
-    progress('report')
+    stage('report')
     review_files = write_review(job, segments, review_src, out_dir / 'review')
     summary = write_summary(job, out_dir / 'report.docx')
     job.downloads = {'report_docx': str(summary), 'review': [str(p) for p in review_files]}
@@ -98,4 +117,8 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
                                              encoding='utf-8')
     (out_dir / 'segments.json').write_text(json.dumps([s.model_dump() for s in segments], ensure_ascii=False, indent=1),
                                            encoding='utf-8')
+    log.info('этап завершён', extra=ctx(job.job_id, 'report', seconds=round(time.perf_counter() - clock['t'], 2)))
+    log.info('конвейер готов', extra=ctx(job.job_id, 'done', seconds=round(stats['seconds_total'], 2),
+                                         cost=(stats.get('llm') or {}).get('cost_rub', 0.0),
+                                         findings=len(findings), requirements=len(reqs)))
     return job

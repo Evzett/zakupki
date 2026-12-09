@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sqlite3
 import threading
 import uuid
@@ -165,6 +166,12 @@ def delete_package(pid: str) -> None:
     execute('DELETE FROM jobs WHERE package_id=?', (pid,))
     execute('DELETE FROM events WHERE package_id=?', (pid,))
     execute('DELETE FROM packages WHERE id=?', (pid,))
+
+
+def purge_package(pid: str) -> None:
+    """Удалить пакет целиком: записи в БД и папку на диске (DELETE /api/packages/{id}, очистка старых)."""
+    delete_package(pid)
+    shutil.rmtree(package_dir(pid), ignore_errors=True)
 
 
 # ---------- проверки ----------

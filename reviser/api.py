@@ -19,6 +19,7 @@ GET  /api/eis/stats             статистика по выгрузке ЕИ�
 
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 from contextlib import asynccontextmanager
@@ -28,8 +29,11 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from . import health as health_mod, packages, store
-from .config import LLM_MODEL
+from . import health as health_mod, logs, packages, retention, store
+from .config import LLM_BASE_URL, LLM_MODEL
+from .logs import ctx, safe_file
+
+log = logging.getLogger('reviser.api')
 
 STATIC = Path(__file__).parent / 'static'
 DEMO_DIR = Path(os.environ.get('REVISER_DEMO_DIR', Path(__file__).resolve().parents[2] / 'пример Кейс 1'))
@@ -46,8 +50,14 @@ MODES = {'full': ('Полная проверка', 'модель находит 
 
 @asynccontextmanager
 async def lifespan(_app):
-    store.recover_interrupted()
+    logs.setup()
+    stuck = store.recover_interrupted()
+    log.info('сервер запущен', extra=ctx(stage='startup', version=health_mod.version(), model=LLM_MODEL,
+                                         llm_local=health_mod.is_local_url(LLM_BASE_URL), interrupted=stuck,
+                                         retention_days=retention.retention_days() or None))
+    retention.start_auto()
     yield
+    log.info('сервер остановлен', extra=ctx(stage='shutdown'))
 
 
 app = FastAPI(title='ИИ-ревизор ТЗ', lifespan=lifespan)
@@ -92,8 +102,8 @@ def config():
 async def create_job(files: list[UploadFile] = File(...), model: str | None = Form(None), use_llm: bool = Form(True)):
     res = await packages.create_package(files)
     if not packages._input_files(res['id']):
-        store.delete_package(res['id'])
-        shutil.rmtree(store.package_dir(res['id']), ignore_errors=True)
+        store.purge_package(res['id'])
+        log.info('пакет без поддерживаемых файлов удалён', extra=ctx(package_id=res['id']))
         raise HTTPException(400, 'Нет файлов поддерживаемых форматов: .docx, .doc, .pdf')
     jid = packages.start_check(res['id'], 'full' if use_llm else 'quick', model)
     return {'job_id': jid, 'package_id': res['id']}
@@ -110,6 +120,7 @@ def demo_job(model: str | None = Form(None), use_llm: bool = Form(True)):
     meta = packages.detect_meta(packages.quick_text(paths), ' '.join(p.name for p in paths))
     store.update_package(pkg['id'], files_count=len(paths), **meta)
     store.log('uploaded', pkg['id'], files=[p.name for p in paths], demo=True)
+    log.info('демо-пакет загружен', extra=ctx(package_id=pkg['id'], files=[safe_file(p) for p in paths]))
     jid = packages.start_check(pkg['id'], 'full' if use_llm else 'quick', model)
     return {'job_id': jid, 'package_id': pkg['id']}
 

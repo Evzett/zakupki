@@ -6,9 +6,9 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
-import shutil
 import threading
 import zipfile
 from datetime import datetime, timedelta
@@ -22,6 +22,9 @@ from pydantic import BaseModel
 
 from . import store, uploads, views
 from .config import ROOT
+from .logs import ctx, redact_secrets, safe_file
+
+log = logging.getLogger('reviser.packages')
 
 router = APIRouter(prefix='/api')
 
@@ -187,6 +190,8 @@ def start_check(pid: str, mode: str = 'full', model: str | None = None, etalon_i
     live: dict = {}
     store.update_job(jid, progress=steps('queued', live))
     store.log('check_started', pid, jid, mode=mode, model=model)
+    log.info('проверка поставлена в очередь', extra=ctx(jid, 'queued', package_id=pid, mode=mode, model=model,
+                                                        files=[safe_file(p) for p in paths]))
 
     def on_stage(stage: str) -> None:
         live['_stage'] = stage
@@ -194,8 +199,10 @@ def start_check(pid: str, mode: str = 'full', model: str | None = None, etalon_i
 
     def work() -> None:
         with WORKERS:
+            t0 = store.datetime.now().astimezone()
             try:
-                res = run(paths, out, model=model or None, use_llm=(mode == 'full'), progress=on_stage, live=live)
+                res = run(paths, out, model=model or None, use_llm=(mode == 'full'), progress=on_stage, live=live,
+                          job_id=jid)
                 res.job_id = jid
                 (out / 'result.json').write_text(res.model_dump_json(indent=2), encoding='utf-8')
                 cost = float((res.stats.get('llm') or {}).get('cost_rub') or 0)
@@ -211,17 +218,28 @@ def start_check(pid: str, mode: str = 'full', model: str | None = None, etalon_i
                 # «готово» — последним: фронт, увидев done, сразу получает пересчитанный пакет
                 store.update_job(jid, stage='done', finished_at=store.now(), progress=steps('done', live, res.model_dump()))
                 store.log('check_done', pid, jid, findings=len(res.findings), seconds=res.stats.get('seconds_total'))
+                log.info('проверка готова', extra=ctx(jid, 'done', round(_since(t0), 2), cost, package_id=pid,
+                                                      findings=len(res.findings)))
             except Exception as exc:  # noqa: BLE001
-                store.update_job(jid, stage='failed', error=f'{type(exc).__name__}: {exc}', finished_at=store.now(),
+                # в БД — текст для экрана (без ключа API); в файл журнала — обезличенный, без имён файлов
+                err = redact_secrets(f'{type(exc).__name__}: {exc}')
+                store.update_job(jid, stage='failed', error=err, finished_at=store.now(),
                                  progress=steps('failed', live))
                 store.update_package(pid, status='failed')
-                store.log('check_failed', pid, jid, error=str(exc)[:300])
+                store.log('check_failed', pid, jid, error=redact_secrets(str(exc))[:300])
+                log.error('проверка упала', exc_info=exc,
+                          extra=ctx(jid, live.get('_stage', 'queued'), round(_since(t0), 2),
+                                    float((live.get('llm') or {}).get('cost_rub') or 0), package_id=pid))
 
     threading.Thread(target=work, daemon=True).start()
     return jid
 
 
 # ---------- вспомогательное ----------
+
+def _since(t0: datetime) -> float:
+    return (datetime.now().astimezone() - t0).total_seconds()
+
 
 def _pkg(pid: str) -> dict:
     p = store.get_package(pid)
@@ -332,13 +350,15 @@ async def create_package(files: list[UploadFile] = File(...), title: str | None 
     try:
         saved, items = await run_in_threadpool(_receive, store.package_dir(pkg['id']) / 'in', got)
     except HTTPException:
-        store.delete_package(pkg['id'])
-        shutil.rmtree(store.package_dir(pkg['id']), ignore_errors=True)
+        store.purge_package(pkg['id'])
         raise
     meta = detect_meta(quick_text(saved), ' '.join(p.name for p in saved))
     pkg = store.update_package(pkg['id'], title=title or _title_from(saved), files_count=len(saved), **meta)
     store.log('uploaded', pkg['id'], files=[p.name for p in saved],
               rejected=[f['name'] for f in items if f['readable'] == 'unsupported'])
+    log.info('пакет загружен', extra=ctx(package_id=pkg['id'], files=[safe_file(p) for p in saved],
+                                         rejected=[safe_file(f['name'], f.get('size')) for f in items
+                                                   if f['readable'] == 'unsupported']))
     return {'id': pkg['id'], 'title': pkg['title'], 'purchase_number': pkg['purchase_number'],
             'customer': pkg['customer'], 'object_type': pkg['object_type'],
             'files': items,
@@ -357,6 +377,7 @@ async def add_files(pid: str, files: list[UploadFile] = File(...)):
         raise HTTPException(400, f'В пакете можно не больше {MAX_FILES} файлов')
     store.update_package(pid, files_count=len(_input_files(pid)))
     store.log('files_added', pid, files=[p.name for p in saved])
+    log.info('файлы добавлены', extra=ctx(package_id=pid, files=[safe_file(p) for p in saved]))
     return {'files': _files_state(pid) + rejected}
 
 
@@ -366,8 +387,10 @@ def delete_file(pid: str, name: str):
     p = store.package_dir(pid) / 'in' / uploads.safe_name(name)
     if not p.is_file():
         raise HTTPException(404, 'Файл не найден')
+    size = p.stat().st_size
     p.unlink()
     store.update_package(pid, files_count=len(_input_files(pid)))
+    log.info('файл удалён из пакета', extra=ctx(package_id=pid, files=[safe_file(p, size)]))
     store.log('file_removed', pid, file=p.name)
     return {'files': _files_state(pid)}
 
@@ -431,8 +454,8 @@ def patch_package(pid: str, body: PackagePatch):
 @router.delete('/packages/{pid}')
 def remove_package(pid: str):
     _pkg(pid)
-    store.delete_package(pid)
-    shutil.rmtree(store.package_dir(pid), ignore_errors=True)
+    store.purge_package(pid)
+    log.info('пакет удалён', extra=ctx(package_id=pid))
     return {'ok': True}
 
 

@@ -125,6 +125,18 @@ def test_eis_import_unpacks_nested_rar_cp866_and_batch_checks(tmp_path):
     s = check_all(db, use_llm=False, norms_online=False, root=root, log=lambda *_: None)
     assert s == {'checked': 1, 'failed': 0, 'cost_rub': 0.0}
     run = dict(db.execute('select * from runs where reg_number=?', (REG,)).fetchone())
+
+    # ВРЕМЕННАЯ ДИАГНОСТИКА (убрать): печатаем статус каждого проверяемого файла в batch-пути
+    from reviser.pipeline import run as _run
+    import shutil as _sh
+    _paths = [Path(r[0]) for r in db.execute(
+        'select path from files where reg_number=? and is_tz=1 and status="ok"', (REG,))]
+    _job = _run(_paths, tmp_path / 'diag', use_llm=False, norms_online=False)
+    print('DIAG soffice=', _sh.which('soffice') or _sh.which('libreoffice'), 'HAS_UNRAR=', HAS_UNRAR)
+    print('DIAG is_tz_ok=', len(_paths), 'run.parsed=', run['parsed'], 'scans=', run['scans'], 'failed=', run['failed'])
+    for _f in _job.files:
+        print(f'DIAG {_f.status:16} {_f.name:28} {_f.note}')
+
     assert run['status'] == 'done' and run['parsed'] >= 8 and run['scans'] >= 3 and run['failed'] >= 5
     assert run['findings'] >= 1
 

@@ -115,7 +115,7 @@
       "required": true,
       "check": "CHK-04",
       "type": "unit_mismatch",
-      "severity": "warning",
+      "severity": "error",
       "title": "Гарантийный ремонт: 20 календарных дней (котельная) против 14 рабочих дней (ЛОС)",
       "evidence": [
         {
@@ -141,12 +141,12 @@
     },
     {
       "id": "G05",
-      "required": false,
+      "required": true,
       "check": "CHK-02",
       "type": "value_mismatch",
-      "severity": "review",
+      "severity": "error",
       "title": "Гарантийный срок: 24 месяца (котельная) против не менее 5 лет (ЛОС)",
-      "note": "Разное оборудование, но один контракт: эксперт решает, ошибка ли это.",
+      "note": "Куратор АГЗ (звонок 09.12): гарантийные сроки в одном контракте расходятся — при прочих равных это ошибка.",
       "evidence": [
         {
           "file": "Приложение 2 к ТЗ Котельная Хета.doc",
@@ -163,7 +163,7 @@
           "requirement": {"object": "оборудование ЛОС", "parameter": "гарантийный срок", "operator": ">=", "value": 5, "unit": "лет", "multiplier": 1, "aggregate": "each"}
         }
       ],
-      "calculation": "24 месяца = 730,5 сут, не входит в ≥ 5 лет = 1826,25 сут",
+      "calculation": "24 месяца не удовлетворяет ≥ 5 лет",
       "match": {
         "types": ["value_mismatch", "threshold_mismatch"],
         "sides": [{"file": "[Кк]отельн", "values": [24]}, {"file": "ЛОС|Приложение 3", "values": [5]}]

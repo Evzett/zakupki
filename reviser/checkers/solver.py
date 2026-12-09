@@ -118,6 +118,8 @@ def similar(a: Requirement, b: Requirement, emb: dict | None) -> str | None:
         return 'strong'
     if pa and pa == pb and oa == ob:
         return 'strong'                                     # тот же ключ после нормализации
+    if pa and pa == pb and 'гаран' in pa and 'срок' in pa:
+        return 'strong'     # гарантийный срок в одном контракте: разный — ошибка, даже для разного оборудования (куратор АГЗ, 09.12)
     if jaccard(pa, pb) >= 0.5 and obj_ok and not distinct_params(pa, pb, oa, ob):
         return 'strong'
     if emb is not None and a.req_id in emb and b.req_id in emb and jaccard(pa, pb) >= 0.34 and obj_ok:
@@ -333,7 +335,8 @@ def _compare(a: Requirement, b: Requirement, sim: str, canon: dict, add) -> None
     # --- сроки: один параметр в разных видах дней — отдельное замечание
     if qa.dim == 'duration' and {qa.kind, qb.kind} == {'calendar', 'working'}:
         cal = lambda v, q: v * WORKING_TO_CALENDAR if q.kind == 'working' else v  # noqa: E731
-        add('unit_mismatch', 'warning', f'Разночтение по единицам срока: {a.parameter} / {b.parameter}', [a, b],
+        # куратор АГЗ (09.12): расходящиеся однотипные сроки — ошибка, а не предупреждение
+        add('unit_mismatch', 'error', f'Разночтение по единицам срока: {a.parameter} / {b.parameter}', [a, b],
             f'{_q(a)} vs {_q(b)} (1 рабочий день ≈ {fmt(WORKING_TO_CALENDAR)} календарного: '
             f'{fmt(cal(va, qa))} vs {fmt(cal(vb, qb))} кал. дн.)',
             'Установить единый вид дней (календарные или рабочие) для однотипных сроков')
@@ -349,6 +352,10 @@ def _compare(a: Requirement, b: Requirement, sim: str, canon: dict, add) -> None
         if not _close(va, vb):
             add('threshold_mismatch', sev, f'Разные пороги: {a.parameter}', [a, b], _pair_text(a, b, canon),
                 'Оставить одно значение порога во всех файлах пакета')
+        elif a.operator != b.operator:                      # «не менее 24» и «более 24»
+            add('threshold_mismatch', sev, f'Разная формулировка: {a.parameter}', [a, b],
+                _pair_text(a, b, canon) + ': в одном месте граница включена, в другом нет',
+                'Сформулировать границу одинаково во всех файлах: «не менее» или «более»')
         return
     if ops == {'='}:
         if not _close(va, vb):
@@ -360,8 +367,9 @@ def _compare(a: Requirement, b: Requirement, sim: str, canon: dict, add) -> None
         if not intersects(ia, ib):
             add('value_mismatch', sev, f'Значение не удовлетворяет требованию: {bound.parameter}', [exact, bound],
                 _pair_text(exact, bound, canon, ' не удовлетворяет '), 'Согласовать значение с требованием')
-        elif bound.operator != 'range' and _close(va, vb):
-            # «24 месяца» и «не менее 24 месяцев»: куратор АГЗ (09.12) — это ошибка, такие находят постоянно
+        elif bound.operator != 'range' and (_close(va, vb) or (sim == 'strong' and qa.dim == 'duration')):
+            # «24 месяца» и «не менее 24 / 12 месяцев»: куратор АГЗ (09.12) — это ошибка, такие находят постоянно.
+            # Разные числа — только для сроков: «высота 2,8 м» при «не менее 2,7 м» — значение в норме, не ошибка
             add('threshold_mismatch', sev, f'Разная формулировка: {bound.parameter}', [exact, bound],
                 _pair_text(exact, bound, canon) + ': в одном месте точное значение, в другом — граница',
                 'Сформулировать требование одинаково во всех файлах: либо точное значение, либо «не менее / не более»')

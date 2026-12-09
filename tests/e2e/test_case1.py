@@ -93,7 +93,7 @@ def test_gold_structure():
     ids = [e['id'] for e in ERRORS]
     assert len(ids) == len(set(ids))
     types = set(get_args(FindingType))
-    assert sorted(e['type'] for e in REQUIRED) == ['arithmetic', 'threshold_mismatch', 'unit_mismatch', 'value_mismatch']
+    assert {e['type'] for e in REQUIRED} == {'arithmetic', 'threshold_mismatch', 'unit_mismatch', 'value_mismatch'}
     for e in ERRORS:
         assert e['type'] in types and set(e['match']['types']) <= types, e['id']
         assert e['type'] in e['match']['types'], e['id']

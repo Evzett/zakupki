@@ -104,12 +104,10 @@ def test_eis_unpack_zip_keeps_cyrillic_names(tmp_path):
     assert (tmp_path / 'ex' / 'Техническое задание.docx').read_text() == 'ТЗ'
 
 
-def test_eis_unpack_rar_without_7zip_fails_clearly(tmp_path):
-    import shutil as _sh
-    if _sh.which('7z') or _sh.which('7za'):
-        pytest.skip('7-Zip установлен — ветка без него не проверяется')
+def test_eis_unpack_rar_without_7zip_fails_clearly(tmp_path, monkeypatch):
+    monkeypatch.setattr(download.shutil, 'which', lambda name: None)   # ни 7z, ни unrar, ни bsdtar
     (tmp_path / 'a.rar').write_bytes(b'Rar!\x1a\x07\x00')
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match='7-Zip'):
         download.unpack(tmp_path / 'a.rar', tmp_path / 'o')
 
 

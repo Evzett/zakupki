@@ -70,12 +70,20 @@ def unpack(archive: Path, dest: Path) -> list[Path]:
                     shutil.copyfileobj(src, dst)
                 out.append(target)
         return out
-    exe = shutil.which('7z') or shutil.which('7za')
-    if not exe:
-        raise RuntimeError('для .rar и .7z нужен 7-Zip в PATH')
     before = set(dest.rglob('*'))
-    subprocess.run([exe, 'e', '-y', f'-o{dest}', str(archive)], check=True, capture_output=True, timeout=300)
+    subprocess.run(_unpack_cmd(archive, dest), check=True, capture_output=True, timeout=300)
     return [p for p in dest.rglob('*') if p.is_file() and p not in before]
+
+
+def _unpack_cmd(archive: Path, dest: Path) -> list[str]:
+    """7-Zip, если есть; иначе unrar для .rar или bsdtar (libarchive читает и .rar, и .7z)."""
+    if exe := shutil.which('7z') or shutil.which('7za'):
+        return [exe, 'e', '-y', f'-o{dest}', str(archive)]
+    if archive.suffix.lower() == '.rar' and (exe := shutil.which('unrar')):
+        return [exe, 'e', '-o+', '-y', str(archive), f'{dest}{os.sep}']
+    if exe := shutil.which('bsdtar'):
+        return [exe, '-x', '-f', str(archive), '-C', str(dest)]
+    raise RuntimeError('для .rar и .7z нужен 7-Zip (или unrar / bsdtar) в PATH')
 
 
 def _sha256(path: Path) -> str:
@@ -123,12 +131,14 @@ def register_file(db, reg: str, uid: str, path: Path, url: str = '', from_archiv
     return status
 
 
-def _add_with_archives(db, reg: str, uid: str, path: Path, url: str = '', stats: dict | None = None) -> str:
-    status = register_file(db, reg, uid, path, url, stats=stats)
-    if status == 'ok' and path.suffix.lower() in ARCHIVES:
+def _add_with_archives(db, reg: str, uid: str, path: Path, url: str = '', stats: dict | None = None,
+                       from_archive: str | None = None, depth: int = 0) -> str:
+    """Файл в каталог; архив — распаковать рядом (<имя>_files) и разобрать содержимое, архив в архиве — тоже (до 3 уровней)."""
+    status = register_file(db, reg, uid, path, url, from_archive=from_archive, stats=stats)
+    if status == 'ok' and path.suffix.lower() in ARCHIVES and depth < 3:
         try:
             for x in unpack(path, path.parent / (path.stem + '_files')):
-                register_file(db, reg, f'{uid}/{x.name}', x, from_archive=path.name, stats=stats)
+                _add_with_archives(db, reg, f'{uid}/{x.name}', x, from_archive=path.name, stats=stats, depth=depth + 1)
         except Exception as e:  # noqa: BLE001
             db.execute('update files set status="failed", error=? where reg_number=? and uid=?', (str(e)[:300], reg, uid))
     return status

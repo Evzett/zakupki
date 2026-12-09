@@ -107,6 +107,7 @@ Dockerfile, docker-compose.yml, .github/workflows/   стенд и CI        А�
 - [docs/requirements.md](docs/requirements.md) — требования и критерии приёмки;
 - [docs/market-analysis.md](docs/market-analysis.md) — похожие решения и новые функции Ф1–Ф8;
 - [docs/eis.md](docs/eis.md) — выгрузка пакетов из ЕИС и статистика ошибок (`python -m reviser.eis`);
+- [docs/eis-coverage.md](docs/eis-coverage.md) — тест разбора «грязной» выгрузки ЕИС: битые файлы, архивы, сканы, обрывы связи, отчёт о покрытии (`scripts/eis_coverage.py`);
 - [ТЗ на бэкенд](docs/backend-spec.md) — API и хранение под экраны 01–08
 - [docs/user-flow.md](docs/user-flow.md) — путь пользователя;
 - [docs/tracker-questions.md](docs/tracker-questions.md) — вопросы трекеру хакатона.

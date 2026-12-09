@@ -58,7 +58,7 @@ class EisClient:
             return min(float(ra), self.max_backoff)
         return min(self.backoff * 2 ** attempt, self.max_backoff) * random.uniform(0.9, 1.1)
 
-    def _request(self, url: str, params: dict | None, stream: bool):
+    def _request(self, url: str, params: dict | None, stream: bool, headers: dict | None = None):
         if url.startswith('/'):
             url = BASE + url
         err: Exception | None = None
@@ -66,7 +66,7 @@ class EisClient:
             self._throttle()
             resp = None
             try:
-                req = self.http.build_request('GET', url, params=params or None)
+                req = self.http.build_request('GET', url, params=params or None, headers=headers)
                 resp = self.http.send(req, stream=stream)
                 if resp.status_code in RETRY_STATUS:
                     raise httpx.HTTPStatusError(f'HTTP {resp.status_code}', request=req, response=resp)
@@ -89,33 +89,47 @@ class EisClient:
                  name_fn=None) -> tuple[Path, int]:
         """Скачать файл потоком во временный `.part` и переименовать, когда он целиком на диске.
 
-        Оборванная загрузка не оставляет «готового» файла: при повторном запуске он скачается заново.
+        Обрыв связи посреди потока (ZAKUP-88): до `retries` попыток с паузой; если сервер умеет Range (206) —
+        докачка с места обрыва, иначе заново. Не докачался — `.part` удаляется, «готового» файла нет:
+        закупка остаётся partial и при повторном запуске файл скачается снова.
         `name_fn(name) -> Path` выбирает итоговый путь по имени из Content-Disposition.
         """
-        r = self._request(url, None, stream=True)
+        part: Path | None = None
+        n = 0
         try:
-            size = int(r.headers.get('content-length') or 0)
-            if max_bytes and size > max_bytes:
-                raise TooLarge(f'{size} байт > лимита {max_bytes}')
-            name = filename_from(r, fallback_name)
-            target = name_fn(name) if name_fn else dest_dir / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            part = target.with_name(target.name + '.part')
-            n = 0
-            try:
-                with open(part, 'wb') as f:
-                    for chunk in r.iter_bytes(1 << 16):
-                        n += len(chunk)
-                        if max_bytes and n > max_bytes:
-                            raise TooLarge(f'больше лимита {max_bytes} байт')
-                        f.write(chunk)
-                os.replace(part, target)
-            except BaseException:
+            for attempt in range(self.retries):
+                r = self._request(url, None, stream=True, headers={'Range': f'bytes={n}-'} if n else None)
+                try:
+                    if part is None:
+                        size = int(r.headers.get('content-length') or 0)
+                        if max_bytes and size > max_bytes:
+                            raise TooLarge(f'{size} байт > лимита {max_bytes}')
+                        name = filename_from(r, fallback_name)
+                        target = name_fn(name) if name_fn else dest_dir / name
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        part = target.with_name(target.name + '.part')
+                    resume = n and r.status_code == 206 and r.headers.get('content-range', '').startswith(f'bytes {n}-')
+                    if not resume:
+                        n = 0
+                    with open(part, 'ab' if resume else 'wb') as f:
+                        for chunk in r.iter_bytes(1 << 16):
+                            n += len(chunk)
+                            if max_bytes and n > max_bytes:
+                                raise TooLarge(f'больше лимита {max_bytes} байт')
+                            f.write(chunk)
+                    os.replace(part, target)
+                    return target, n
+                except httpx.TransportError:      # обрыв посреди потока: ReadError, RemoteProtocolError, таймаут
+                    if attempt + 1 >= self.retries:
+                        raise
+                    self.sleep(self._pause(attempt, None))
+                finally:
+                    r.close()
+            raise RuntimeError('недостижимо')  # pragma: no cover
+        except BaseException:
+            if part is not None:
                 part.unlink(missing_ok=True)
-                raise
-            return target, n
-        finally:
-            r.close()
+            raise
 
 
 def filename_from(resp: httpx.Response, fallback: str) -> str:

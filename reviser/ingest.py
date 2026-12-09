@@ -3,7 +3,10 @@
 .doc -> .docx через LibreOffice headless (soffice), если установлен: тогда сохраняются таблицы
 и на файл можно повесить комментарии Word. Без LibreOffice — запасной путь antiword (только текст,
 loc.kind='text', рецензия для такого файла не строится; это честно пишется в FileStatus.note).
-Графические PDF (план, скан сертификата) помечаются skipped_graphic, а не пропускаются молча.
+Графические PDF (план, скан сертификата) и DOCX из одних картинок помечаются skipped_graphic, а не пропускаются молча.
+.rtf (в ЕИС бывает в cp1251) идёт тем же путём через LibreOffice, что и .doc.
+Тип файла сверяется с содержимым: PDF с расширением .docx разбирается как PDF, с пометкой в примечании.
+Пустой, обрезанный, защищённый паролем файл -> failed с понятной причиной (ZAKUP-88, docs/eis-coverage.md).
 На Windows без LibreOffice .doc конвертируется установленным MS Word (COM), до отката на antiword.
 """
 from __future__ import annotations
@@ -13,6 +16,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import zipfile
 from pathlib import Path
 
 from docx import Document
@@ -27,6 +31,52 @@ MIN_PDF_CHARS_PER_PAGE = 200
 MIN_PDF_AVG_LINE = 15.0
 
 _T, _BR_TAB = qn('w:t'), {qn('w:tab'), qn('w:br'), qn('w:cr')}
+
+ARCHIVES = {'.zip', '.rar', '.7z'}
+_VIA_OFFICE = {'.doc', '.rtf'}           # LibreOffice сам различает .doc / .rtf / .docx внутри файла
+_MAGIC = ((b'%PDF', '.pdf'), (b'\xd0\xcf\x11\xe0', '.doc'), (b'{\\rtf', '.rtf'), (b'PK\x03\x04', '.docx'))
+_KIND_RU = {'.pdf': 'PDF', '.doc': 'документ Word 97-2003', '.rtf': 'RTF', '.docx': 'DOCX'}
+
+
+class Unreadable(Exception):
+    """Файл не прочитать по понятной причине; текст исключения — готовое примечание к FileStatus."""
+
+
+def _kind(p: Path, suf: str) -> tuple[str, str]:
+    """Как разбирать файл: по содержимому, если расширение врёт. Возвращает (тип, примечание)."""
+    with open(p, 'rb') as f:
+        head = f.read(8)
+    if not head:
+        raise Unreadable('пустой файл (0 байт) — не проверялся')
+    real = next((k for m, k in _MAGIC if head.startswith(m)), None)
+    if real is None or real == suf or suf in ARCHIVES or (suf in _VIA_OFFICE and real in _VIA_OFFICE | {'.docx'}):
+        return suf, ''
+    return real, f'расширение {suf or "отсутствует"}, а внутри {_KIND_RU[real]} — разобран как {real}'
+
+
+def _explain(exc: Exception, kind: str) -> str:
+    """Понятная причина вместо имени исключения библиотеки."""
+    name = type(exc).__name__
+    if kind == '.docx' and name in ('PackageNotFoundError', 'BadZipFile', 'KeyError', 'XMLSyntaxError'):
+        return f'DOCX повреждён или обрезан — не открывается ({name})'
+    if kind == '.pdf' and name in ('FileDataError', 'EmptyFileError', 'RuntimeError'):
+        return f'PDF повреждён — не открывается ({name})'
+    return f'{name}: {exc}'
+
+
+def _has_images(docx: Path) -> bool:
+    try:
+        with zipfile.ZipFile(docx) as z:
+            return any(n.startswith('word/media/') for n in z.namelist())
+    except (OSError, zipfile.BadZipFile):
+        return False
+
+
+def _no_text_status(name: str, docx: Path) -> FileStatus:
+    if _has_images(docx):
+        return FileStatus(name=name, status='skipped_graphic',
+                          note='в документе нет текста, только картинки (скан) — не проверялся')
+    return FileStatus(name=name, status='failed', note='пустой документ: текста нет — не проверялся')
 
 
 def _text(el) -> str:
@@ -146,6 +196,9 @@ def parse_pdf(path: Path) -> tuple[list[Segment], bool]:
     import pymupdf
     segs = []
     with pymupdf.open(str(path)) as doc:
+        if doc.needs_pass:
+            raise Unreadable('PDF защищён паролем — не проверялся; нужен файл без пароля')
+        repaired = doc.is_repaired
         for pno, page in enumerate(doc):
             blocks = page.get_text('blocks')
             if not _pdf_page_is_text(blocks):
@@ -156,6 +209,8 @@ def parse_pdf(path: Path) -> tuple[list[Segment], bool]:
                     segs.append(Segment(segment_id=f'{path.name}#pg{pno}b{b_i}', file=path.name,
                                         loc=Loc(kind='pdf', page=pno, para=b_i), text=txt))
     graphic = not segs or _mostly_numbers(segs)
+    if graphic and repaired:   # MuPDF «починил» битый/обрезанный файл и текста не нашёл — это не скан
+        raise Unreadable('PDF повреждён или обрезан — текст не извлечь, не проверялся')
     return segs, graphic
 
 
@@ -171,39 +226,56 @@ def ingest(paths: list[Path], work_dir: Path | None = None) -> tuple[list[Segmen
     work_dir.mkdir(parents=True, exist_ok=True)
     segs, statuses, review_src = [], [], {}
     for p in map(Path, paths):
+        kind = p.suffix.lower()
         try:
-            suf = p.suffix.lower()
-            if suf == '.docx':
+            kind, kind_note = _kind(p, kind)
+            if kind == '.docx':
                 s = parse_docx(p)
-                review_src[p.name] = p
-                statuses.append(FileStatus(name=p.name, status='parsed', segments=len(s)))
-            elif suf == '.doc':
+                if s:
+                    review_src[p.name] = p
+                    statuses.append(FileStatus(name=p.name, status='parsed', segments=len(s), note=kind_note))
+                else:
+                    statuses.append(_no_text_status(p.name, p))
+            elif kind in _VIA_OFFICE:
                 conv, tool = convert_doc(p, work_dir), 'LibreOffice'
                 if not conv:
                     conv, tool = convert_doc_msword(p, work_dir), 'MS Word'
                 if conv:
                     s = parse_docx(conv, file_label=p.name)
-                    review_src[p.name] = conv
-                    statuses.append(FileStatus(name=p.name, status='converted', segments=len(s),
-                                               note=f'сконвертирован в .docx ({tool}); рецензия — в .docx'))
+                    if s:
+                        review_src[p.name] = conv
+                        statuses.append(FileStatus(name=p.name, status='converted', segments=len(s),
+                                                   note=f'сконвертирован в .docx ({tool}); рецензия — в .docx'
+                                                        + (f'; {kind_note}' if kind_note else '')))
+                    else:
+                        statuses.append(_no_text_status(p.name, conv))
+                elif kind == '.rtf':
+                    raise Unreadable('нет LibreOffice (и MS Word) — RTF не прочитать')
                 else:
                     s = parse_doc_text_fallback(p)
                     statuses.append(FileStatus(name=p.name, status='parsed', segments=len(s),
                                                note='LibreOffice не найден: текст через antiword, без координат таблиц и без рецензии Word'))
-            elif suf == '.pdf':
+            elif kind == '.pdf':
                 s, graphic = parse_pdf(p)
                 if graphic:
                     statuses.append(FileStatus(name=p.name, status='skipped_graphic',
                                                note='графический PDF (чертёж/скан) — не проверялся'))
                     s = []
                 else:
-                    statuses.append(FileStatus(name=p.name, status='parsed', segments=len(s)))
+                    statuses.append(FileStatus(name=p.name, status='parsed', segments=len(s), note=kind_note))
+            elif kind in ARCHIVES:
+                statuses.append(FileStatus(name=p.name, status='failed',
+                                           note=f'неподдерживаемый формат {kind}: архив — файлы из него распаковывает '
+                                                'загрузка пакета или загрузчик ЕИС'))
+                s = []
             else:
-                statuses.append(FileStatus(name=p.name, status='failed', note=f'неподдерживаемый формат {suf}'))
+                statuses.append(FileStatus(name=p.name, status='failed', note=f'неподдерживаемый формат {kind}'))
                 s = []
             for seg in s:
                 seg.norm = normalize(seg.text)
             segs.extend(s)
+        except Unreadable as exc:
+            statuses.append(FileStatus(name=p.name, status='failed', note=str(exc)))
         except Exception as exc:  # noqa: BLE001 — один битый файл не валит пакет
-            statuses.append(FileStatus(name=p.name, status='failed', note=f'{type(exc).__name__}: {exc}'))
+            statuses.append(FileStatus(name=p.name, status='failed', note=_explain(exc, kind)))
     return segs, statuses, review_src

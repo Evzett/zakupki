@@ -20,7 +20,8 @@ from .fix import apply_tracked_change, fix_text
 TYPE_RU = {'arithmetic': 'Арифметика', 'value_mismatch': 'Разные значения', 'threshold_mismatch': 'Разные пороги',
            'unit_mismatch': 'Разные единицы', 'norm_status': 'Статус НПА', 'norm_format': 'Обозначение НПА',
            'norm_value': 'Норма ГОСТ/СП', 'text_conflict': 'Текстовое разночтение',
-           'broken_xref': 'Битая ссылка'}
+           'broken_xref': 'Битая ссылка',
+           'vague_requirement': 'Неизмеримая формулировка'}
 SEV_RU = {'error': 'ошибка', 'warning': 'предупреждение', 'review': 'на проверку'}
 
 

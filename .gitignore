@@ -6,3 +6,7 @@ out/
 cache/
 .pytest_cache/
 logs_ui.txt
+data/demo/
+data/packages/
+frontend/node_modules/
+frontend/dist/

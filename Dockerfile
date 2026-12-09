@@ -1,0 +1,20 @@
+# ИИ-ревизор ТЗ: API + встроенный интерфейс на :8000
+FROM python:3.12-slim
+
+# LibreOffice (без GUI) — конвертация .doc -> .docx с таблицами; antiword — запасной путь; шрифты для PDF/DOCX
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libreoffice-writer-nogui antiword fonts-dejavu-core \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY reviser/ reviser/
+COPY contracts/ contracts/
+
+ENV PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/config', timeout=4)"
+CMD ["python", "-m", "reviser", "serve"]

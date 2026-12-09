@@ -1,0 +1,14 @@
+# Стенд для демо: docker compose up --build  ->  http://localhost:8000
+services:
+  reviser:
+    build: .
+    image: zakupki-reviser:latest
+    env_file: .env                    # ключ RouterAI только здесь, в git не попадает
+    environment:
+      REVISER_DEMO_DIR: /app/data/demo
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./cache:/app/cache            # SQLite-кэш статусов НПА: прогрет заранее, демо не зависит от сети
+      - ./data/demo:/app/data/demo:ro # пакет «Хета» для кнопки «Демо» (файлы заказчика, в git не кладём)
+    restart: unless-stopped

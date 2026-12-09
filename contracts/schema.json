@@ -1,0 +1,802 @@
+{
+  "Segment": {
+    "$defs": {
+      "Loc": {
+        "description": "Где в файле лежит текст. Нужен, чтобы повесить комментарий Word на нужный абзац.",
+        "properties": {
+          "kind": {
+            "default": "para",
+            "enum": [
+              "para",
+              "table",
+              "pdf",
+              "text"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "para": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Para"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Table"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Row"
+          },
+          "col": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Col"
+          },
+          "cell_para": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cell Para"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Page"
+          }
+        },
+        "title": "Loc",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "segment_id": {
+        "title": "Segment Id",
+        "type": "string"
+      },
+      "file": {
+        "title": "File",
+        "type": "string"
+      },
+      "section": {
+        "default": "",
+        "title": "Section",
+        "type": "string"
+      },
+      "loc": {
+        "$ref": "#/$defs/Loc"
+      },
+      "text": {
+        "title": "Text",
+        "type": "string"
+      }
+    },
+    "required": [
+      "segment_id",
+      "file",
+      "loc",
+      "text"
+    ],
+    "title": "Segment",
+    "type": "object"
+  },
+  "Requirement": {
+    "description": "Количественное или сроковое требование. LLM ТОЛЬКО извлекает, ничего не считает.",
+    "properties": {
+      "req_id": {
+        "default": "",
+        "title": "Req Id",
+        "type": "string"
+      },
+      "segment_id": {
+        "default": "",
+        "title": "Segment Id",
+        "type": "string"
+      },
+      "object": {
+        "description": "к чему относится: котёл, котельная, ЛОС, помещения, гарантийный ремонт…",
+        "title": "Object",
+        "type": "string"
+      },
+      "parameter": {
+        "description": "что ограничено: мощность, производительность, высота, срок…",
+        "title": "Parameter",
+        "type": "string"
+      },
+      "operator": {
+        "default": "=",
+        "enum": [
+          "=",
+          ">=",
+          "<=",
+          ">",
+          "<",
+          "range"
+        ],
+        "title": "Operator",
+        "type": "string"
+      },
+      "value": {
+        "title": "Value",
+        "type": "number"
+      },
+      "value_max": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "верхняя граница для operator=range",
+        "title": "Value Max"
+      },
+      "unit": {
+        "description": "единица как в тексте: МВт, кВт, м3/сут, м, мм, календарных дней, рабочих дней, лет…",
+        "title": "Unit",
+        "type": "string"
+      },
+      "multiplier": {
+        "default": 1,
+        "description": "сколько штук объектов, если указано «3 котла по …»",
+        "title": "Multiplier",
+        "type": "integer"
+      },
+      "aggregate": {
+        "default": "each",
+        "description": "each — на единицу, total — суммарно на все",
+        "enum": [
+          "each",
+          "total"
+        ],
+        "title": "Aggregate",
+        "type": "string"
+      },
+      "quote": {
+        "description": "точная цитата из сегмента, где стоит число",
+        "title": "Quote",
+        "type": "string"
+      }
+    },
+    "required": [
+      "object",
+      "parameter",
+      "value",
+      "unit",
+      "quote"
+    ],
+    "title": "Requirement",
+    "type": "object"
+  },
+  "NormRef": {
+    "properties": {
+      "code": {
+        "title": "Code",
+        "type": "string"
+      },
+      "type": {
+        "title": "Type",
+        "type": "string"
+      },
+      "mentions": {
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "title": "Mentions",
+        "type": "array"
+      },
+      "raw": {
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "title": "Raw",
+        "type": "array"
+      },
+      "status": {
+        "default": "unchecked",
+        "enum": [
+          "active",
+          "cancelled",
+          "replaced",
+          "not_found",
+          "unchecked"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "replaced_by": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Replaced By"
+      },
+      "title": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Title"
+      },
+      "source_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Source Url"
+      },
+      "note": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Note"
+      }
+    },
+    "required": [
+      "code",
+      "type"
+    ],
+    "title": "NormRef",
+    "type": "object"
+  },
+  "Finding": {
+    "$defs": {
+      "Evidence": {
+        "properties": {
+          "segment_id": {
+            "title": "Segment Id",
+            "type": "string"
+          },
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "section": {
+            "default": "",
+            "title": "Section",
+            "type": "string"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment_id",
+          "file",
+          "quote"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "finding_id": {
+        "title": "Finding Id",
+        "type": "string"
+      },
+      "type": {
+        "enum": [
+          "arithmetic",
+          "value_mismatch",
+          "threshold_mismatch",
+          "unit_mismatch",
+          "norm_status",
+          "norm_format",
+          "norm_value",
+          "text_conflict"
+        ],
+        "title": "Type",
+        "type": "string"
+      },
+      "severity": {
+        "enum": [
+          "error",
+          "warning",
+          "review"
+        ],
+        "title": "Severity",
+        "type": "string"
+      },
+      "title": {
+        "title": "Title",
+        "type": "string"
+      },
+      "evidence": {
+        "items": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "title": "Evidence",
+        "type": "array"
+      },
+      "calculation": {
+        "default": "",
+        "title": "Calculation",
+        "type": "string"
+      },
+      "recommendation": {
+        "default": "",
+        "title": "Recommendation",
+        "type": "string"
+      },
+      "source": {
+        "default": "solver",
+        "enum": [
+          "solver",
+          "norm_checker",
+          "llm_judge",
+          "rules"
+        ],
+        "title": "Source",
+        "type": "string"
+      }
+    },
+    "required": [
+      "finding_id",
+      "type",
+      "severity",
+      "title",
+      "evidence"
+    ],
+    "title": "Finding",
+    "type": "object"
+  },
+  "JobResult": {
+    "$defs": {
+      "Evidence": {
+        "properties": {
+          "segment_id": {
+            "title": "Segment Id",
+            "type": "string"
+          },
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "section": {
+            "default": "",
+            "title": "Section",
+            "type": "string"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment_id",
+          "file",
+          "quote"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
+      "FileStatus": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "parsed",
+              "converted",
+              "skipped_graphic",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "segments": {
+            "default": 0,
+            "title": "Segments",
+            "type": "integer"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ],
+        "title": "FileStatus",
+        "type": "object"
+      },
+      "Finding": {
+        "properties": {
+          "finding_id": {
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "arithmetic",
+              "value_mismatch",
+              "threshold_mismatch",
+              "unit_mismatch",
+              "norm_status",
+              "norm_format",
+              "norm_value",
+              "text_conflict"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning",
+              "review"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/$defs/Evidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "calculation": {
+            "default": "",
+            "title": "Calculation",
+            "type": "string"
+          },
+          "recommendation": {
+            "default": "",
+            "title": "Recommendation",
+            "type": "string"
+          },
+          "source": {
+            "default": "solver",
+            "enum": [
+              "solver",
+              "norm_checker",
+              "llm_judge",
+              "rules"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "finding_id",
+          "type",
+          "severity",
+          "title",
+          "evidence"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "NormRef": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "mentions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Mentions",
+            "type": "array"
+          },
+          "raw": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Raw",
+            "type": "array"
+          },
+          "status": {
+            "default": "unchecked",
+            "enum": [
+              "active",
+              "cancelled",
+              "replaced",
+              "not_found",
+              "unchecked"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Replaced By"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Title"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Url"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Note"
+          }
+        },
+        "required": [
+          "code",
+          "type"
+        ],
+        "title": "NormRef",
+        "type": "object"
+      },
+      "Requirement": {
+        "description": "Количественное или сроковое требование. LLM ТОЛЬКО извлекает, ничего не считает.",
+        "properties": {
+          "req_id": {
+            "default": "",
+            "title": "Req Id",
+            "type": "string"
+          },
+          "segment_id": {
+            "default": "",
+            "title": "Segment Id",
+            "type": "string"
+          },
+          "object": {
+            "description": "к чему относится: котёл, котельная, ЛОС, помещения, гарантийный ремонт…",
+            "title": "Object",
+            "type": "string"
+          },
+          "parameter": {
+            "description": "что ограничено: мощность, производительность, высота, срок…",
+            "title": "Parameter",
+            "type": "string"
+          },
+          "operator": {
+            "default": "=",
+            "enum": [
+              "=",
+              ">=",
+              "<=",
+              ">",
+              "<",
+              "range"
+            ],
+            "title": "Operator",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "value_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "верхняя граница для operator=range",
+            "title": "Value Max"
+          },
+          "unit": {
+            "description": "единица как в тексте: МВт, кВт, м3/сут, м, мм, календарных дней, рабочих дней, лет…",
+            "title": "Unit",
+            "type": "string"
+          },
+          "multiplier": {
+            "default": 1,
+            "description": "сколько штук объектов, если указано «3 котла по …»",
+            "title": "Multiplier",
+            "type": "integer"
+          },
+          "aggregate": {
+            "default": "each",
+            "description": "each — на единицу, total — суммарно на все",
+            "enum": [
+              "each",
+              "total"
+            ],
+            "title": "Aggregate",
+            "type": "string"
+          },
+          "quote": {
+            "description": "точная цитата из сегмента, где стоит число",
+            "title": "Quote",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "parameter",
+          "value",
+          "unit",
+          "quote"
+        ],
+        "title": "Requirement",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "job_id": {
+        "title": "Job Id",
+        "type": "string"
+      },
+      "stage": {
+        "default": "done",
+        "enum": [
+          "ingest",
+          "extract",
+          "check",
+          "report",
+          "done",
+          "failed"
+        ],
+        "title": "Stage",
+        "type": "string"
+      },
+      "files": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/FileStatus"
+        },
+        "title": "Files",
+        "type": "array"
+      },
+      "findings": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/Finding"
+        },
+        "title": "Findings",
+        "type": "array"
+      },
+      "norms": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/NormRef"
+        },
+        "title": "Norms",
+        "type": "array"
+      },
+      "requirements": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/Requirement"
+        },
+        "title": "Requirements",
+        "type": "array"
+      },
+      "stats": {
+        "additionalProperties": true,
+        "default": {},
+        "title": "Stats",
+        "type": "object"
+      },
+      "downloads": {
+        "additionalProperties": true,
+        "default": {},
+        "title": "Downloads",
+        "type": "object"
+      }
+    },
+    "required": [
+      "job_id"
+    ],
+    "title": "JobResult",
+    "type": "object"
+  }
+}

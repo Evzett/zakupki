@@ -14,6 +14,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: LibreOffice и p7zip (конвертация .doc/.rtf и распаковка .rar в тестах грязного корпуса ЕИС)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer p7zip-full
       - run: pip install -r requirements.txt
       - name: Солвер на 4 обязательных противоречиях (без LLM и сети)
         run: python -m pytest -q tests -m "not e2e"

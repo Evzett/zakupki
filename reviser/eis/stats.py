@@ -1,0 +1,125 @@
+"""Статистика по выгрузке: сколько пакетов с ошибками, каких, у каких заказчиков, какие НПА устарели.
+
+Только счёт по каталогу, без LLM. Результат — data/eis/stats.json (для экрана «Аналитика ЕИС») и stats.md.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from pathlib import Path
+
+from .store import ROOT
+
+TYPE_RU = {
+    'arithmetic': 'не сходится арифметика', 'value_mismatch': 'разные значения в файлах',
+    'threshold_mismatch': 'разные пороги', 'unit_mismatch': 'разные единицы / виды дней',
+    'norm_status': 'НПА отменён или заменён', 'norm_format': 'ошибка в обозначении НПА',
+    'norm_value': 'значение против НПА', 'text_conflict': 'противоречие в тексте',
+}
+
+
+def _pct(a: int, b: int) -> float:
+    return round(100 * a / b, 1) if b else 0.0
+
+
+def _month(d: str) -> str:
+    try:
+        return datetime.strptime(d, '%d.%m.%Y').strftime('%Y-%m')
+    except (TypeError, ValueError):
+        return 'нет даты'
+
+
+def compute(db, min_customer: int = 3) -> dict:
+    one = lambda q, *a: db.execute(q, a).fetchone()[0]  # noqa: E731
+    notices = one('select count(*) from notices')
+    by_status = dict(db.execute('select status, count(*) from notices group by status').fetchall())
+    checked = one("select count(*) from runs where status='done'")
+    with_err = one("select count(distinct f.reg_number) from findings f join runs r using(reg_number) "
+                   "where r.status='done' and f.severity='error'")
+    with_any = one("select count(*) from runs where status='done' and findings>0")
+    files = {
+        'total': one('select count(*) from files'),
+        'ok': one("select count(*) from files where status='ok'"),
+        'duplicates': one("select count(*) from files where status='duplicate'"),
+        'failed': one("select count(*) from files where status='failed'"),
+        'to_check': one("select count(*) from files where is_tz=1 and status='ok'"),
+        'by_ext': dict(db.execute("select coalesce(ext,'?'), count(*) from files group by ext order by 2 desc").fetchall()),
+        'scans': one("select coalesce(sum(scans),0) from runs"),
+        'parse_failed': one("select coalesce(sum(failed),0) from runs"),
+        'size_mb': round(one('select coalesce(sum(size),0) from files') / 2 ** 20, 1),
+    }
+    types = [{'type': t, 'name': TYPE_RU.get(t, t), 'findings': n, 'packages': p, 'share_pct': _pct(p, checked)}
+             for t, n, p in db.execute("select f.type, count(*), count(distinct f.reg_number) from findings f "
+                                       "join runs r using(reg_number) where r.status='done' group by f.type order by 3 desc")]
+    severity = dict(db.execute('select severity, count(*) from findings group by severity').fetchall())
+    norms_bad = [{'code': c, 'status': s, 'replaced_by': rb, 'packages': p}
+                 for c, s, rb, p in db.execute("select code, status, max(replaced_by), count(distinct reg_number) from norms "
+                                               "where status in ('cancelled','replaced') group by code, status "
+                                               "order by 4 desc limit 20")]
+    norms_total = one('select count(distinct reg_number) from norms')
+    pk_old_norm = one("select count(distinct reg_number) from norms where status in ('cancelled','replaced')")
+    customers = [{'customer': c, 'checked': n, 'with_findings': w, 'share_pct': _pct(w, n), 'findings': fz}
+                 for c, n, w, fz in db.execute(
+                     "select n.customer, count(*), sum(r.findings>0), sum(r.findings) from runs r join notices n using(reg_number) "
+                     "where r.status='done' and coalesce(n.customer,'')<>'' group by n.customer having count(*)>=? "
+                     "order by 4*1.0/count(*) desc limit 20", (min_customer,))]
+    months: dict[str, list[int]] = {}
+    for pub, f in db.execute("select n.published, r.findings from runs r join notices n using(reg_number) where r.status='done'"):
+        m = months.setdefault(_month(pub), [0, 0])
+        m[0] += 1
+        m[1] += f > 0
+    methods = [{'method': m or 'не указан', 'checked': n, 'share_pct': _pct(w, n)}
+               for m, n, w in db.execute("select n.method, count(*), sum(r.findings>0) from runs r join notices n "
+                                         "using(reg_number) where r.status='done' group by n.method order by 2 desc")]
+    run = db.execute("select coalesce(sum(cost_rub),0), avg(seconds), sum(mode='llm'), sum(mode='rules'), "
+                     "sum(status='failed'), sum(status='no_tz') from runs").fetchone()
+    return {
+        'generated_at': datetime.now().isoformat(timespec='seconds'),
+        'notices': {'total': notices, **by_status},
+        'checked': checked, 'no_tz': run[5] or 0, 'check_failed': run[4] or 0,
+        'with_findings': with_any, 'with_findings_pct': _pct(with_any, checked),
+        'with_errors': with_err, 'with_errors_pct': _pct(with_err, checked),
+        'findings_total': sum(severity.values()), 'findings_per_package': round(sum(severity.values()) / checked, 2) if checked else 0,
+        'severity': severity, 'types': types,
+        'old_norms': {'packages': pk_old_norm, 'share_pct': _pct(pk_old_norm, checked), 'packages_with_norms': norms_total,
+                      'top': norms_bad},
+        'customers': customers, 'months': [{'month': k, 'checked': v[0], 'share_pct': _pct(v[1], v[0])} for k, v in sorted(months.items())],
+        'methods': methods, 'files': files,
+        'run': {'cost_rub': round(run[0], 2), 'avg_seconds': round(run[1] or 0, 1), 'llm': run[2] or 0, 'rules': run[3] or 0},
+    }
+
+
+def to_markdown(s: dict) -> str:
+    L = [f'# Статистика по выгрузке ЕИС', '', f'Посчитано {s["generated_at"]}.', '',
+         '| Показатель | Значение |', '| --- | --- |',
+         f'| Закупок в каталоге | {s["notices"]["total"]} |',
+         f'| Проверено пакетов | {s["checked"]} (без файлов ТЗ: {s["no_tz"]}, сбой: {s["check_failed"]}) |',
+         f'| С замечаниями | {s["with_findings"]} — {s["with_findings_pct"]} % |',
+         f'| С ошибками (severity=error) | {s["with_errors"]} — {s["with_errors_pct"]} % |',
+         f'| Замечаний всего / на пакет | {s["findings_total"]} / {s["findings_per_package"]} |',
+         f'| Пакетов с отменёнными или заменёнными НПА | {s["old_norms"]["packages"]} — {s["old_norms"]["share_pct"]} % |',
+         f'| Файлов скачано / в проверку / сканов | {s["files"]["total"]} / {s["files"]["to_check"]} / {s["files"]["scans"]} |',
+         f'| Объём | {s["files"]["size_mb"]} МБ |',
+         f'| Стоимость LLM / среднее время на пакет | {s["run"]["cost_rub"]} ₽ / {s["run"]["avg_seconds"]} с |', '']
+    if s['types']:
+        L += ['## Типы замечаний', '', '| Тип | Замечаний | Пакетов | Доля пакетов |', '| --- | --- | --- | --- |']
+        L += [f'| {t["name"]} | {t["findings"]} | {t["packages"]} | {t["share_pct"]} % |' for t in s['types']] + ['']
+    if s['old_norms']['top']:
+        L += ['## Устаревшие НПА — чаще всего', '', '| НПА | Статус | Замена | Пакетов |', '| --- | --- | --- | --- |']
+        L += [f'| {n["code"]} | {n["status"]} | {n["replaced_by"] or "—"} | {n["packages"]} |' for n in s['old_norms']['top']] + ['']
+    if s['customers']:
+        L += ['## Заказчики (от 3 проверенных пакетов)', '', '| Заказчик | Пакетов | С замечаниями | Замечаний |',
+              '| --- | --- | --- | --- |']
+        L += [f'| {c["customer"]} | {c["checked"]} | {c["share_pct"]} % | {c["findings"]} |' for c in s['customers']] + ['']
+    if s['months']:
+        L += ['## По месяцам публикации', '', '| Месяц | Пакетов | С замечаниями |', '| --- | --- | --- |']
+        L += [f'| {m["month"]} | {m["checked"]} | {m["share_pct"]} % |' for m in s['months']] + ['']
+    L += ['## Форматы файлов', '', ', '.join(f'{k}: {v}' for k, v in s['files']['by_ext'].items()) or '—', '']
+    return '\n'.join(L)
+
+
+def write(db, root: Path = ROOT) -> dict:
+    s = compute(db)
+    (root / 'stats.json').write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding='utf-8')
+    (root / 'stats.md').write_text(to_markdown(s), encoding='utf-8')
+    return s

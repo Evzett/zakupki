@@ -106,6 +106,7 @@ Dockerfile, docker-compose.yml, .github/workflows/   стенд и CI        А�
 - [docs/roadmap.md](docs/roadmap.md) — роадмап от MVP до тиража;
 - [docs/requirements.md](docs/requirements.md) — требования и критерии приёмки;
 - [docs/market-analysis.md](docs/market-analysis.md) — похожие решения и новые функции Ф1–Ф8;
+- [docs/eis.md](docs/eis.md) — выгрузка пакетов из ЕИС и статистика ошибок (`python -m reviser.eis`);
 - [docs/user-flow.md](docs/user-flow.md) — путь пользователя;
 - [docs/tracker-questions.md](docs/tracker-questions.md) — вопросы трекеру хакатона.
 

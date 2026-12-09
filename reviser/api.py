@@ -8,6 +8,7 @@ GET  /api/jobs/{id}             -> {"stage", "result": JobResult | null, "error"
 GET  /api/jobs/{id}/report.docx сводный отчёт
 GET  /api/jobs/{id}/review.zip  все рецензированные .docx
 GET  /api/jobs/{id}/review/{n}  один рецензированный .docx
+GET  /api/eis/stats             статистика по выгрузке ЕИС (reviser/eis/stats.py), для экрана «Аналитика ЕИС»
 """
 from __future__ import annotations
 
@@ -152,3 +153,13 @@ def review(job_id: str):
         for f in (p / 'out' / 'review').glob('*.docx'):
             zf.write(f, f.name)
     return FileResponse(z, filename='Рецензия.zip')
+
+
+@app.get('/api/eis/stats')
+def eis_stats():
+    from .eis.stats import compute
+    from .eis.store import ROOT as EIS_DEFAULT, connect
+    root = Path(os.environ.get('REVISER_EIS_DIR', EIS_DEFAULT))
+    if not (root / 'eis.sqlite').exists():
+        raise HTTPException(404, 'выгрузки ЕИС нет: python -m reviser.eis search / download / check')
+    return compute(connect(root))

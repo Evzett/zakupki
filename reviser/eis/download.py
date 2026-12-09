@@ -51,28 +51,107 @@ def _safe(name: str) -> str:
     return re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', name).strip(' .')[:150] or 'file'
 
 
-def unpack(archive: Path, dest: Path) -> list[Path]:
+# служебные файлы архиваторов и ОС: в пакет не берём
+SERVICE = re.compile(r'(^|/)(__MACOSX|\.DS_Store|Thumbs\.db|desktop\.ini|\._[^/]*)(/|$)', re.I)
+_CHUNK = 1 << 20
+
+
+class ArchiveTooBig(ValueError):
+    """Содержимое архива больше разрешённого (защита от zip-бомбы); сколько байт уже распаковано — в .unpacked."""
+
+    def __init__(self, msg: str, unpacked: int = 0):
+        super().__init__(msg)
+        self.unpacked = unpacked
+
+
+def _zip_name(info: zipfile.ZipInfo) -> str:
+    raw = info.filename
+    if not info.flag_bits & 0x800:  # имена без UTF-8 флага — обычно cp866 из Windows-архиватора
+        try:
+            raw = raw.encode('cp437').decode('cp866')
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            pass
+    return raw.replace('\\', '/')
+
+
+def _unique(dest: Path, name: str, taken: set[str]) -> Path:
+    """Одинаковые имена из разных папок архива не затирают друг друга: «имя (2).docx»."""
+    stem, suf, n = Path(name).stem, Path(name).suffix, 1
+    while name.lower() in taken:
+        n += 1
+        name = f'{stem} ({n}){suf}'
+    taken.add(name.lower())
+    return dest / name
+
+
+def unpack(archive: Path, dest: Path, max_bytes: int | None = None) -> list[Path]:
+    """Распаковать архив в dest «плоско» (без папок), имена обезврежены; служебные файлы и симлинки пропускаются.
+
+    max_bytes — сколько можно распаковать: проверяется заявленный размер до распаковки и фактический по ходу
+    (zip-бомба), иначе ArchiveTooBig.
+    """
     dest.mkdir(parents=True, exist_ok=True)
     if archive.suffix.lower() == '.zip':
-        out = []
+        out, taken, total = [], set(), 0
         with zipfile.ZipFile(archive) as z:
-            for info in z.infolist():
-                if info.is_dir():
-                    continue
-                raw = info.filename
-                if not info.flag_bits & 0x800:  # имена без UTF-8 флага — обычно cp866 из Windows-архиватора
-                    try:
-                        raw = raw.encode('cp437').decode('cp866')
-                    except (UnicodeEncodeError, UnicodeDecodeError):
-                        pass
-                target = dest / _safe(Path(raw).name)
+            infos = [i for i in z.infolist() if not i.is_dir() and not SERVICE.search(_zip_name(i))
+                     and (i.external_attr >> 16) & 0o170000 != 0o120000]          # симлинк в архиве — не файл
+            if max_bytes is not None and sum(i.file_size for i in infos) > max_bytes:
+                raise ArchiveTooBig(f'заявленный размер содержимого больше {max_bytes // 2**20} МБ')
+            for info in infos:
+                target = _unique(dest, _safe(Path(_zip_name(info)).name), taken)
                 with z.open(info) as src, open(target, 'wb') as dst:
-                    shutil.copyfileobj(src, dst)
+                    while chunk := src.read(_CHUNK):
+                        total += len(chunk)
+                        if max_bytes is not None and total > max_bytes:   # заявленный размер соврал
+                            dst.close()
+                            target.unlink(missing_ok=True)
+                            raise ArchiveTooBig(f'после распаковки больше {max_bytes // 2**20} МБ', total)
+                        dst.write(chunk)
                 out.append(target)
         return out
     before = set(dest.rglob('*'))
-    subprocess.run(_unpack_cmd(archive, dest), check=True, capture_output=True, timeout=300)
-    return [p for p in dest.rglob('*') if p.is_file() and p not in before]
+    _run_unpacker(_unpack_cmd(archive, dest), dest, max_bytes)
+    out = []
+    for p in sorted(dest.rglob('*')):
+        if p in before:
+            continue
+        if p.is_symlink():                                   # симлинк из архива может смотреть за пределы dest
+            p.unlink()
+        elif p.is_file() and SERVICE.search(p.relative_to(dest).as_posix()):
+            p.unlink()
+        elif p.is_file():
+            out.append(p)
+    return out
+
+
+def _du(d: Path) -> int:
+    return sum(p.lstat().st_size for p in d.rglob('*') if not p.is_dir() or p.is_symlink())
+
+
+def _run_unpacker(cmd: list[str], dest: Path, max_bytes: int | None, timeout: float = 300) -> None:
+    """Внешний распаковщик; с max_bytes — следим за размером папки по ходу и останавливаем, если перерос."""
+    if max_bytes is None:
+        subprocess.run(cmd, check=True, capture_output=True, timeout=timeout)
+        return
+    import time
+    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    t0 = time.monotonic()
+    try:
+        while proc.poll() is None:
+            if (size := _du(dest)) > max_bytes:
+                raise ArchiveTooBig(f'после распаковки больше {max_bytes // 2**20} МБ', size)
+            if time.monotonic() - t0 > timeout:
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            time.sleep(0.05)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+    if (size := _du(dest)) > max_bytes:
+        raise ArchiveTooBig(f'после распаковки больше {max_bytes // 2**20} МБ', size)
+    if proc.returncode:
+        raise subprocess.CalledProcessError(proc.returncode, cmd)
 
 
 def _unpack_cmd(archive: Path, dest: Path) -> list[str]:

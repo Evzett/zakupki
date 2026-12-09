@@ -89,6 +89,8 @@ Dockerfile, docker-compose.yml, .github/workflows/   стенд и CI        А�
 - [docs/product-analytics.md](docs/product-analytics.md) — продуктовая аналитика;
 - [docs/design.md](docs/design.md) — макет в Figma и экраны;
 - [docs/deploy.md](docs/deploy.md) — Docker, стенд, CI.
+- [docs/roadmap.md](docs/roadmap.md) — роадмап от MVP до тиража;
+- [docs/tracker-questions.md](docs/tracker-questions.md) — вопросы трекеру хакатона.
 
 ## Запуск
 

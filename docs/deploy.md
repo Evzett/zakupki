@@ -12,7 +12,25 @@ docker compose logs -f
 ```
 
 Образ: Python 3.12, LibreOffice без GUI (конвертация `.doc` → `.docx` с таблицами), antiword как
-запасной путь. Проверка живости — `GET /api/config`.
+запасной путь. Проверка живости (HEALTHCHECK образа) — `GET /api/health?live=1`: только «процесс жив»,
+к модели не ходит, поэтому контейнер не помечается больным, пока Ollama поднимается или кэш не прогрет.
+
+## Состояние стенда — `GET /api/health` (ZAKUP-97)
+
+```bash
+curl http://localhost:8000/api/health
+# {"ok": true, "model": "gemma4:26b", "llm": true, "llm_local": true, "embed_model": "bge-m3",
+#  "libreoffice": true, "norms_cache": true, "version": "9171a6a"}
+```
+
+- `llm` — `GET {ROUTERAI_BASE_URL}/models` ответил 200 (потолок 3 с, `REVISER_HEALTH_TIMEOUT`);
+- `llm_local` — модель в локальной сети (localhost, имя контейнера `ollama`, частные IP): закрытый контур;
+- `norms_cache` — есть `cache/norms.sqlite`; `libreoffice` — найден `soffice`;
+- `ok` = LibreOffice и кэш НПА и модель отвечает. Стенд сознательно без модели (только правила и НПА) —
+  `REVISER_NO_LLM=1` в `.env`, тогда `ok` не требует `llm`;
+- `version` — `REVISER_VERSION` (`docker build --build-arg REVISER_VERSION=$(git rev-parse --short HEAD) .`), иначе `dev`.
+
+Ключ модели в ответ и логи не попадает.
 
 ## Что смонтировано
 

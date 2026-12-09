@@ -34,3 +34,7 @@ LLM_RETRIES = int(os.environ.get('REVISER_RETRIES', '1'))                   # р
 EXTRACT_DEADLINE = float(os.environ.get('REVISER_EXTRACT_DEADLINE', '45'))  # весь этап извлечения, с
 NORMS_HTTP_TIMEOUT = float(os.environ.get('REVISER_NORMS_TIMEOUT', '6'))    # один запрос статуса НПА, с
 NORMS_DEADLINE = float(os.environ.get('REVISER_NORMS_DEADLINE', '20'))      # весь этап статусов НПА, с
+
+# ZAKUP-97: GET /api/health. Стенд без модели (только правила и НПА) объявляется явно — тогда health ok и без LLM.
+LLM_DISABLED = os.environ.get('REVISER_NO_LLM', '').strip().lower() in ('1', 'true', 'yes', 'on')
+HEALTH_LLM_TIMEOUT = float(os.environ.get('REVISER_HEALTH_TIMEOUT', '3'))   # проверка модели в /api/health, с

@@ -124,11 +124,17 @@ def parse_docx(path: Path, file_label: str | None = None) -> list[Segment]:
     return segs
 
 
-def convert_doc(path: Path, out_dir: Path) -> Path | None:
+def find_soffice() -> str | None:
+    """Путь к LibreOffice (soffice) или None; его же показывает GET /api/health."""
     soffice = shutil.which('soffice') or shutil.which('libreoffice')
     for cand in (r'C:\Program Files\LibreOffice\program\soffice.exe', r'C:\Program Files (x86)\LibreOffice\program\soffice.exe'):
         if not soffice and Path(cand).exists():
             soffice = cand
+    return soffice
+
+
+def convert_doc(path: Path, out_dir: Path) -> Path | None:
+    soffice = find_soffice()
     if not soffice:
         return None
     subprocess.run([soffice, '--headless', '--convert-to', 'docx', '--outdir', str(out_dir), str(path)],

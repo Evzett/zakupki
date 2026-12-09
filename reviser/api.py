@@ -1,6 +1,8 @@
 """FastAPI для фронта (контракт — reviser/contracts.py, ТЗ — docs/backend-spec.md).
 
 GET  /                          демо-интерфейс (reviser/static/index.html)
+GET  /api/health                {ok, model, llm, llm_local, embed_model, libreoffice, norms_cache, version}
+                                (?live=1 — только «процесс жив», для HEALTHCHECK; reviser/health.py)
 GET  /api/config                модель по умолчанию, режимы проверки, эталоны, лимиты, есть ли демо-пакет
 POST /api/jobs                  multipart files[] (+ model, use_llm) -> {"job_id", "package_id"} — пакет + проверка
 POST /api/demo                  проверка демо-пакета (REVISER_DEMO_DIR) -> {"job_id", "package_id"}
@@ -25,7 +27,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from . import packages, store
+from . import health as health_mod, packages, store
 from .config import LLM_MODEL
 
 STATIC = Path(__file__).parent / 'static'
@@ -68,6 +70,11 @@ def _modes() -> list[dict]:
                     'eta_sec': round(sum(secs) / len(secs)) if secs else eta,
                     'cost_rub': round(sum(r['cost_rub'] for r in rows) / len(rows), 2) if rows else 0.0})
     return out
+
+
+@app.get('/api/health')
+async def health(live: int = 0):
+    return await health_mod.health(live=bool(live))
 
 
 @app.get('/api/config')

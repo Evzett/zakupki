@@ -1,9 +1,11 @@
 import type { FindingCard, JobFile } from '@/api/types'
-import { perFileCounts } from '@/lib/findings'
+import { FasFileBadge } from '@/components/FasCheck'
+import { isFasFile, perFileCounts } from '@/lib/findings'
 import { count, ERRORS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 function subtitle(file: JobFile, errors: number, review: number): { text: string; tone: string } {
+  if (isFasFile(file)) return { text: 'не проверяется как ТЗ', tone: 'text-muted-foreground' }
   if (file.status === 'skipped_graphic') return { text: 'скан — не читается', tone: 'text-muted-foreground' }
   if (file.status === 'failed') return { text: 'не прочитан', tone: 'text-muted-foreground' }
   if (errors) return { text: count(errors, ERRORS), tone: 'text-error' }
@@ -49,6 +51,7 @@ export function MvpFiles({
           >
             <div className="flex min-w-0 flex-1 flex-col gap-px leading-[1.5]">
               <span className="text-[13px] font-semibold text-ink">{file.short}</span>
+              {isFasFile(file) && <FasFileBadge role={file.role} className="my-0.5" />}
               <span className={cn('text-[11px] font-medium', sub.tone)}>{sub.text}</span>
             </div>
           </button>

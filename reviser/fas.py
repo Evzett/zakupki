@@ -16,8 +16,8 @@ from .contracts import Evidence, Finding, Segment
 
 log = logging.getLogger('reviser.fas')
 
-# «Марийского УФАС России» — без слов «антимонопольной службы» (ZAKUP-125, решение по ИБП в .odt)
-MARK = re.compile(r'антимонопольн\w+\s+служб|\bУ?ФАС\s+России\b', re.I)
+# УФАС без «России» и «ФАС России» (ZAKUP-123/125: решение Марийского УФАС по ИБП в .odt)
+MARK = re.compile(r'антимонопольн\w+\s+служб|\bУФАС\b|\bФАС\s+России\b', re.I)
 DECISION = re.compile(r'\bР\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е\b|решени\w+\s+по\s+делу|рассмотрев\s+жалоб|по\s+результатам\s+рассмотрения\s+жалоб', re.I)
 # Жалоба участника адресована в ФАС и просит «по результатам рассмотрения жалобы» — это не решение (ZAKUP-125:
 # на пакете 0373100072126001547 доводы жалобы шли как «признанные нарушения»). У решения есть комиссия.
@@ -38,9 +38,10 @@ def is_fas_decision(segments: list[Segment]) -> bool:
     head = ' '.join(s.text for s in segments[:60])[:6000]
     complaint = any(COMPLAINT_TITLE.match(x.text) for x in segments[:20]) or COMPLAINT_ASK.search(
         ' '.join(x.text for x in segments))
-    if complaint and not re.search(r'решени\w+\s+по\s+делу', head, re.I):
+    by_case = re.search(r'решени\w+\s+по\s+делу', head, re.I)
+    if complaint and not by_case:
         return False
-    return bool(MARK.search(head) and DECISION.search(head) and COMMISSION.search(head))
+    return bool(MARK.search(head) and DECISION.search(head) and (by_case or COMMISSION.search(head)))
 
 
 PAPER = re.compile(r'\bП\s*Р\s*Е\s*Д\s*П\s*И\s*С\s*А\s*Н\s*И\s*Е\b|\bЖ\s*А\s*Л\s*О\s*Б\s*А\b|\bУведомлени\w+\s+о\s+поступлении\s+жалобы', re.I)
@@ -120,16 +121,18 @@ def match_decisions(decisions: dict[str, list[Segment]], findings: list[Finding]
             if not found:
                 seg = _locate(v.get('tz_quote') or '', segments)
                 if seg:
-                    extra.append(Finding(finding_id='', type='text_conflict', severity='error',
+                    # номер — тот, что замечание получит после общей перенумерации (добавочные идут в конец)
+                    fid = f'F{len(findings) + len(extra) + 1}'
+                    extra.append(Finding(finding_id=fid, type='text_conflict', severity='error',
                                          title=f'Признано нарушением в решении ФАС: {v["summary"][:100]}',
                                          evidence=[Evidence(segment_id=seg.segment_id, file=seg.file, section=seg.section,
                                                             quote=v['tz_quote'][:300])],
                                          calculation=f'Источник: {fname}', source='llm_judge',
                                          recommendation='Исправить в соответствии с решением комиссии ФАС'))
-                    item['added'] = True
+                    item['added'] = fid
             report.append(item)
     found = sum(1 for r in report if r.get('found_by'))
     total = sum(1 for r in report if 'summary' in r)
-    stats['fas'] = {'files': list(decisions), 'violations': total, 'found_by_reviser': found,
-                    'items': report, 'cost_rub': round(usage['cost'], 4)}
+    stats.setdefault('fas', {}).update(files=list(decisions), violations=total, found_by_reviser=found,
+                                       items=report, cost_rub=round(usage['cost'], 4))
     return extra

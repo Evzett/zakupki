@@ -1,10 +1,12 @@
 import type { FindingCard, JobFile } from '@/api/types'
+import { FasFileBadge } from '@/components/FasCheck'
 import { Skeleton } from '@/components/ui/skeleton'
 import { count, ERRORS } from '@/lib/format'
-import { perFileCounts } from '@/lib/findings'
+import { isFasFile, perFileCounts } from '@/lib/findings'
 import { cn } from '@/lib/utils'
 
 function Subtitle({ file, c }: { file: JobFile; c?: { errors: number; review: number } }) {
+  if (isFasFile(file)) return <span className="text-muted-foreground">не проверяется как ТЗ</span>
   if (file.status === 'skipped_graphic') return <span className="text-muted-foreground">скан — не читается</span>
   if (file.status === 'failed') return <span className="text-muted-foreground">не удалось прочитать</span>
   if (c?.errors) return <span className="text-error">{count(c.errors, ERRORS)}</span>
@@ -50,6 +52,7 @@ export function FilesList({
             )}
           >
             <span className="text-[13px] font-semibold text-ink">{f.short}</span>
+            {isFasFile(f) && <FasFileBadge role={f.role} className="my-0.5" />}
             <span className="text-[11px] font-medium">
               <Subtitle file={f} c={counts.get(f.name)} />
             </span>

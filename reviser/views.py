@@ -79,7 +79,40 @@ def files(ld: Loaded, dec: dict) -> list[dict]:
             continue
         for name in {e.file for e in f.evidence}:
             per_file[name] = per_file.get(name, 0) + 1
-    return [{**x.model_dump(), 'short': short_file(x.name), 'findings': per_file.get(x.name, 0)} for x in ld.result.files]
+    fas = set(fas_files(ld))
+    papers = set((ld.result.stats.get('fas') or {}).get('papers') or [])
+    role = {**{n: 'fas_paper' for n in papers}, **{n: 'fas_decision' for n in fas}}
+    return [{**x.model_dump(), 'short': short_file(x.name), 'findings': per_file.get(x.name, 0),
+             'role': role.get(x.name)} for x in ld.result.files]
+
+
+def fas_files(ld: Loaded) -> list[str]:
+    """Файлы пакета, распознанные как решение ФАС (ZAKUP-123): не проверялись как ТЗ."""
+    return list((ld.result.stats.get('fas') or {}).get('files') or [])
+
+
+def fas_summary(ld: Loaded) -> dict | None:
+    """Сверка с решением ФАС для карточки пакета: «найдено X из Y нарушений» и по каждому — кто нашёл.
+
+    None — решения ФАС в пакете нет. violations=None — решение есть, но нарушения из него не извлекались
+    (проверка без модели или решение не прочиталось).
+    """
+    st = ld.result.stats.get('fas') or {}
+    if not st.get('files'):
+        return None
+    ids = {f.finding_id for f in ld.result.findings}
+    def fid(x):          # замечание, которое открыть по клику: есть ли оно в результате
+        return x if isinstance(x, str) and x in ids else None
+    items = [{'file': i['file'], 'summary': i['summary'],
+              'found_by': fid(i.get('found_by')),
+              'added': bool(i.get('added')), 'added_id': fid(i.get('added'))}
+             for i in st.get('items') or [] if i.get('summary')]
+    return {'files': st['files'],
+            'violations': st.get('violations'),
+            'found': st.get('found_by_reviser'),
+            'added': sum(i['added'] for i in items),
+            'errors': [i['file'] for i in st.get('items') or [] if i.get('error')],
+            'items': items}
 
 
 def _marks(ld: Loaded, dec: dict) -> dict[str, list[dict]]:

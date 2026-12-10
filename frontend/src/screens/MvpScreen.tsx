@@ -16,6 +16,7 @@ import {
 import type { Decision, PackageDetail, PackagesQuery, Period, WrittenPlace } from '@/api/types'
 import { ALL, FilterSelect } from '@/components/packages/FilterSelect'
 import { PackagesTable } from '@/components/packages/PackagesTable'
+import { FasDecisionView, FasStrip } from '@/components/FasCheck'
 import { BackIcon, DownloadIcon, FilterIcon, SearchIcon, UploadIcon, XIcon } from '@/components/icons'
 import { MvpCompare } from '@/components/mvp/MvpCompare'
 import { MvpDocument } from '@/components/mvp/MvpDocument'
@@ -27,6 +28,7 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime } from '@/lib/format'
+import { isFasFile } from '@/lib/findings'
 import { cn } from '@/lib/utils'
 
 const PERIODS: { value: Period; label: string }[] = [
@@ -245,6 +247,12 @@ function MvpPackage({ id }: { id: string }) {
     if (place) setFocus({ file: place.file, segment: place.segment_id })
   }
 
+  // из сверки с решением ФАС: открыть замечание в его файле
+  function openFinding(findingId: string) {
+    setView('document')
+    select(findingId)
+  }
+
   // после решения панель переходит к следующему открытому замечанию файла — идти подряд; нет таких — закрывается
   function advance(fromId: string) {
     const i = remarks.findIndex((r) => r.finding.finding_id === fromId)
@@ -360,6 +368,7 @@ function MvpPackage({ id }: { id: string }) {
   return (
     <Frame title={pkg.title}>
       <Header pkg={pkg} onFixAll={() => setFixOpen(true)} onDownload={() => setDlOpen(true)} />
+      {jobId && pkg.fas && <FasStrip fas={pkg.fas} onOpenFinding={openFinding} />}
       {jobId ? (
         <div className="flex min-h-0 flex-1 gap-3.5">
           {!wide && (
@@ -377,6 +386,11 @@ function MvpPackage({ id }: { id: string }) {
               <p className="max-w-[420px] text-[14px] text-muted-foreground">
                 Откроется текст документа с подсвеченными замечаниями. Все расхождения между файлами — в «Таблице сравнения».
               </p>
+            </div>
+          ) : view === 'document' && file && isFasFile(file) ? (
+            <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[24px] bg-card px-9 py-6">
+              <h2 className="text-[18px] leading-[1.4] font-semibold text-ink">{file.short}</h2>
+              <FasDecisionView file={file} fas={pkg.fas} onOpenFinding={openFinding} />
             </div>
           ) : view === 'compare' ? (
             <MvpCompare

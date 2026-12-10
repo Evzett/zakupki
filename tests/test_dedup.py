@@ -86,3 +86,24 @@ def test_sizes_are_variants():
     a, b = seg('a', 'Вес перчатки, 1 штука размером ХS Грамм >= 6'), seg('b', 'Вес перчатки, 1 штука размером L Грамм >= 7.5')
     out = clean_findings([fnd('threshold_mismatch', 'Разные пороги: вес', [a, b], '≥ 6 Грамм vs ≥ 7,5 Грамм')], [a, b])
     assert out == []
+
+
+def test_distinct_cancelled_norms_and_sp_editions_not_merged():
+    a = seg('a', 'Применять СП 53-101-98 и СП 3.13130.2026')
+    b = seg('b', 'Применять СНиП 2.04.05-91 и СП 131.13330.2025')
+    items = [
+        fnd('norm_status', 'СП 53-101-98: отменён', [a], source='norm_checker'),
+        fnd('norm_status', 'СНиП 2.04.05-91: отменён', [b], source='norm_checker'),
+        fnd('norm_status', 'СП 3.13130.2026: такой редакции нет в нашем справочнике', [a], source='norm_checker', severity='review'),
+        fnd('norm_status', 'СП 131.13330.2025: такой редакции нет в нашем справочнике', [b], source='norm_checker', severity='review'),
+    ]
+    out = clean_findings(items, [a, b])
+    assert len(out) == 4
+
+
+def test_llm_missing_info_on_different_topic_not_swallowed_by_rule():
+    a, b = seg('a', '11'), seg('b', 'Требуется сертификат на уголь')
+    rule = fnd('missing_info', 'Пустой пункт 11 в перечне', [a], source='rules', severity='review')
+    llm = fnd('missing_info', 'Нет характеристик котлов и мощности котельной', [a, b], source='llm_judge', severity='review')
+    out = clean_findings([rule, llm], [a, b])
+    assert len(out) == 2

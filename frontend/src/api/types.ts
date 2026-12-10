@@ -64,6 +64,29 @@ export interface PackageDetail extends PackageItem {
   checked_at: string | null
   tabs: { document: number; matrix: number; etalon: number | null; norms: number } | null
   job?: { id: string; stage: string; error: string | null; mode: string }
+  /** сверка с решением ФАС из пакета (ZAKUP-123); нет решения — null / нет поля */
+  fas?: FasSummary | null
+}
+
+export interface FasItem {
+  file: string
+  summary: string
+  /** замечание ревизора, совпавшее с нарушением из решения */
+  found_by: string | null
+  /** ревизор не нашёл, замечание добавлено по цитате из решения */
+  added: boolean
+  added_id: string | null
+}
+
+export interface FasSummary {
+  files: string[]
+  /** null — решение распознано, но нарушения не извлекались (проверка без модели) */
+  violations: number | null
+  found: number | null
+  added: number
+  /** решения, которые не разобрались */
+  errors: string[]
+  items: FasItem[]
 }
 
 export type FileParseStatus = 'parsed' | 'converted' | 'skipped_graphic' | 'failed'
@@ -75,6 +98,9 @@ export interface JobFile {
   segments: number
   note: string
   findings: number
+  /** fas_decision — решение ФАС: не проверяется как ТЗ, это эталон для сверки (ZAKUP-123);
+   *  fas_paper — жалоба / предписание / уведомление ФАС: тоже не проверяется как ТЗ */
+  role?: 'fas_decision' | 'fas_paper' | null
 }
 
 export interface SegmentMark {

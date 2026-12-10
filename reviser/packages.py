@@ -133,8 +133,13 @@ def suggest_etalon(object_type: str | None) -> str | None:
     return next((e['id'] for e in etalons() if object_type and e['object_type'] == object_type), None)
 
 
+FAS_NAME = re.compile(r'ФАС|УФАС|решени|жалоб|предписани', re.I)
+
+
 def _title_from(paths: list[Path]) -> str:
-    names = sorted(paths, key=lambda p: (not re.search(r'описание объекта', p.name, re.I), p.name))
+    """Название пакета — по описанию объекта; файлы ФАС (решение, жалоба) — в последнюю очередь: это не ТЗ."""
+    names = sorted(paths, key=lambda p: (bool(FAS_NAME.search(p.stem)), not re.search(r'описание объекта', p.name, re.I),
+                                         p.name))
     return names[0].stem if names else 'Новый пакет'
 
 
@@ -426,7 +431,7 @@ def get_package(pid: str):
         dec = store.decisions(job['id'])
         c = views.counts(ld.result, dec)
         m = views.matrix(ld)
-        out.update(checked_at=job['finished_at'], files_count=len(ld.result.files),
+        out.update(checked_at=job['finished_at'], files_count=len(ld.result.files), fas=views.fas_summary(ld),
                    tabs={'document': c['errors'] + c['review'], 'matrix': m['counts']['diff'],
                          'etalon': None, 'norms': c['norms_bad']})
     if job:

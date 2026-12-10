@@ -199,3 +199,24 @@ def test_missing_specification_variants_merged():
         {'kind': 'missing', 'title': 'Отсутствует спецификация на модульную котельную', 'quotes': [{'id': 's2', 'quote': 'согласно спецификации'}]}]}
     out = semantic.semantic_findings(segs, model='m', client=FakeClient(issues))
     assert len(out) == 1 and len(out[0].evidence) == 2
+
+
+def test_locate_handles_ellipsis_and_minor_wording_diff():
+    s = seg('k#1', 'ТЗ.docx', 'Монтаж здания осуществляется силами Подрядчика и/или привлечённых третьих лиц за свой счёт.')
+    by_id = {'k#1': s}
+    # Эллипсис в середине цитаты
+    e1 = semantic._locate({'id': 'k#1', 'quote': 'Монтаж здания осуществляется ... за свой счёт'}, by_id, [s])
+    assert e1 is not None and e1.segment_id == 'k#1'
+    # Пропущено одно слово, но ≥ 75 % значимых слов совпадает при точном segment_id
+    e2 = semantic._locate({'id': 'k#1', 'quote': 'Монтаж здания осуществляется силами Подрядчика и третьих лиц'}, by_id, [s])
+    assert e2 is not None and e2.segment_id == 'k#1'
+    # Полностью выдуманная цитата по-прежнему отбрасывается
+    assert semantic._locate({'id': 'k#1', 'quote': 'Поставка дизель-генератора мощностью 500 кВт'}, by_id, [s]) is None
+
+
+def test_chunks_and_prompt_formatting():
+    long_segs = [seg(f'f1#p{i}', 'Файл1.docx', 'Текст требования ' * 10) for i in range(4)]
+    chunks = semantic._chunks(long_segs, limit=300)
+    assert len(chunks) >= 2
+    txt = semantic._prompt(chunks[0], ['Файл1.docx'])
+    assert '=== Файл: Файл1.docx ===' in txt and '[f1#p0]' in txt

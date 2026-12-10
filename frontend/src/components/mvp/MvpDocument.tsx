@@ -150,14 +150,17 @@ export function MvpDocument({
       })
     const marksOf = new Map(segments.map((s) => [s.segment_id, visibleMarks(s)]))
     const firstMark = (marks: SegmentMark[]) => marks.find((m) => m.finding_id === selectedId) ?? marks[0]
-    // цвет блока с замечанием: зелёный — только что исправлен, серый — открыт в панели
+    // цвет блока с замечанием: зелёный — только что исправлен; красный — ошибка, фиолетовый — «проверить».
+    // Открытый в панели — тот же цвет, но насыщеннее и с обводкой, чтобы было видно, какой выбран
     const markTone = (marks: SegmentMark[], selected: boolean) =>
       marks.some((m) => justFixed.has(m.finding_id))
         ? 'bg-[#eef9e8]'
-        : selected
-          ? 'bg-muted'
-          : marks.some(isError)
-            ? 'bg-error-soft'
+        : marks.some(isError)
+          ? selected
+            ? 'bg-[#f9d0d1] ring-2 ring-inset ring-error'
+            : 'bg-error-soft'
+          : selected
+            ? 'bg-[#d9cffc] ring-2 ring-inset ring-primary'
             : 'bg-accent-soft'
 
     // бэкенд отдал строение документа (ZAKUP-110): заголовки, списки, картинки — по типу блока;
@@ -518,7 +521,7 @@ export function MvpDocument({
       const sectionHeading = !structured && section && section !== lastHeading && looksLikeHeading(section)
       if (sectionHeading) lastHeading = section
 
-      // абзац с замечанием: цветная плашка; у выбранного — серый фон и подпись «Не сходится с: …»
+      // абзац с замечанием: цветная плашка; у выбранного — насыщенный цвет с обводкой и подпись «Не сходится с: …»
       const first = firstMark(marks)
       const isSelected = s.segment_id === anchor
       const fixed = marks.some((m) => justFixed.has(m.finding_id))

@@ -18,7 +18,7 @@ from .checkers.vague import vague_findings
 from .contracts import JobResult
 from .extract.embed import embed_requirements
 from .extract.norms import extract_norms
-from .extract.prefilter import has_requirement
+from .extract.prefilter import characteristic_rows, has_requirement
 from .extract.rules import extract_rules
 from .fix import propose_fixes
 from .ingest import ingest
@@ -79,6 +79,10 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
 
     stage('extract')
     cand = [s for s in segments if has_requirement(s.text)]
+    rows = [r for r in characteristic_rows([s for s in segments if '#ocr' not in s.segment_id])
+            if r.segment_id not in {c.segment_id for c in cand}]
+    cand += rows
+    stats['characteristic_rows'] = len(rows)
     stats['segments_to_llm'] = len(cand)
     t = time.perf_counter()
     if use_llm:

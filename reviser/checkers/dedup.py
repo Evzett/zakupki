@@ -14,10 +14,8 @@ import re
 from ..contracts import Finding, Segment
 
 NUMERIC = ('value_mismatch', 'threshold_mismatch', 'unit_mismatch')
-# «вес перчатки размером XS ≥ 6 г, S ≥ 6,5 г» — разные размеры, не противоречие (ZAKUP-125, пакет ЕИС с перчатками);
-# Х/М/С — кириллические двойники латинских букв
-VARIANT = re.compile(r'вариант|исполнени[еяю]\s*(?:№\s*)?\d|типоразмер|модел[ьи]\s*\d|тип\s*\d|опци'
-                     r'|размер(?:ом|а|ы)?\s*(?:[XSMLХМС]{1,4}|\d{1,2}(?:[.,]\d)?)(?![\wа-я])', re.I)
+VARIANT = re.compile(r'вариант|исполнени[еяю]\s*(?:№\s*)?\d|типоразмер|модел[ьи]\s*\d|тип\s*\d|опци|'
+                     r'размер\w*\s+(?:[XХ]{0,3}[SМMLХ]|\d)', re.I)   # «вес перчатки размером XS / S / M» — разные изделия
 NUM = re.compile(r'(?<![\w³²])\d{1,3}(?:[ \u00a0]\d{3})*(?:[.,]\d+)?(?![\d\w])|(?<![\w³²])\d+(?:[.,]\d+)?(?![\d\w])')
 MAX_EVIDENCE = 8
 
@@ -110,6 +108,15 @@ def clean_findings(findings: list[Finding], segments: list[Segment], stats: dict
         ):
             dropped['covered'] += 1
             titles.append(f'дубль: {f.title[:80]}')
+            continue
+        # два одинаковых замечания модели («Не указан гарантийный срок на товар» дважды) — оставляем одно
+        # (то же место в документе тем же типом; одинаковый заголовок про разные места — разные замечания)
+        if f.source == 'llm_judge' and any(
+            g.source == 'llm_judge' and g.type == f.type and ids & {e.segment_id for e in g.evidence}
+            for g in final
+        ):
+            dropped['covered'] += 1
+            titles.append(f'повтор: {f.title[:80]}')
             continue
         final.append(f)
     stats['cleanup'] = {**dropped, 'removed': titles[:20]}

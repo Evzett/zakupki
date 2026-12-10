@@ -21,6 +21,7 @@ import { BackIcon, DownloadIcon, FilterIcon, SearchIcon, UploadIcon, XIcon } fro
 import { MvpCompare } from '@/components/mvp/MvpCompare'
 import { MvpDocument } from '@/components/mvp/MvpDocument'
 import { MvpFiles } from '@/components/mvp/MvpFiles'
+import { ResizeHandle, usePanelWidth } from '@/components/mvp/ResizeHandle'
 import { MvpFindingPanel, type FileRemark } from '@/components/mvp/MvpFindingPanel'
 import { DownloadDialog, FixAllDialog, UploadDialog } from '@/components/mvp/MvpModals'
 import { PackageMetaFields, PackageTitle } from '@/components/package/PackageHead'
@@ -150,11 +151,14 @@ function Header({
 /** MVP-экран пакета (вариант А из Figma «MVP — экраны и A/B»): замечание открывается в панели справа */
 function MvpPackage({ id }: { id: string }) {
   const [params, setParams] = useSearchParams()
-  const [focus, setFocus] = useState<{ file: string; segment: string } | null>(null)
+  // tick — чтобы повторный «Показать в документе» на то же место снова прокручивал
+  const [focus, setFocus] = useState<{ file: string; segment: string; tick?: number } | null>(null)
   const [wide, setWide] = useState(false)
   const [view, setView] = useState<'document' | 'compare'>('document')
   const [fixOpen, setFixOpen] = useState(false)
   const [dlOpen, setDlOpen] = useState(false)
+  const [filesW, setFilesW] = usePanelWidth('files', 255, 180, 460)
+  const [panelW, setPanelW] = usePanelWidth('panel', 440, 340, 760)
 
   const pkgQ = usePackage(id)
   const pkg = pkgQ.data
@@ -264,7 +268,7 @@ function MvpPackage({ id }: { id: string }) {
 
   function openPlace(w: WrittenPlace) {
     update({ file: w.file })
-    setFocus({ file: w.file, segment: w.segment_id })
+    setFocus({ file: w.file, segment: w.segment_id, tick: Date.now() })
   }
 
   // отмена: вернуть замечания в «открытые»
@@ -341,7 +345,7 @@ function MvpPackage({ id }: { id: string }) {
         .catch(() => {})
     }
     setView('document')
-    if (ok.length) fixedToast(ok, `Исправлено автоматически: ${ok.length}`)
+    if (ok.length) fixedToast(ok, `Принято замечаний: ${ok.length}`)
     if (ok.length < ids.length) toast.error(`Не применилось правок: ${ids.length - ok.length}`)
   }
 
@@ -378,7 +382,11 @@ function MvpPackage({ id }: { id: string }) {
               selected={view === 'compare' ? null : fileName}
               onSelect={selectFile}
               onCompare={() => setView('compare')}
+              width={filesW}
             />
+          )}
+          {!wide && (
+            <ResizeHandle width={filesW} onChange={setFilesW} side="left" initial={255} label="Ширина списка файлов" />
           )}
           {view === 'document' && !fileName ? (
             <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-2 rounded-[24px] bg-card px-9 py-6 text-center">
@@ -389,7 +397,7 @@ function MvpPackage({ id }: { id: string }) {
             </div>
           ) : view === 'document' && file && isFasFile(file) ? (
             <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[24px] bg-card px-9 py-6">
-              <h2 className="text-[18px] leading-[1.4] font-semibold text-ink">{file.short}</h2>
+              <h2 className="text-[18px] leading-[1.4] font-semibold [overflow-wrap:anywhere] text-ink">{file.short}</h2>
               <FasDecisionView file={file} fas={pkg.fas} onOpenFinding={openFinding} />
             </div>
           ) : view === 'compare' ? (
@@ -411,6 +419,7 @@ function MvpPackage({ id }: { id: string }) {
               norms={normsQ.data?.items}
               selectedId={explicit?.finding_id ?? null}
               focusSegment={focusSegment}
+              focusTick={focus?.tick}
               expanded={wide}
               onToggle={toggle}
               onToggleExpand={() => setWide((v) => !v)}
@@ -420,7 +429,11 @@ function MvpPackage({ id }: { id: string }) {
             />
           )}
           {view === 'document' && explicit && explicit.decision !== 'dismissed' && (
+            <ResizeHandle width={panelW} onChange={setPanelW} side="right" initial={440} label="Ширина панели замечания" />
+          )}
+          {view === 'document' && explicit && explicit.decision !== 'dismissed' && (
             <MvpFindingPanel
+              width={panelW}
               finding={explicit}
               index={panelIndex >= 0 ? panelIndex + 1 : null}
               remarks={remarks}
@@ -446,7 +459,7 @@ function MvpPackage({ id }: { id: string }) {
         onApply={applyFixes}
         pending={decision.isPending}
       />
-      <DownloadDialog open={dlOpen} onOpenChange={setDlOpen} findings={all} />
+      <DownloadDialog open={dlOpen} onOpenChange={setDlOpen} findings={all} jobId={jobId} />
     </Frame>
   )
 }

@@ -162,7 +162,14 @@ export interface FindingCard {
   kind_ru: string
   what_written: WrittenPlace[]
   calculation: string
-  how_to_fix: { text: string; verified: boolean; verified_note: string; fix_group: string | null } | null
+  how_to_fix: {
+    text: string
+    verified: boolean
+    verified_note: string
+    fix_group: string | null
+    /** готовые замены в тексте: после «Исправить» показываем исправленный абзац */
+    edits?: { segment_id: string; old: string; new: string }[]
+  } | null
   risk: string
   decision: Decision
   decision_comment: string | null

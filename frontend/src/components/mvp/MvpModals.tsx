@@ -11,8 +11,6 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, Di
 import { count, FINDINGS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-const PRAVKI: [string, string, string] = ['правку', 'правки', 'правок']
-const FILES_F: [string, string, string] = ['файл', 'файла', 'файлов']
 
 function Checkbox({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -218,31 +216,46 @@ function FixAllBody({
   pending: boolean
 }) {
   const openFindings = (findings ?? []).filter((f) => f.decision === 'open')
+  // готовые правки (проверены солвером) — сверху; остальные замечания уходят заказчику комментарием на полях Word.
+  // Раньше в окне были только готовые правки, и на пакетах без них «Исправить все» было пустым
   const autofix = openFindings.filter((f) => f.how_to_fix?.verified)
-  const rest = openFindings.length - autofix.length
+  const comments = openFindings.filter((f) => !f.how_to_fix?.verified)
+  const items = [...autofix, ...comments]
 
-  const [checked, setChecked] = useState<Set<string>>(() => new Set(autofix.map((f) => f.finding_id)))
-  // только то, что сейчас можно исправить: решения могли поменяться, пока окно было закрыто
-  const n = autofix.filter((f) => checked.has(f.finding_id)).length
+  const [checked, setChecked] = useState<Set<string>>(() => new Set(items.map((f) => f.finding_id)))
+  // только то, что сейчас открыто: решения могли поменяться, пока окно было закрыто
+  const n = items.filter((f) => checked.has(f.finding_id)).length
+  const allOn = n === items.length
 
   async function apply() {
-    await onApply(autofix.filter((f) => checked.has(f.finding_id)).map((f) => f.finding_id))
+    await onApply(items.filter((f) => checked.has(f.finding_id)).map((f) => f.finding_id))
     onOpenChange(false)
   }
 
   return (
     <>
       <DialogHeader>
-          <DialogTitle className="text-[22px]">Исправить {count(autofix.length, FINDINGS)} автоматически</DialogTitle>
+          <DialogTitle className="text-[22px]">Принять {count(items.length, FINDINGS)}</DialogTitle>
           <DialogDescription>
-            Применяем только однозначные правки.
-            {rest > 0 && ` Остальные ${count(rest, FINDINGS)} нужно посмотреть вручную — они останутся в списке.`}
+            {autofix.length > 0 && `Готовые правки (${autofix.length}) попадут в текст Word в режиме рецензирования. `}
+            {comments.length > 0 && `Остальные (${comments.length}) — комментариями на полях с рекомендацией, что исправить. `}
+            Снимите галочку с тех, что нужно посмотреть вручную.
           </DialogDescription>
+          {items.length > 1 && (
+            <button
+              type="button"
+              className="self-start text-[12px] font-semibold text-primary hover:underline"
+              onClick={() => setChecked(allOn ? new Set() : new Set(items.map((f) => f.finding_id)))}
+            >
+              {allOn ? 'Снять все' : 'Отметить все'}
+            </button>
+          )}
         </DialogHeader>
 
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto">
-          {autofix.map((f) => {
+          {items.map((f) => {
             const on = checked.has(f.finding_id)
+            const auto = !!f.how_to_fix?.verified
             const place = f.what_written[0]
             return (
               <label
@@ -265,6 +278,14 @@ function FixAllBody({
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <p className="text-[14px] font-semibold text-ink">{f.title}</p>
+                  <span
+                    className={cn(
+                      'self-start rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                      auto ? 'bg-[#e3f6d8] text-[#2f7a12]' : 'bg-muted text-muted-foreground',
+                    )}
+                  >
+                    {auto ? 'готовая правка в тексте' : 'комментарий заказчику'}
+                  </span>
                   {place && (
                     <p className="text-[12px] text-muted-foreground">
                       {[place.short, place.where].filter(Boolean).join(', ')}
@@ -275,8 +296,8 @@ function FixAllBody({
               </label>
             )
           })}
-          {autofix.length === 0 && (
-            <p className="rounded-[14px] bg-muted px-4 py-3 text-[13px] text-ink">Однозначных правок нет — все замечания нужно посмотреть вручную.</p>
+          {items.length === 0 && (
+            <p className="rounded-[14px] bg-muted px-4 py-3 text-[13px] text-ink">Открытых замечаний нет — всё уже разобрано.</p>
           )}
         </div>
 
@@ -292,7 +313,7 @@ function FixAllBody({
           </DialogClose>
           <Button size="pill-sm" disabled={n === 0 || pending} onClick={apply}>
             <SparkleIcon className="size-4" />
-            Применить {count(n, PRAVKI)}
+            Принять {count(n, FINDINGS)}
           </Button>
         </div>
     </>
@@ -313,22 +334,35 @@ export function DownloadDialog(props: {
   open: boolean
   onOpenChange: (v: boolean) => void
   findings: FindingCard[] | undefined
+  jobId: string | null
 }) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent className={MODAL}>
-        {props.open && <DownloadBody onOpenChange={props.onOpenChange} findings={props.findings} />}
+        {props.open && <DownloadBody onOpenChange={props.onOpenChange} findings={props.findings} jobId={props.jobId} />}
       </DialogContent>
     </Dialog>
   )
 }
 
+/** скачать файл по ссылке без ухода со страницы */
+function fetchFile(url: string) {
+  const a = document.createElement('a')
+  a.href = url
+  a.download = ''
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+}
+
 function DownloadBody({
   onOpenChange,
   findings,
+  jobId,
 }: {
   onOpenChange: (v: boolean) => void
   findings: FindingCard[] | undefined
+  jobId: string | null
 }) {
   const all = findings ?? []
   const fixed = all.filter((f) => f.decision === 'accepted').length
@@ -337,6 +371,7 @@ function DownloadBody({
 
   const [word, setWord] = useState(true)
   const [summary, setSummary] = useState(true)
+  const [pdf, setPdf] = useState(false)
 
   return (
     <>
@@ -355,7 +390,7 @@ function DownloadBody({
           <Checkbox checked={word} onChange={setWord} />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="text-[14px] font-semibold text-ink">Файлы Word с правками и комментариями</p>
-            <p className="text-[12px] text-muted-foreground">{count(fixed || 4, FILES_F)} · правки в режиме рецензирования, замечания на полях</p>
+            <p className="text-[12px] text-muted-foreground">Архив ZIP · все файлы ТЗ, правки в режиме рецензирования, замечания на полях</p>
           </div>
         </label>
         <label className={cn('flex cursor-pointer items-start gap-3 rounded-[14px] border p-3', summary ? 'border-primary/30 bg-accent-soft' : 'border-border')}>
@@ -363,6 +398,13 @@ function DownloadBody({
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="text-[14px] font-semibold text-ink">Сводка замечаний</p>
             <p className="text-[12px] text-muted-foreground">1 файл DOCX · список всех замечаний с основаниями — для письма заказчику</p>
+          </div>
+        </label>
+        <label className={cn('flex cursor-pointer items-start gap-3 rounded-[14px] border p-3', pdf ? 'border-primary/30 bg-accent-soft' : 'border-border')}>
+          <Checkbox checked={pdf} onChange={setPdf} />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="text-[14px] font-semibold text-ink">Сводка в PDF</p>
+            <p className="text-[12px] text-muted-foreground">Тот же отчёт для печати и подписи · собирается 10–30 секунд</p>
           </div>
         </label>
 
@@ -376,12 +418,18 @@ function DownloadBody({
           </DialogClose>
           <Button
             size="pill-sm"
-            disabled={!word && !summary}
+            disabled={!jobId || (!word && !summary && !pdf)}
             onClick={() => {
+              if (!jobId) return
+              const urls = [
+                word && api.reviewZipUrl(jobId),
+                summary && api.reportUrl(jobId, 'docx'),
+                pdf && api.reportUrl(jobId, 'pdf'),
+              ].filter((u): u is string => !!u)
+              // браузер пропускает несколько скачиваний подряд только с паузой между ними
+              urls.forEach((u, i) => setTimeout(() => fetchFile(u), i * 700))
               onOpenChange(false)
-              toast.info('Скачивание результата', {
-                description: 'В демо файлов нет. С бэкендом здесь скачивается ZIP с Word и сводкой.',
-              })
+              toast.success('Скачивание началось', { description: `${urls.length} ${urls.length === 1 ? 'файл' : 'файла'}` })
             }}
           >
             <DownloadIcon className="size-4" />

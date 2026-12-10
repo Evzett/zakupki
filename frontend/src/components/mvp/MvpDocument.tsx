@@ -56,6 +56,7 @@ export function MvpDocument({
   norms,
   selectedId,
   focusSegment,
+  focusTick,
   expanded,
   onToggle,
   onToggleExpand,
@@ -72,6 +73,8 @@ export function MvpDocument({
   /** замечание, открытое в панели справа (вариант А) */
   selectedId: string | null
   focusSegment: string | null
+  /** меняется при каждом «Показать в документе» — прокрутить снова, даже если место то же */
+  focusTick?: number
   /** «Развернуть» — документ на всю ширину, список файлов скрыт */
   expanded: boolean
   onToggle: (findingId: string) => void
@@ -96,17 +99,27 @@ export function MvpDocument({
   const opened = openedIn.file === file?.name ? openedIn.ids : new Set<string>()
   const setOpened = (fn: (prev: Set<string>) => Set<string>) =>
     setOpenedIn((prev) => ({ file: file?.name, ids: fn(prev.file === file?.name ? prev.ids : new Set()) }))
-  const scrolled = useRef<{ segment: string; segments: DocSegment[] } | null>(null)
+  const scrolled = useRef<{ segment: string; segments: DocSegment[]; tick?: number } | null>(null)
 
   // прокрутить к абзацу; если он спрятан в свёрнутой плашке — сначала раскрыть её
   useEffect(() => {
     if (!focusSegment || !segments) return
-    if (scrolled.current?.segment === focusSegment && scrolled.current.segments === segments) return
+    if (
+      scrolled.current?.segment === focusSegment &&
+      scrolled.current.segments === segments &&
+      scrolled.current.tick === focusTick
+    )
+      return
     const root = scroller.current
     const el = root?.querySelector(`[data-segment="${CSS.escape(focusSegment)}"]`)
     if (el) {
-      scrolled.current = { segment: focusSegment, segments }
+      scrolled.current = { segment: focusSegment, segments, tick: focusTick }
       el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      // место могло уже быть на экране — мигнуть обводкой, чтобы было видно, куда смотреть
+      el.animate?.(
+        [{ boxShadow: '0 0 0 4px rgba(114,105,227,0.55)' }, { boxShadow: '0 0 0 0 rgba(114,105,227,0)' }],
+        { duration: 1400, easing: 'ease-out' },
+      )
       return
     }
     const quiet = [...(root?.querySelectorAll<HTMLElement>('[data-quiet]') ?? [])]
@@ -115,7 +128,7 @@ export function MvpDocument({
     const name = file?.name
     if (quiet)
       setOpenedIn((prev) => ({ file: name, ids: new Set([...(prev.file === name ? prev.ids : []), ...quiet]) }))
-  }, [focusSegment, segments, openedIn, file?.name])
+  }, [focusSegment, focusTick, segments, openedIn, file?.name])
 
   const pages = segments?.map((s) => s.page).filter((p): p is number => p != null) ?? []
   const focusPage = segments?.find((s) => s.segment_id === focusSegment)?.page ?? pages[0]
@@ -142,12 +155,17 @@ export function MvpDocument({
     const decisionOf = new Map(findings?.map((f) => [f.finding_id, f.decision]))
     // абзац остаётся отдельным блоком, пока у него есть открытое замечание; исправленное — пока горит зелёным
     // или открыто в панели; «не ошибка» уходит сразу
+    // одно замечание с несколькими цитатами из одного абзаца даёт несколько одинаковых меток — оставляем одну,
+    // иначе «N из M» и переключение по клику прыгали (5 из 5 → 1 из 5 → снова 5)
+    const uniq = (marks: SegmentMark[]) => marks.filter((m, i) => marks.findIndex((x) => x.finding_id === m.finding_id) === i)
     const visibleMarks = (s: DocSegment) =>
-      s.marks.filter((m) => {
-        const d = decisionOf.get(m.finding_id) ?? m.decision
-        if (d === 'dismissed') return false
-        return d === 'open' || justFixed.has(m.finding_id) || m.finding_id === selectedId
-      })
+      uniq(
+        s.marks.filter((m) => {
+          const d = decisionOf.get(m.finding_id) ?? m.decision
+          if (d === 'dismissed') return false
+          return d === 'open' || justFixed.has(m.finding_id) || m.finding_id === selectedId
+        }),
+      )
     const marksOf = new Map(segments.map((s) => [s.segment_id, visibleMarks(s)]))
     // места выбранного замечания в этом файле показываем отдельным блоком, даже если на абзаце нет его метки
     // (смысловой проход, вторая сторона противоречия). Иначе прокрутка раскрывала соседнюю серую плашку
@@ -167,6 +185,21 @@ export function MvpDocument({
       }
     }
     const firstMark = (marks: SegmentMark[]) => marks.find((m) => m.finding_id === selectedId) ?? marks[0]
+    // на одном абзаце бывает несколько замечаний: клик открывает следующее по кругу, а не всегда первое.
+    // Закрывает панель только повторный клик по абзацу с единственным замечанием
+    const pick = (marks: SegmentMark[]) => {
+      const i = marks.findIndex((m) => m.finding_id === selectedId)
+      return i < 0 || marks.length === 1 ? marks[0].finding_id : marks[(i + 1) % marks.length].finding_id
+    }
+    const many = (marks: SegmentMark[]) =>
+      marks.length > 1 ? (
+        <span className="shrink-0 rounded-full bg-card/80 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-ink">
+          {(() => {
+            const i = marks.findIndex((m) => m.finding_id === selectedId)
+            return i < 0 ? `${marks.length} замечания` : `${i + 1} из ${marks.length} · клик — следующее`
+          })()}
+        </span>
+      ) : null
     // цвет блока с замечанием: зелёный — только что исправлен; красный — ошибка, фиолетовый — «проверить».
     // Открытый в панели — тот же цвет, но насыщеннее и с обводкой, чтобы было видно, какой выбран
     const markTone = (marks: SegmentMark[], selected: boolean) =>
@@ -174,10 +207,10 @@ export function MvpDocument({
         ? 'bg-[#eef9e8]'
         : marks.some(isError)
           ? selected
-            ? 'bg-[#f9d0d1] ring-2 ring-inset ring-error'
+            ? 'bg-[#f9d0d1] ring-2 ring-inset ring-error/45'
             : 'bg-error-soft'
           : selected
-            ? 'bg-[#d9cffc] ring-2 ring-inset ring-primary'
+            ? 'bg-[#d9cffc] ring-2 ring-inset ring-primary/45'
             : 'bg-accent-soft'
 
     // бэкенд отдал строение документа (ZAKUP-110): заголовки, списки, картинки — по типу блока;
@@ -203,7 +236,16 @@ export function MvpDocument({
     const nodes: ReactNode[] = []
     let lastHeading = ''
     const h3 = (first: boolean) => cn('text-[17px] leading-[1.5] font-semibold text-ink', !first && 'pt-3')
-    const textOf = (s: DocSegment) => edited[s.segment_id] ?? s.text
+    // принятые готовые правки видны прямо в тексте — иначе после «Исправить» абзац выглядел как прежде
+    const fixedText = new Map<string, string>()
+    for (const f of findings ?? []) {
+      if (f.decision !== 'accepted') continue
+      for (const e of f.how_to_fix?.edits ?? []) {
+        const base = fixedText.get(e.segment_id) ?? segments.find((x) => x.segment_id === e.segment_id)?.text
+        if (base != null && e.old && base.includes(e.old)) fixedText.set(e.segment_id, base.replace(e.old, e.new))
+      }
+    }
+    const textOf = (s: DocSegment) => edited[s.segment_id] ?? fixedText.get(s.segment_id) ?? s.text
 
     /** правка абзаца или ячейки по двойному клику */
     const editor = (s: DocSegment, findingId: string) => {
@@ -312,7 +354,7 @@ export function MvpDocument({
           {first && (
             <button
               type="button"
-              onClick={() => onToggle(first.finding_id)}
+              onClick={() => onToggle(pick(marks))}
               className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold text-ink', markTone(marks, s.segment_id === anchor))}
             >
               Замечание № {first.n}
@@ -337,7 +379,7 @@ export function MvpDocument({
                     {row.map((cell) => {
                       const Cell = cell.header ? 'th' : 'td'
                       const marked = cell.segs.filter((s) => marksOf.get(s.segment_id)!.length)
-                      const marks = marked.flatMap((s) => marksOf.get(s.segment_id)!)
+                      const marks = uniq(marked.flatMap((s) => marksOf.get(s.segment_id)!))
                       const first = marks.length ? firstMark(marks) : null
                       const target = marked.find((s) => marksOf.get(s.segment_id)!.includes(first!)) ?? marked[0]
                       const isSelected = cell.segs.some((s) => s.segment_id === anchor)
@@ -371,14 +413,14 @@ export function MvpDocument({
                           title="Клик — замечание, двойной клик — править"
                           onClick={(e) => {
                             if (editingHere || e.detail > 1) return // клики в поле правки и второй клик двойного
-                            onToggle(first.finding_id)
+                            onToggle(pick(marks))
                           }}
                           onDoubleClick={() => !editingHere && setEditing({ segment: target.segment_id, text: textOf(target) })}
                           onKeyDown={(e) => {
                             if (e.target !== e.currentTarget) return
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault()
-                              onToggle(first.finding_id)
+                              onToggle(pick(marks))
                             }
                           }}
                           className={cn(
@@ -388,6 +430,7 @@ export function MvpDocument({
                           )}
                         >
                           {paragraphs}
+                          {many(marks)}
                         </Cell>
                       )
                     })}
@@ -555,7 +598,7 @@ export function MvpDocument({
                   title="Клик — замечание, двойной клик — править"
                   onClick={(e) => {
                     if (e.detail > 1) return // второй клик двойного — не закрываем панель
-                    onToggle(first.finding_id)
+                    onToggle(pick(marks))
                   }}
                   onDoubleClick={() => setEditing({ segment: s.segment_id, text: textOf(s) })}
                   className={cn(
@@ -564,6 +607,7 @@ export function MvpDocument({
                   )}
                 >
                   <span className="min-w-0 flex-1 text-[13px] leading-5 text-ink">{content(s)}</span>
+                  {many(marks)}
                   {fixed && (
                     <span className="shrink-0 rounded-full bg-[#78cf46] px-2.5 py-0.5 text-[12px] font-semibold text-white">
                       ✓ исправлено

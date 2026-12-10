@@ -140,9 +140,9 @@ def test_norms_and_report(client, checked):
 
 
 def test_report_pdf(client, checked):
-    from reviser.ingest import find_soffice
+    from reviser.ingest import find_soffice, have_msword
     r = client.get(f'/api/jobs/{checked["jid"]}/report.pdf')
-    if not find_soffice():
+    if not find_soffice() and not have_msword():      # на Windows без LibreOffice PDF делает MS Word
         assert r.status_code == 503 and 'LibreOffice' in r.json()['detail']
         return
     assert r.status_code == 200, r.text

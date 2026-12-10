@@ -20,3 +20,28 @@ NUM_UNIT = re.compile(rf'{NUM}\s*(?:\([^)]{{1,30}}\)\s*)?{UNIT}', re.I)
 def has_requirement(text: str) -> bool:
     cleaned = NORM_CODE.sub(' ', text)
     return bool(NUM_UNIT.search(cleaned))
+
+
+# Характеристика из таблицы КТРУ, разложенная по ячейкам: «Вес перчатки, размер XS» / «>= 6» / «Грамм».
+# Ни одна ячейка сама не проходит предфильтр, поэтому без склейки модель их не видела, а «Таблица сравнения»
+# была пустой. Склеиваем в одну строку для модели; id — у ячейки со значением, её и подсвечиваем в документе.
+VALUE_ONLY = re.compile(r'^\s*(?:(?:[<>]=?|≥|≤|от|до|не\s+(?:менее|более))\s*)?\d+(?:[.,]\d+)?'
+                        r'(?:\s*(?:и|-|–|—)\s*(?:(?:[<>]=?|≥|≤|до)\s*)?\d+(?:[.,]\d+)?)?\s*$', re.I)
+UNIT_WORD = re.compile(r'^\s*[А-Яа-яЁёA-Za-z%°²³/.\s]{1,25}\s*$')
+
+
+def characteristic_rows(segments):
+    """Синтетические сегменты «название: значение единица» для характеристик, разложенных по ячейкам."""
+    from ..contracts import Segment
+    out = []
+    for i, s in enumerate(segments):
+        if not VALUE_ONLY.match(s.text) or i == 0:
+            continue
+        name = segments[i - 1]
+        if name.file != s.file or VALUE_ONLY.match(name.text) or not re.search(r'[А-Яа-яЁё]{3,}', name.text):
+            continue
+        unit = next((u for u in segments[i + 1:i + 3]
+                     if u.file == s.file and UNIT_WORD.match(u.text) and not re.search(r'\d', u.text)), None)
+        text = f'{name.text.strip()}: {s.text.strip()}' + (f' {unit.text.strip()}' if unit else '')
+        out.append(Segment(**{**s.model_dump(), 'text': text}))
+    return out

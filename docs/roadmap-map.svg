@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" font-family="Inter, 'Segoe UI', Arial, sans-serif">
+  <rect width="1920" height="1080" fill="#F7F8FA"/>
+  <text x="96" y="120" font-size="56" font-weight="700" fill="#14213D">Дорожная карта</text>
+  <text x="96" y="168" font-size="26" fill="#5B6475">от хакатона до всего края</text>
+
+  <!-- пройденный путь -->
+  <path d="M96,760 L240,760" stroke="#1F6FEB" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <!-- впереди -->
+  <path d="M240,760 C480,760 480,420 720,420 S960,700 1200,700 S1440,330 1680,330 L1830,330"
+        stroke="#9AA4B5" stroke-width="10" stroke-dasharray="2 22" stroke-linecap="round" fill="none"/>
+  <path d="M1830,330 l-26,-18 v36 z" fill="#9AA4B5"/>
+
+  <!-- точка 1: мы здесь -->
+  <circle cx="240" cy="760" r="34" fill="#1F6FEB" opacity="0.18"/>
+  <circle cx="240" cy="760" r="20" fill="#1F6FEB"/>
+  <rect x="176" y="672" width="128" height="40" rx="20" fill="#1F6FEB"/>
+  <text x="240" y="699" font-size="20" font-weight="600" fill="#fff" text-anchor="middle">Мы здесь</text>
+  <g transform="translate(110,830)">
+    <text font-size="30" font-weight="700" fill="#14213D">Хакатон · 10.12</text>
+    <text y="44" font-size="22" fill="#2B3445">✓ Противоречия между файлами</text>
+    <text y="78" font-size="22" fill="#2B3445">✓ Статус ГОСТ и СП, отменённые нормы</text>
+    <text y="112" font-size="22" fill="#2B3445">✓ Сканы, смысловые противоречия</text>
+    <text y="146" font-size="22" fill="#2B3445">✓ Сверка с решением ФАС, Word с правками</text>
+  </g>
+
+  <!-- точка 2 -->
+  <circle cx="720" cy="420" r="20" fill="#fff" stroke="#14213D" stroke-width="6"/>
+  <g transform="translate(570,190)">
+    <text font-size="30" font-weight="700" fill="#14213D">1 месяц · доводка</text>
+    <text y="44" font-size="22" fill="#2B3445">• Локальная модель в контуре АГЗ</text>
+    <text y="78" font-size="22" fill="#2B3445">• Сверка ТЗ с проектом контракта</text>
+    <text y="112" font-size="22" fill="#2B3445">• 20–30 пакетов прошлых лет от АГЗ</text>
+  </g>
+
+  <!-- точка 3 -->
+  <circle cx="1200" cy="700" r="20" fill="#fff" stroke="#14213D" stroke-width="6"/>
+  <g transform="translate(1050,780)">
+    <text font-size="30" font-weight="700" fill="#14213D">2–3 месяца · пилот в АГЗ</text>
+    <text y="44" font-size="22" fill="#2B3445">• 3–5 специалистов на живом потоке</text>
+    <text y="78" font-size="22" fill="#2B3445">• Замер: с ревизором и вручную</text>
+    <text y="112" font-size="22" font-weight="600" fill="#1F6FEB">Цель: вдвое быстрее, «не ошибка» &lt; 20 %</text>
+  </g>
+
+  <!-- точка 4 -->
+  <circle cx="1680" cy="330" r="26" fill="#14213D"/>
+  <path d="M1668,330 l9,9 l16,-18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(1440,410)">
+    <text font-size="30" font-weight="700" fill="#14213D">4–6 месяцев · весь край</text>
+    <text y="44" font-size="22" fill="#2B3445">• Самопроверка для заказчиков</text>
+    <text y="78" font-size="22" fill="#2B3445">• КТРУ и нацрежим (ПП № 1875)</text>
+    <text y="112" font-size="22" fill="#2B3445">• Загрузка из АСУ ЗК КК</text>
+  </g>
+  <!-- ключевые фишки -->
+  <g transform="translate(110,1000)"><rect width="360" height="44" rx="22" fill="#FFF4D6" stroke="#F2B705" stroke-width="2"/><text x="20" y="30" font-size="21" font-weight="600" fill="#7A5200">★ Замечание — только с цитатой</text></g>
+  <g transform="translate(570,360)"><rect width="340" height="44" rx="22" fill="#FFF4D6" stroke="#F2B705" stroke-width="2"/><text x="20" y="30" font-size="21" font-weight="600" fill="#7A5200">★ Тексты ТЗ не покидают АГЗ</text></g>
+  <g transform="translate(1050,920)"><rect width="350" height="44" rx="22" fill="#FFF4D6" stroke="#F2B705" stroke-width="2"/><text x="20" y="30" font-size="21" font-weight="600" fill="#7A5200">★ Ошибки ФАС находит заранее</text></g>
+  <g transform="translate(1440,550)"><rect width="320" height="44" rx="22" fill="#FFF4D6" stroke="#F2B705" stroke-width="2"/><text x="20" y="30" font-size="21" font-weight="600" fill="#7A5200">★ Заказчик проверит ТЗ сам</text></g>
+</svg>

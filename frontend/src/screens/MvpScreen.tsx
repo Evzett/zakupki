@@ -427,6 +427,7 @@ function MvpPackage({ id }: { id: string }) {
               onClose={closePanel}
               onSelect={select}
               onOpenPlace={openPlace}
+              jobId={jobId}
               onDecide={decide}
               pending={decision.isPending}
             />

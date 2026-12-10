@@ -345,7 +345,7 @@ function MvpPackage({ id }: { id: string }) {
         .catch(() => {})
     }
     setView('document')
-    if (ok.length) fixedToast(ok, `Исправлено автоматически: ${ok.length}`)
+    if (ok.length) fixedToast(ok, `Принято замечаний: ${ok.length}`)
     if (ok.length < ids.length) toast.error(`Не применилось правок: ${ids.length - ok.length}`)
   }
 

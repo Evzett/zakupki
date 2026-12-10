@@ -11,7 +11,6 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, Di
 import { count, FINDINGS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-const PRAVKI: [string, string, string] = ['правку', 'правки', 'правок']
 
 function Checkbox({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -217,31 +216,46 @@ function FixAllBody({
   pending: boolean
 }) {
   const openFindings = (findings ?? []).filter((f) => f.decision === 'open')
+  // готовые правки (проверены солвером) — сверху; остальные замечания уходят заказчику комментарием на полях Word.
+  // Раньше в окне были только готовые правки, и на пакетах без них «Исправить все» было пустым
   const autofix = openFindings.filter((f) => f.how_to_fix?.verified)
-  const rest = openFindings.length - autofix.length
+  const comments = openFindings.filter((f) => !f.how_to_fix?.verified)
+  const items = [...autofix, ...comments]
 
-  const [checked, setChecked] = useState<Set<string>>(() => new Set(autofix.map((f) => f.finding_id)))
-  // только то, что сейчас можно исправить: решения могли поменяться, пока окно было закрыто
-  const n = autofix.filter((f) => checked.has(f.finding_id)).length
+  const [checked, setChecked] = useState<Set<string>>(() => new Set(items.map((f) => f.finding_id)))
+  // только то, что сейчас открыто: решения могли поменяться, пока окно было закрыто
+  const n = items.filter((f) => checked.has(f.finding_id)).length
+  const allOn = n === items.length
 
   async function apply() {
-    await onApply(autofix.filter((f) => checked.has(f.finding_id)).map((f) => f.finding_id))
+    await onApply(items.filter((f) => checked.has(f.finding_id)).map((f) => f.finding_id))
     onOpenChange(false)
   }
 
   return (
     <>
       <DialogHeader>
-          <DialogTitle className="text-[22px]">Исправить {count(autofix.length, FINDINGS)} автоматически</DialogTitle>
+          <DialogTitle className="text-[22px]">Принять {count(items.length, FINDINGS)}</DialogTitle>
           <DialogDescription>
-            Применяем только однозначные правки.
-            {rest > 0 && ` Остальные ${count(rest, FINDINGS)} нужно посмотреть вручную — они останутся в списке.`}
+            {autofix.length > 0 && `Готовые правки (${autofix.length}) попадут в текст Word в режиме рецензирования. `}
+            {comments.length > 0 && `Остальные (${comments.length}) — комментариями на полях с рекомендацией, что исправить. `}
+            Снимите галочку с тех, что нужно посмотреть вручную.
           </DialogDescription>
+          {items.length > 1 && (
+            <button
+              type="button"
+              className="self-start text-[12px] font-semibold text-primary hover:underline"
+              onClick={() => setChecked(allOn ? new Set() : new Set(items.map((f) => f.finding_id)))}
+            >
+              {allOn ? 'Снять все' : 'Отметить все'}
+            </button>
+          )}
         </DialogHeader>
 
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto">
-          {autofix.map((f) => {
+          {items.map((f) => {
             const on = checked.has(f.finding_id)
+            const auto = !!f.how_to_fix?.verified
             const place = f.what_written[0]
             return (
               <label
@@ -264,6 +278,14 @@ function FixAllBody({
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <p className="text-[14px] font-semibold text-ink">{f.title}</p>
+                  <span
+                    className={cn(
+                      'self-start rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                      auto ? 'bg-[#e3f6d8] text-[#2f7a12]' : 'bg-muted text-muted-foreground',
+                    )}
+                  >
+                    {auto ? 'готовая правка в тексте' : 'комментарий заказчику'}
+                  </span>
                   {place && (
                     <p className="text-[12px] text-muted-foreground">
                       {[place.short, place.where].filter(Boolean).join(', ')}
@@ -274,8 +296,8 @@ function FixAllBody({
               </label>
             )
           })}
-          {autofix.length === 0 && (
-            <p className="rounded-[14px] bg-muted px-4 py-3 text-[13px] text-ink">Однозначных правок нет — все замечания нужно посмотреть вручную.</p>
+          {items.length === 0 && (
+            <p className="rounded-[14px] bg-muted px-4 py-3 text-[13px] text-ink">Открытых замечаний нет — всё уже разобрано.</p>
           )}
         </div>
 
@@ -291,7 +313,7 @@ function FixAllBody({
           </DialogClose>
           <Button size="pill-sm" disabled={n === 0 || pending} onClick={apply}>
             <SparkleIcon className="size-4" />
-            Применить {count(n, PRAVKI)}
+            Принять {count(n, FINDINGS)}
           </Button>
         </div>
     </>

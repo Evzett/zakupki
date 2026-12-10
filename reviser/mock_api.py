@@ -607,6 +607,28 @@ def eis_stats(year: int | None = None, region: str | None = None, method: str | 
     return {**D['eis_stats'], 'filters': {'year': year, 'region': region, 'method': method, 'object': object}}
 
 
+_EIS_CHECK = {'state': 'idle'}
+
+
+@app.post('/api/eis/check', status_code=202)
+def eis_check_start(body: dict | None = None):
+    """Мок фоновой проверки выгрузки: сразу «done» по записанному срезу."""
+    _EIS_CHECK.clear()
+    _EIS_CHECK.update(state='done', params=body or {}, total=D['eis_stats'].get('checked', 0),
+                      checked=D['eis_stats'].get('checked', 0), failed=0, no_tz=0, cost_rub=0.0, current=None)
+    return {**_EIS_CHECK, 'state': 'running'}
+
+
+@app.get('/api/eis/check')
+def eis_check_status():
+    return dict(_EIS_CHECK)
+
+
+@app.post('/api/eis/check/stop')
+def eis_check_stop():
+    return dict(_EIS_CHECK)
+
+
 @app.get('/api/eis/notices')
 def eis_notices(type: str | None = None, customer: str | None = None,  # noqa: A002
                 year: int | None = None, region: str | None = None, method: str | None = None,

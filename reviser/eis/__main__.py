@@ -48,7 +48,9 @@ def main(argv=None):
     c.add_argument('--budget-rub', type=float, help='остановиться, когда потрачено столько рублей')
     c.add_argument('--limit', type=int)
     c.add_argument('--offline', action='store_true', help='статус НПА только из кэша')
-    c.add_argument('--recheck', action='store_true', help='перепроверить уже проверенные')
+    c.add_argument('--recheck', action='store_true', help='перепроверить и те, чьи файлы не менялись с прошлой проверки')
+    c.add_argument('--workers', type=int, default=1, help='сколько закупок проверять параллельно')
+    c.add_argument('--reports', action='store_true', help='писать и Word-рецензии (по умолчанию только result.json)')
     sub.add_parser('stats', help='посчитать статистику → stats.json и stats.md')
     a = ap.parse_args(argv)
     root = Path(a.root)
@@ -86,7 +88,8 @@ def main(argv=None):
     elif a.cmd == 'check':
         from .batch import check_all
         print(check_all(db, use_llm=a.llm, model=a.model, budget_rub=a.budget_rub, limit=a.limit,
-                        norms_online=not a.offline, recheck=a.recheck, root=root))
+                        norms_online=not a.offline, recheck=a.recheck, root=root, workers=a.workers,
+                        reports=a.reports))
     elif a.cmd == 'stats':
         from .stats import write
         s = write(db, root)

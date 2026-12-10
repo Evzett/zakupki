@@ -26,7 +26,8 @@ create table if not exists runs(
   reg_number text primary key, status text, mode text, error text,
   files_in integer, parsed integer, scans integer, failed integer,
   requirements integer, findings integer, norms integer, cost_rub real, seconds real,
-  checked_at text default current_timestamp);
+  checked_at text default current_timestamp,
+  files_hash text);                     -- отпечаток файлов на момент проверки (ZAKUP-84)
 create table if not exists findings(
   reg_number text, finding_id text, type text, severity text, source text, title text, files text, has_fix integer);
 create table if not exists norms(
@@ -39,6 +40,9 @@ def connect(root: Path = ROOT) -> sqlite3.Connection:
     db = sqlite3.connect(root / 'eis.sqlite')
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
+    # каталог, созданный до ZAKUP-84: добавить отпечаток файлов
+    if 'files_hash' not in {r[1] for r in db.execute('pragma table_info(runs)')}:
+        db.execute('alter table runs add column files_hash text')
     return db
 
 

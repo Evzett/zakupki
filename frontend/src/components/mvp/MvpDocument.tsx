@@ -1,14 +1,17 @@
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { DocSegment, FindingCard, JobFile, NormItem, SegmentMark } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
-import { kindLabel, shortWithExt } from '@/lib/format'
+import { count, kindLabel, shortWithExt } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const isError = (m: SegmentMark) => m.severity === 'error'
 const looksLikeHeading = (t: string) => t.length > 0 && t.length < 120 && !/[.;:,]$/.test(t)
+/** абзац — это сам заголовок раздела */
+const isHeadingOnly = (s: DocSegment) => s.text.trim() === s.section.trim() && looksLikeHeading(s.section.trim())
 
 /** Серая строка под абзацем: «Не сходится с: …» или замена НПА (Figma: node 130:150) */
 function remarkSubtitle(
@@ -69,12 +72,35 @@ export function MvpDocument({
   const scroller = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState<{ segment: string; text: string } | null>(null)
   const [edited, setEdited] = useState<Record<string, string>>({})
+  /** абзацы раскрытых серых плашек «Без замечаний» (ZAKUP-109) */
+  const [openedIn, setOpenedIn] = useState<{ file: string | undefined; ids: Set<string> }>({
+    file: undefined,
+    ids: new Set(),
+  })
+  // другой файл — все плашки снова свёрнуты
+  const opened = openedIn.file === file?.name ? openedIn.ids : new Set<string>()
+  const setOpened = (fn: (prev: Set<string>) => Set<string>) =>
+    setOpenedIn((prev) => ({ file: file?.name, ids: fn(prev.file === file?.name ? prev.ids : new Set()) }))
+  const scrolled = useRef<{ segment: string; segments: DocSegment[] } | null>(null)
 
+  // прокрутить к абзацу; если он спрятан в свёрнутой плашке — сначала раскрыть её
   useEffect(() => {
     if (!focusSegment || !segments) return
-    const el = scroller.current?.querySelector(`[data-segment="${CSS.escape(focusSegment)}"]`)
-    el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-  }, [focusSegment, segments])
+    if (scrolled.current?.segment === focusSegment && scrolled.current.segments === segments) return
+    const root = scroller.current
+    const el = root?.querySelector(`[data-segment="${CSS.escape(focusSegment)}"]`)
+    if (el) {
+      scrolled.current = { segment: focusSegment, segments }
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      return
+    }
+    const quiet = [...(root?.querySelectorAll<HTMLElement>('[data-quiet]') ?? [])]
+      .map((b) => b.dataset.quiet!.split(' '))
+      .find((ids) => ids.includes(focusSegment))
+    const name = file?.name
+    if (quiet)
+      setOpenedIn((prev) => ({ file: name, ids: new Set([...(prev.file === name ? prev.ids : []), ...quiet]) }))
+  }, [focusSegment, segments, openedIn, file?.name])
 
   const pages = segments?.map((s) => s.page).filter((p): p is number => p != null) ?? []
   const focusPage = segments?.find((s) => s.segment_id === focusSegment)?.page ?? pages[0]
@@ -97,42 +123,131 @@ export function MvpDocument({
   } else if (loading || !segments) {
     body = Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12 w-full rounded-[14px]" />)
   } else {
+    // решение берём из списка замечаний: он обновляется сразу после «Исправить» / «Не ошибка»
+    const decisionOf = new Map(findings?.map((f) => [f.finding_id, f.decision]))
+    // абзац остаётся отдельным блоком, пока у него есть открытое замечание; исправленное — пока горит зелёным
+    // или открыто в панели; «не ошибка» уходит сразу
+    const visibleMarks = (s: DocSegment) =>
+      s.marks.filter((m) => {
+        const d = decisionOf.get(m.finding_id) ?? m.decision
+        if (d === 'dismissed') return false
+        return d === 'open' || justFixed.has(m.finding_id) || m.finding_id === selectedId
+      })
+    const marksOf = new Map(segments.map((s) => [s.segment_id, visibleMarks(s)]))
+
     // какой абзац выделить серым — первый абзац выбранного замечания в этом файле
     const anchor = selectedFinding
-      ? (segments.find((s) => s.marks.some((m) => m.decision !== 'dismissed' && m.finding_id === selectedFinding.finding_id))
+      ? (segments.find((s) => marksOf.get(s.segment_id)!.some((m) => m.finding_id === selectedFinding.finding_id))
           ?.segment_id ?? null)
       : null
 
     const nodes: ReactNode[] = []
     let lastHeading = ''
-    segments.forEach((s, i) => {
-      const marks = s.marks.filter((m) => m.decision !== 'dismissed')
-      const section = s.section.trim()
-      const selfHeading = s.text.trim() === section && !marks.length && looksLikeHeading(section)
-      const sectionHeading = !selfHeading && section && section !== lastHeading && looksLikeHeading(section)
-      if (selfHeading || sectionHeading) lastHeading = section
-      const h3 = cn('text-[17px] leading-[1.5] font-semibold text-ink', i > 0 && 'pt-3')
+    const h3 = (first: boolean) => cn('text-[17px] leading-[1.5] font-semibold text-ink', !first && 'pt-3')
 
-      if (selfHeading) {
-        nodes.push(
-          <h3 key={s.segment_id} data-segment={s.segment_id} className={h3}>
-            {s.text}
-          </h3>,
+    // абзацы без замечаний подряд — одна серая плашка «Без замечаний · N абзацев», раскрывается по клику
+    const renderQuiet = (run: DocSegment[]) => {
+      const key = run[0].segment_id
+      const open = run.some((s) => opened.has(s.segment_id))
+      const paragraphs = run.filter((s) => !isHeadingOnly(s)).length || run.length
+      const label = `Без замечаний · ${count(paragraphs, ['абзац', 'абзаца', 'абзацев'])}`
+      const toggle = () =>
+        setOpened((prev) => {
+          const next = new Set(prev)
+          for (const s of run) {
+            if (open) next.delete(s.segment_id)
+            else next.add(s.segment_id)
+          }
+          return next
+        })
+
+      if (!open) {
+        // разделы внутри плашки — подсказка, что в ней; текущий раздел уже виден заголовком выше
+        const sections = [...new Set(run.map((s) => s.section.trim()).filter(looksLikeHeading))].filter(
+          (x) => x !== lastHeading,
         )
+        nodes.push(
+          <button
+            key={key}
+            type="button"
+            aria-expanded={false}
+            onClick={toggle}
+            data-quiet={run.map((s) => s.segment_id).join(' ')}
+            className="flex w-full items-center gap-2 rounded-[14px] bg-muted px-3 py-2.5 text-left transition-colors hover:brightness-[0.98]"
+          >
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="shrink-0 text-[13px] leading-5 font-semibold text-ink">{label}</span>
+            {sections.length > 0 && (
+              <span className="min-w-0 truncate text-[12px] leading-5 text-muted-foreground" title={sections.join(' · ')}>
+                {sections.join(' · ')}
+              </span>
+            )}
+          </button>,
+        )
+        // lastHeading не трогаем: это последний видимый заголовок — следующий блок покажет свой раздел, если он другой
         return
       }
 
-      if (!marks.length) {
-        nodes.push(
-          <Fragment key={s.segment_id}>
-            {sectionHeading && <h3 className={h3}>{section}</h3>}
-            <p data-segment={s.segment_id} className="w-full scroll-my-6 text-[13px] leading-5 text-ink">
+      const inner: ReactNode[] = []
+      run.forEach((s, i) => {
+        const section = s.section.trim()
+        if (isHeadingOnly(s)) {
+          lastHeading = section
+          inner.push(
+            <h3 key={s.segment_id} data-segment={s.segment_id} className={h3(i === 0)}>
               {s.text}
-            </p>
-          </Fragment>,
+            </h3>,
+          )
+          return
+        }
+        if (section && section !== lastHeading && looksLikeHeading(section)) {
+          lastHeading = section
+          inner.push(
+            <h3 key={`${s.segment_id}-h`} className={h3(i === 0)}>
+              {section}
+            </h3>,
+          )
+        }
+        inner.push(
+          <p key={s.segment_id} data-segment={s.segment_id} className="w-full scroll-my-6 text-[13px] leading-5 text-ink">
+            {edited[s.segment_id] ?? s.text}
+          </p>,
         )
+      })
+      nodes.push(
+        <div key={key} className="flex w-full flex-col gap-3 rounded-[14px] bg-muted px-3 pt-2.5 pb-3">
+          <button
+            type="button"
+            aria-expanded
+            onClick={toggle}
+            className="-mx-1 flex items-center gap-2 self-start rounded-md px-1 text-left hover:text-ink"
+          >
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="text-[13px] leading-5 font-semibold text-ink">{label}</span>
+            <span className="text-[12px] leading-5 text-muted-foreground">· свернуть</span>
+          </button>
+          {inner}
+        </div>,
+      )
+    }
+
+    let run: DocSegment[] = []
+    const flush = () => {
+      if (run.length) renderQuiet(run)
+      run = []
+    }
+
+    segments.forEach((s) => {
+      const marks = marksOf.get(s.segment_id)!
+      if (!marks.length) {
+        run.push(s)
         return
       }
+      flush()
+
+      const section = s.section.trim()
+      const sectionHeading = section && section !== lastHeading && looksLikeHeading(section)
+      if (sectionHeading) lastHeading = section
 
       // абзац с замечанием: цветная плашка; у выбранного — серый фон и подпись «Не сходится с: …»
       const first = marks.find((m) => m.finding_id === selectedId) ?? marks[0]
@@ -144,7 +259,7 @@ export function MvpDocument({
       const isEditing = editing?.segment === s.segment_id
       nodes.push(
         <Fragment key={s.segment_id}>
-          {sectionHeading && <h3 className={h3}>{section}</h3>}
+          {sectionHeading && <h3 className={h3(nodes.length === 0)}>{section}</h3>}
           <div data-segment={s.segment_id} className="flex w-full scroll-my-6 flex-col gap-1">
             <div className="flex w-full flex-col overflow-hidden rounded-[14px]">
               {isEditing ? (
@@ -214,6 +329,7 @@ export function MvpDocument({
         </Fragment>,
       )
     })
+    flush()
     body = nodes
   }
 

@@ -28,6 +28,21 @@ REVISER_EMBED_MODEL=baai/bge-m3
 REVISER_VISION_MODEL=qwen/qwen3-vl-30b-a3b-instruct   # картинки и сканы: тот же адрес и ключ
 ```
 
+Смысловой проход (`reviser/checkers/semantic.py`, ZAKUP-125) настраивается отдельно:
+
+| Переменная | По умолчанию | Что делает |
+|---|---|---|
+| `REVISER_SEMANTIC_MODEL` | = `REVISER_MODEL` | модель смыслового прохода; Gemma здесь слабая, deepseek-v4-flash — лучше |
+| `REVISER_SEMANTIC_RUNS` | 2 | прогонов; находки объединяются (модель от прогона к прогону находит разное) |
+| `REVISER_SEMANTIC_RETRIES` | 1 | повторов упавшего запроса (таймаут, 5xx) |
+| `REVISER_SEMANTIC_VERIFY` | 1 | самопроверка: по каждому кандидату запрос «это действительно дефект?» |
+| `REVISER_SEMANTIC_TIMEOUT` | 240 | таймаут одного запроса, с |
+| `REVISER_SEMANTIC` | 1 | `0` — выключить проход совсем |
+
+Стоимость: 2 прогона × 5 видов запросов + по короткому запросу на кандидата — примерно вдвое дороже
+одного прогона. В `result.json` → `stats.semantic`: находки по прогонам (`per_run`), во скольких прогонах
+нашлось каждое (`votes`), что отсеяла самопроверка (`rejected_by_check`), сколько запросов упало (`failed_calls`).
+
 Имена моделей — из каталога `https://routerai.ru/api/v1/models` (открыт без ключа; у vision-модели
 в `architecture.input_modalities` есть `image`). Закрытый контур с Ollama (ZAKUP-96) — в роадмапе,
 переключается теми же переменными (см. закомментированный блок в `.env.example`).

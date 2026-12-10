@@ -52,4 +52,12 @@ OCR_CALL_TIMEOUT = float(os.environ.get('REVISER_OCR_TIMEOUT', '60'))
 # Смысловой проход (reviser/checkers/semantic.py): модель читает весь пакет без предфильтра.
 SEMANTIC_ENABLED = os.environ.get('REVISER_SEMANTIC', '1').strip().lower() not in ('0', 'false', 'no', 'off')
 SEMANTIC_CHUNK_CHARS = int(os.environ.get('REVISER_SEMANTIC_CHUNK', '150000'))  # символов текста на запрос
-SEMANTIC_CALL_TIMEOUT = float(os.environ.get('REVISER_SEMANTIC_TIMEOUT', '180'))
+SEMANTIC_CALL_TIMEOUT = float(os.environ.get('REVISER_SEMANTIC_TIMEOUT', '240'))
+# Модель смыслового прохода отдельно от извлечения чисел (ZAKUP-125): Gemma здесь слабая (1–2 находки),
+# deepseek-v4-flash — 5–9. Пусто — та же, что REVISER_MODEL / модель задачи.
+SEMANTIC_MODEL = os.environ.get('REVISER_SEMANTIC_MODEL', '').strip()
+# Стабильность: между прогонами 5–12 находок. N прогонов объединяются (что нашлось хоть в одном — кандидат);
+# упавший запрос повторяется; самопроверка — второй запрос «это действительно дефект?» по каждому кандидату.
+SEMANTIC_RUNS = max(1, int(os.environ.get('REVISER_SEMANTIC_RUNS', '2')))
+SEMANTIC_RETRIES = max(0, int(os.environ.get('REVISER_SEMANTIC_RETRIES', '1')))
+SEMANTIC_VERIFY = os.environ.get('REVISER_SEMANTIC_VERIFY', '1').strip().lower() not in ('0', 'false', 'no', 'off')

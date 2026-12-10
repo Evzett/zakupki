@@ -188,6 +188,17 @@ try {
 """
 
 
+def msword_pdf(path: Path, out_dir: Path) -> Path | None:
+    """Отчёт .docx -> .pdf через установленный MS Word (Windows без LibreOffice). Формат 17 — wdFormatPDF."""
+    if not have_msword():
+        return None
+    out = (out_dir / (path.stem + '.pdf')).resolve()
+    env = dict(os.environ, REVISER_SRC=str(path.resolve()), REVISER_DST=str(out))
+    subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', _WORD_PS.replace('SaveAs2($env:REVISER_DST, 16)', 'SaveAs2($env:REVISER_DST, 17)')],
+                   check=True, capture_output=True, timeout=180, env=env)
+    return out if out.exists() else None
+
+
 def convert_doc_msword(path: Path, out_dir: Path) -> Path | None:
     """Запасной путь для Windows-ноутбука без LibreOffice: установленный MS Word через COM."""
     if os.name != 'nt':

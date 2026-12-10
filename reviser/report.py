@@ -295,8 +295,14 @@ def write_pdf(docx_path: Path) -> Path:
             out = soffice_convert(docx_path, tmp, 'pdf', timeout=120, isolated=True)
         except (OSError, subprocess.SubprocessError) as e:
             raise PdfUnavailable(f'LibreOffice не сконвертировал отчёт: {e}') from e
+        if out is None:                       # нет LibreOffice — на Windows-ноутбуке через MS Word
+            from .ingest import msword_pdf
+            try:
+                out = msword_pdf(docx_path, tmp)
+            except (OSError, subprocess.SubprocessError) as e:
+                raise PdfUnavailable(f'Word не сконвертировал отчёт: {e}') from e
         if out is None:
-            raise PdfUnavailable('LibreOffice не установлен — PDF недоступен, скачайте .docx')
+            raise PdfUnavailable('Нет ни LibreOffice, ни MS Word — PDF недоступен, скачайте .docx')
         out.replace(dst)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

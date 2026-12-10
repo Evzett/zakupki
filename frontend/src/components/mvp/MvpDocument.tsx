@@ -1,13 +1,11 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 
-import type { Decision, DocSegment, FindingCard, JobFile, NormItem, SegmentMark, WrittenPlace } from '@/api/types'
-import { ChevronIcon } from '@/components/icons'
+import type { DocSegment, FindingCard, JobFile, NormItem, SegmentMark } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { kindLabel, shortWithExt } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { MvpFindingCard } from './MvpFindingCard'
 
 const isError = (m: SegmentMark) => m.severity === 'error'
 const looksLikeHeading = (t: string) => t.length > 0 && t.length < 120 && !/[.;:,]$/.test(t)
@@ -45,8 +43,6 @@ export function MvpDocument({
   expanded,
   onToggle,
   onToggleExpand,
-  onOpenPlace,
-  onDecide,
   onEdit,
   justFixed,
   pending,
@@ -57,15 +53,13 @@ export function MvpDocument({
   error: Error | null
   findings: FindingCard[] | undefined
   norms: NormItem[] | undefined
-  /** раскрытое замечание (сценарий Б) */
+  /** замечание, открытое в панели справа (вариант А) */
   selectedId: string | null
   focusSegment: string | null
   /** «Развернуть» — документ на всю ширину, список файлов скрыт */
   expanded: boolean
   onToggle: (findingId: string) => void
   onToggleExpand: () => void
-  onOpenPlace: (w: WrittenPlace) => void
-  onDecide: (decision: Decision, comment?: string) => Promise<unknown>
   /** правка абзаца по двойному клику: замечание, сегмент, новый текст */
   onEdit: (findingId: string, segmentId: string, text: string) => Promise<unknown>
   /** только что исправленные замечания — зелёная подсветка на 3 с */
@@ -103,7 +97,7 @@ export function MvpDocument({
   } else if (loading || !segments) {
     body = Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12 w-full rounded-[14px]" />)
   } else {
-    // куда раскрыть карточку — первый абзац выбранного замечания в этом файле
+    // какой абзац выделить серым — первый абзац выбранного замечания в этом файле
     const anchor = selectedFinding
       ? (segments.find((s) => s.marks.some((m) => m.decision !== 'dismissed' && m.finding_id === selectedFinding.finding_id))
           ?.segment_id ?? null)
@@ -140,10 +134,10 @@ export function MvpDocument({
         return
       }
 
-      // абзац с замечанием: цветная плашка + шеврон, под ней — карточка (Б) и серая подпись
+      // абзац с замечанием: цветная плашка; у выбранного — серый фон и подпись «Не сходится с: …»
       const first = marks.find((m) => m.finding_id === selectedId) ?? marks[0]
       const topFinding = findings?.find((f) => f.finding_id === first.finding_id)
-      const isExpanded = s.segment_id === anchor
+      const isSelected = s.segment_id === anchor
       const error = marks.some(isError)
       const fixed = marks.some((m) => justFixed.has(m.finding_id))
       const text = edited[s.segment_id] ?? s.text
@@ -190,16 +184,16 @@ export function MvpDocument({
               ) : (
               <button
                 type="button"
-                aria-expanded={isExpanded}
+                aria-pressed={isSelected}
                 title="Клик — замечание, двойной клик — править"
                 onClick={(e) => {
-                  if (e.detail > 1) return // второй клик двойного — не сворачиваем
+                  if (e.detail > 1) return // второй клик двойного — не закрываем панель
                   onToggle(first.finding_id)
                 }}
                 onDoubleClick={() => setEditing({ segment: s.segment_id, text })}
                 className={cn(
                   'flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors duration-700 hover:brightness-[0.97]',
-                  fixed ? 'bg-[#eef9e8]' : isExpanded ? 'bg-muted' : error ? 'bg-error-soft' : 'bg-accent-soft',
+                  fixed ? 'bg-[#eef9e8]' : isSelected ? 'bg-muted' : error ? 'bg-error-soft' : 'bg-accent-soft',
                 )}
               >
                 <span className="min-w-0 flex-1 text-[13px] leading-5 text-ink">{text}</span>
@@ -208,25 +202,10 @@ export function MvpDocument({
                     ✓ исправлено
                   </span>
                 )}
-                <ChevronIcon
-                  aria-hidden
-                  className={cn(
-                    'size-5 shrink-0 text-muted-foreground transition-transform',
-                    isExpanded && 'rotate-180',
-                  )}
-                />
               </button>
               )}
-              {isExpanded && selectedFinding && !isEditing && (
-                <MvpFindingCard
-                  finding={selectedFinding}
-                  onOpenPlace={onOpenPlace}
-                  onDecide={onDecide}
-                  pending={pending}
-                />
-              )}
             </div>
-            {topFinding && (
+            {isSelected && topFinding && (
               <p className="text-[12px] leading-[18px] text-muted-foreground">
                 {remarkSubtitle(topFinding, file?.name ?? null, norms, s.segment_id)}
               </p>

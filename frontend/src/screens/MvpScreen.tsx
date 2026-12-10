@@ -20,6 +20,7 @@ import { BackIcon, DownloadIcon, FilterIcon, SearchIcon, UploadIcon, XIcon } fro
 import { MvpCompare } from '@/components/mvp/MvpCompare'
 import { MvpDocument } from '@/components/mvp/MvpDocument'
 import { MvpFiles } from '@/components/mvp/MvpFiles'
+import { MvpFindingPanel, type FileRemark } from '@/components/mvp/MvpFindingPanel'
 import { DownloadDialog, FixAllDialog, UploadDialog } from '@/components/mvp/MvpModals'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
@@ -144,7 +145,7 @@ function Header({
   )
 }
 
-/** MVP-экран пакета (вариант Б из Figma «MVP — экраны и A/B»): замечание раскрывается под абзацем */
+/** MVP-экран пакета (вариант А из Figma «MVP — экраны и A/B»): замечание открывается в панели справа */
 function MvpPackage({ id }: { id: string }) {
   const [params, setParams] = useSearchParams()
   const [focus, setFocus] = useState<{ file: string; segment: string } | null>(null)
@@ -182,6 +183,31 @@ function MvpPackage({ id }: { id: string }) {
 
   const segQ = useSegments(jobId, file && (file.status === 'parsed' || file.status === 'converted') ? file.name : null)
 
+  // замечания открытого файла по порядку в тексте — счётчик «N из M» и «Остальные замечания файла»
+  const remarks = useMemo<FileRemark[]>(() => {
+    if (!all || !fileName) return []
+    const byId = new Map(all.map((f) => [f.finding_id, f]))
+    const out: FileRemark[] = []
+    const seen = new Set<string>()
+    for (const s of segQ.data?.segments ?? []) {
+      for (const m of s.marks) {
+        const f = byId.get(m.finding_id)
+        if (!f || f.decision === 'dismissed' || seen.has(f.finding_id)) continue
+        seen.add(f.finding_id)
+        out.push({ finding: f, where: s.where })
+      }
+    }
+    // текст ещё не загрузился — по полям замечания
+    if (!segQ.data) {
+      for (const f of all) {
+        const w = f.what_written.find((x) => x.file === fileName)
+        if (w && f.decision !== 'dismissed') out.push({ finding: f, where: w.where })
+      }
+    }
+    return out
+  }, [all, fileName, segQ.data])
+  const panelIndex = explicit ? remarks.findIndex((r) => r.finding.finding_id === explicit.finding_id) : -1
+
   const focusSegment =
     focus?.file === fileName
       ? focus.segment
@@ -200,18 +226,32 @@ function MvpPackage({ id }: { id: string }) {
     )
   }
 
-  // клик по абзацу/шеврону: раскрыть замечание, повторный — свернуть (сценарий Б)
+  function closePanel() {
+    update({}, 'f')
+    setFocus(null)
+  }
+
+  // клик по абзацу: открыть замечание в панели, повторный клик по тому же — закрыть панель
   function toggle(findingId: string) {
-    if (findingId === explicit?.finding_id) {
-      update({}, 'f')
-      setFocus(null)
-      return
-    }
+    if (findingId === explicit?.finding_id) return closePanel()
+    select(findingId)
+  }
+
+  function select(findingId: string) {
     const f = all?.find((x) => x.finding_id === findingId)
     if (!f) return
     const place = f.what_written.find((w) => w.file === fileName) ?? f.what_written[0]
     update({ f: findingId, file: place?.file })
     if (place) setFocus({ file: place.file, segment: place.segment_id })
+  }
+
+  // после решения панель переходит к следующему открытому замечанию файла — идти подряд; нет таких — закрывается
+  function advance(fromId: string) {
+    const i = remarks.findIndex((r) => r.finding.finding_id === fromId)
+    const ordered = [...remarks.slice(i + 1), ...remarks.slice(0, Math.max(i, 0))]
+    const next = ordered.find((r) => r.finding.decision === 'open' && r.finding.finding_id !== fromId)
+    if (next) select(next.finding.finding_id)
+    else closePanel()
   }
 
   function openPlace(w: WrittenPlace) {
@@ -243,10 +283,10 @@ function MvpPackage({ id }: { id: string }) {
       .mutateAsync({ findingId: fid, decision: d, comment })
       .then(() => {
         if (d === 'accepted') {
-          update({}, 'f') // свернуть карточку, абзац подсветится зелёным
+          advance(fid) // абзац подсветится зелёным, панель — к следующему замечанию
           fixedToast([fid], 'Исправлено')
         } else if (d === 'dismissed') {
-          update({}, 'f')
+          advance(fid)
           toast('Отмечено: не ошибка', { action: { label: 'Отменить', onClick: () => void undo([fid]) } })
         } else update({ f: fid })
       })
@@ -259,19 +299,18 @@ function MvpPackage({ id }: { id: string }) {
     return decision
       .mutateAsync({ findingId: fid, decision: 'accepted', comment: `Ручная правка: «${text}»` })
       .then(() => {
-        update({}, 'f')
+        advance(fid)
         fixedToast([fid], 'Правка сохранена')
       })
       .catch((e: Error) => toast.error('Правка не сохранилась', { description: e.message }))
   }
 
-  // Esc сворачивает раскрытое замечание
+  // Esc закрывает панель замечания
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || !params.get('f')) return
       if ((e.target as HTMLElement | null)?.closest('[role="dialog"], textarea, input')) return
-      update({}, 'f')
-      setFocus(null)
+      closePanel()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -361,10 +400,20 @@ function MvpPackage({ id }: { id: string }) {
               expanded={wide}
               onToggle={toggle}
               onToggleExpand={() => setWide((v) => !v)}
-              onOpenPlace={openPlace}
-              onDecide={decide}
               onEdit={editParagraph}
               justFixed={justFixed}
+              pending={decision.isPending}
+            />
+          )}
+          {view === 'document' && explicit && explicit.decision !== 'dismissed' && (
+            <MvpFindingPanel
+              finding={explicit}
+              index={panelIndex >= 0 ? panelIndex + 1 : null}
+              remarks={remarks}
+              onClose={closePanel}
+              onSelect={select}
+              onOpenPlace={openPlace}
+              onDecide={decide}
               pending={decision.isPending}
             />
           )}

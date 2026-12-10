@@ -122,7 +122,8 @@ export interface FindingCard {
   risk: string
   decision: Decision
   decision_comment: string | null
-  sources: { title: string; url?: string }[]
+  /** kind: law | koap | fas | norm; summary — суть решения ФАС */
+  sources: { title: string; url?: string; kind?: string; summary?: string }[]
 }
 
 // Таблица сравнения файлов — GET /api/jobs/{id}/matrix (reviser/views.py matrix())

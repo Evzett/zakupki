@@ -150,12 +150,17 @@ export function MvpDocument({
     const decisionOf = new Map(findings?.map((f) => [f.finding_id, f.decision]))
     // абзац остаётся отдельным блоком, пока у него есть открытое замечание; исправленное — пока горит зелёным
     // или открыто в панели; «не ошибка» уходит сразу
+    // одно замечание с несколькими цитатами из одного абзаца даёт несколько одинаковых меток — оставляем одну,
+    // иначе «N из M» и переключение по клику прыгали (5 из 5 → 1 из 5 → снова 5)
+    const uniq = (marks: SegmentMark[]) => marks.filter((m, i) => marks.findIndex((x) => x.finding_id === m.finding_id) === i)
     const visibleMarks = (s: DocSegment) =>
-      s.marks.filter((m) => {
-        const d = decisionOf.get(m.finding_id) ?? m.decision
-        if (d === 'dismissed') return false
-        return d === 'open' || justFixed.has(m.finding_id) || m.finding_id === selectedId
-      })
+      uniq(
+        s.marks.filter((m) => {
+          const d = decisionOf.get(m.finding_id) ?? m.decision
+          if (d === 'dismissed') return false
+          return d === 'open' || justFixed.has(m.finding_id) || m.finding_id === selectedId
+        }),
+      )
     const marksOf = new Map(segments.map((s) => [s.segment_id, visibleMarks(s)]))
     // места выбранного замечания в этом файле показываем отдельным блоком, даже если на абзаце нет его метки
     // (смысловой проход, вторая сторона противоречия). Иначе прокрутка раскрывала соседнюю серую плашку
@@ -360,7 +365,7 @@ export function MvpDocument({
                     {row.map((cell) => {
                       const Cell = cell.header ? 'th' : 'td'
                       const marked = cell.segs.filter((s) => marksOf.get(s.segment_id)!.length)
-                      const marks = marked.flatMap((s) => marksOf.get(s.segment_id)!)
+                      const marks = uniq(marked.flatMap((s) => marksOf.get(s.segment_id)!))
                       const first = marks.length ? firstMark(marks) : null
                       const target = marked.find((s) => marksOf.get(s.segment_id)!.includes(first!)) ?? marked[0]
                       const isSelected = cell.segs.some((s) => s.segment_id === anchor)

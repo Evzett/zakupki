@@ -16,8 +16,14 @@ from .contracts import Evidence, Finding, Segment
 
 log = logging.getLogger('reviser.fas')
 
-MARK = re.compile(r'антимонопольн\w+\s+служб', re.I)
+# «Марийского УФАС России» — без слов «антимонопольной службы» (ZAKUP-125, решение по ИБП в .odt)
+MARK = re.compile(r'антимонопольн\w+\s+служб|\bУ?ФАС\s+России\b', re.I)
 DECISION = re.compile(r'\bР\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е\b|решени\w+\s+по\s+делу|рассмотрев\s+жалоб|по\s+результатам\s+рассмотрения\s+жалоб', re.I)
+# Жалоба участника адресована в ФАС и просит «по результатам рассмотрения жалобы» — это не решение (ZAKUP-125:
+# на пакете 0373100072126001547 доводы жалобы шли как «признанные нарушения»). У решения есть комиссия.
+COMMISSION = re.compile(r'\bКомисси[яюи]\b', re.I)
+COMPLAINT_TITLE = re.compile(r'^\s*Ж\s*А\s*Л\s*О\s*Б\s*А(?:\s+на\b.*)?\s*$', re.I)
+COMPLAINT_ASK = re.compile(r'прошу\s+(?:признать|выдать|приостановить|провести|обязать)', re.I)
 
 PROMPT = """Это решение комиссии ФАС по жалобе на закупку. Выпиши нарушения в документации закупки, \
 которые комиссия признала обоснованными (доводы жалобы, признанные необоснованными, не включай).
@@ -30,7 +36,11 @@ PROMPT = """Это решение комиссии ФАС по жалобе на
 
 def is_fas_decision(segments: list[Segment]) -> bool:
     head = ' '.join(s.text for s in segments[:60])[:6000]
-    return bool(MARK.search(head) and DECISION.search(head))
+    complaint = any(COMPLAINT_TITLE.match(x.text) for x in segments[:20]) or COMPLAINT_ASK.search(
+        ' '.join(x.text for x in segments))
+    if complaint and not re.search(r'решени\w+\s+по\s+делу', head, re.I):
+        return False
+    return bool(MARK.search(head) and DECISION.search(head) and COMMISSION.search(head))
 
 
 PAPER = re.compile(r'\bП\s*Р\s*Е\s*Д\s*П\s*И\s*С\s*А\s*Н\s*И\s*Е\b|\bЖ\s*А\s*Л\s*О\s*Б\s*А\b|\bУведомлени\w+\s+о\s+поступлении\s+жалобы', re.I)

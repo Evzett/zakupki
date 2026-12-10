@@ -79,3 +79,10 @@ def test_semantic_items_never_merged_with_each_other():
     items = [fnd('missing_info', 'Нет данных', [a], source='llm_judge', severity='review'),
              fnd('missing_info', 'Нет данных', [b], source='llm_judge', severity='review')]
     assert len(clean_findings(items, [a, b])) == 2
+
+
+def test_sizes_are_variants():
+    """Пакет ЕИС с перчатками: «вес размером XS ≥ 6 г, S ≥ 6,5 г» — разные размеры, не противоречие."""
+    a, b = seg('a', 'Вес перчатки, 1 штука размером ХS Грамм >= 6'), seg('b', 'Вес перчатки, 1 штука размером L Грамм >= 7.5')
+    out = clean_findings([fnd('threshold_mismatch', 'Разные пороги: вес', [a, b], '≥ 6 Грамм vs ≥ 7,5 Грамм')], [a, b])
+    assert out == []

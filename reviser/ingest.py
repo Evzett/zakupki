@@ -33,9 +33,10 @@ MIN_PDF_AVG_LINE = 15.0
 _T, _BR_TAB = qn('w:t'), {qn('w:tab'), qn('w:br'), qn('w:cr')}
 
 ARCHIVES = {'.zip', '.rar', '.7z'}
-_VIA_OFFICE = {'.doc', '.rtf'}           # LibreOffice сам различает .doc / .rtf / .docx внутри файла
+# LibreOffice сам различает .doc / .rtf / .docx внутри файла; .odt — решения ФАС в ЕИС бывают в OpenDocument
+_VIA_OFFICE = {'.doc', '.rtf', '.odt'}
 _MAGIC = ((b'%PDF', '.pdf'), (b'\xd0\xcf\x11\xe0', '.doc'), (b'{\\rtf', '.rtf'), (b'PK\x03\x04', '.docx'))
-_KIND_RU = {'.pdf': 'PDF', '.doc': 'документ Word 97-2003', '.rtf': 'RTF', '.docx': 'DOCX'}
+_KIND_RU = {'.pdf': 'PDF', '.doc': 'документ Word 97-2003', '.rtf': 'RTF', '.docx': 'DOCX', '.odt': 'ODT'}
 
 
 class Unreadable(Exception):
@@ -288,8 +289,8 @@ def ingest(paths: list[Path], work_dir: Path | None = None) -> tuple[list[Segmen
                                                         + (f'; {kind_note}' if kind_note else '')))
                     else:
                         statuses.append(_no_text_status(p.name, conv))
-                elif kind == '.rtf':
-                    raise Unreadable('нет LibreOffice (и MS Word) — RTF не прочитать')
+                elif kind in ('.rtf', '.odt'):
+                    raise Unreadable(f'нет LibreOffice (и MS Word) — {_KIND_RU[kind]} не прочитать')
                 else:
                     s = parse_doc_text_fallback(p)
                     statuses.append(FileStatus(name=p.name, status='parsed', segments=len(s),

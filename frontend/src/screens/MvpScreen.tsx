@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
@@ -56,6 +56,9 @@ function Info({ label, value }: { label: string; value: string }) {
 function TopBar({ title, root }: { title?: string; root?: boolean }) {
   return (
     <header className="flex h-16 w-full shrink-0 items-center gap-6 border-b border-border bg-card px-8">
+      <Link to="/mvp" className="text-[16px] font-semibold whitespace-nowrap text-ink hover:text-primary">
+        ИИ-ревизор
+      </Link>
       {!root && (
         <nav className="flex items-center gap-2 text-[14px] whitespace-nowrap">
           <Link to="/mvp" className="text-primary hover:underline">
@@ -115,7 +118,13 @@ function Header({
         </Link>
         <div className="flex min-w-0 items-center gap-3">
           <h1 className="truncate text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] text-ink">{pkg.title}</h1>
-          <StatusBadge status={pkg.status} label={pkg.status_ru} dot={false} />
+          <StatusBadge
+            status={pkg.status}
+            label={{ has_errors: 'Есть замечания', returned: 'Замечания выгружены', clean: 'Без замечаний' }[pkg.status as string] ?? pkg.status_ru}
+            dot={false}
+            raw
+            className={pkg.status === 'clean' ? 'bg-[#78cf46] text-white' : undefined}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
           <Info label="Закупка" value={pkg.purchase_number ? `№ ${pkg.purchase_number}` : 'номер не найден'} />
@@ -155,6 +164,16 @@ function MvpPackage({ id }: { id: string }) {
 
   const files = filesQ.data?.files
   const all = findingsQ.data?.items
+
+  // только что исправленные: зелёная подсветка на 3 с (S2e)
+  const [justFixed, setJustFixed] = useState<Set<string>>(new Set())
+  const fixTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const flashFixed = useCallback((ids: string[]) => {
+    setJustFixed(new Set(ids))
+    if (fixTimer.current) clearTimeout(fixTimer.current)
+    fixTimer.current = setTimeout(() => setJustFixed(new Set()), 3000)
+  }, [])
+  useEffect(() => () => { if (fixTimer.current) clearTimeout(fixTimer.current) }, [])
 
   // открытый файл: из адреса, иначе файл с наибольшим числом замечаний (как на макете — «Прил. 2»)
   const defaultFile = useMemo(() => {
@@ -208,13 +227,63 @@ function MvpPackage({ id }: { id: string }) {
     setFocus({ file: w.file, segment: w.segment_id })
   }
 
+  // отмена: вернуть замечания в «открытые»
+  async function undo(ids: string[]) {
+    for (const fid of ids) await decision.mutateAsync({ findingId: fid, decision: 'open' }).catch(() => {})
+    setJustFixed(new Set())
+    toast('Правки отменены')
+  }
+
+  function fixedToast(ids: string[], title: string) {
+    const left = (all ?? []).filter((f) => f.decision === 'open' && !ids.includes(f.finding_id)).length
+    flashFixed(ids)
+    toast.success(title, {
+      description: left ? `Осталось ${left} — их нужно посмотреть вручную.` : 'Открытых замечаний не осталось.',
+      action: { label: 'Отменить', onClick: () => void undo(ids) },
+      duration: 6000,
+    })
+  }
+
   function decide(d: Decision, comment?: string) {
     if (!explicit || !jobId) return Promise.resolve()
-    update({ f: explicit.finding_id })
+    const fid = explicit.finding_id
     return decision
-      .mutateAsync({ findingId: explicit.finding_id, decision: d, comment })
+      .mutateAsync({ findingId: fid, decision: d, comment })
+      .then(() => {
+        if (d === 'accepted') {
+          update({}, 'f') // свернуть карточку, абзац подсветится зелёным
+          fixedToast([fid], 'Исправлено')
+        } else if (d === 'dismissed') {
+          update({}, 'f')
+          toast('Отмечено: не ошибка', { action: { label: 'Отменить', onClick: () => void undo([fid]) } })
+        } else update({ f: fid })
+      })
       .catch((e: Error) => toast.error('Решение не сохранилось', { description: e.message }))
   }
+
+  // правка абзаца по двойному клику: текст — в комментарий к решению (так он доходит до сервера)
+  function editParagraph(fid: string, _segment: string, text: string) {
+    if (!jobId) return Promise.resolve()
+    return decision
+      .mutateAsync({ findingId: fid, decision: 'accepted', comment: `Ручная правка: «${text}»` })
+      .then(() => {
+        update({}, 'f')
+        fixedToast([fid], 'Правка сохранена')
+      })
+      .catch((e: Error) => toast.error('Правка не сохранилась', { description: e.message }))
+  }
+
+  // Esc сворачивает раскрытое замечание
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !params.get('f')) return
+      if ((e.target as HTMLElement | null)?.closest('[role="dialog"], textarea, input')) return
+      update({}, 'f')
+      setFocus(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   function selectFile(name: string) {
     update({ file: name }, 'f')
@@ -225,9 +294,16 @@ function MvpPackage({ id }: { id: string }) {
   // «Исправить все» (M2): принять выбранные замечания — правки уйдут в Word
   async function applyFixes(ids: string[]) {
     if (!jobId) return
-    for (const id of ids) {
-      await decision.mutateAsync({ findingId: id, decision: 'accepted' }).catch(() => {})
+    const ok: string[] = []
+    for (const fid of ids) {
+      await decision
+        .mutateAsync({ findingId: fid, decision: 'accepted' })
+        .then(() => ok.push(fid))
+        .catch(() => {})
     }
+    setView('document')
+    if (ok.length) fixedToast(ok, `Исправлено автоматически: ${ok.length}`)
+    if (ok.length < ids.length) toast.error(`Не применилось правок: ${ids.length - ok.length}`)
   }
 
   if (pkgQ.error) {
@@ -265,7 +341,14 @@ function MvpPackage({ id }: { id: string }) {
             />
           )}
           {view === 'compare' ? (
-            <MvpCompare jobId={jobId} />
+            <MvpCompare
+              jobId={jobId}
+              onOpenCell={(f, seg) => {
+                setView('document')
+                update({ file: f }, 'f')
+                setFocus({ file: f, segment: seg })
+              }}
+            />
           ) : (
             <MvpDocument
               file={file}
@@ -281,6 +364,8 @@ function MvpPackage({ id }: { id: string }) {
               onToggleExpand={() => setWide((v) => !v)}
               onOpenPlace={openPlace}
               onDecide={decide}
+              onEdit={editParagraph}
+              justFixed={justFixed}
               pending={decision.isPending}
             />
           )}
@@ -350,7 +435,7 @@ function MvpList() {
     <Frame root>
       <header className="flex items-center gap-2.5">
         <h1 className="min-w-0 flex-1 text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-ink">
-          Все Пакеты
+          Все пакеты
         </h1>
         <label className="flex h-10 w-[280px] shrink-0 cursor-text items-center gap-2.5 rounded-full bg-card px-4 focus-within:ring-2 focus-within:ring-primary">
           <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -419,6 +504,7 @@ function MvpList() {
           onRetry={() => list.refetch()}
           filtered={filtered}
           hrefBase="/mvp"
+          mvp
         />
       </section>
     </Frame>

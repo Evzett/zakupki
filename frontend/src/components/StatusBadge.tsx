@@ -18,11 +18,14 @@ export function StatusBadge({
   status,
   label,
   dot = true,
+  raw = false,
   className,
 }: {
   status: PackageStatus
   label: string
   dot?: boolean
+  /** показать label как есть, без сокращений */
+  raw?: boolean
   className?: string
 }) {
   return (
@@ -34,7 +37,7 @@ export function StatusBadge({
       )}
     >
       {dot && <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden />}
-      {SHORT[status] ?? label}
+      {(!raw && SHORT[status]) || label}
     </span>
   )
 }

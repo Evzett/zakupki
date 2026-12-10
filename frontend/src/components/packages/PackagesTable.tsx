@@ -2,6 +2,13 @@ import { Link } from 'react-router'
 
 import type { PackageItem } from '@/api/types'
 import { StatusBadge } from '@/components/StatusBadge'
+import type { PackageStatus } from '@/api/types'
+
+const MVP_LABEL: Partial<Record<PackageStatus, string>> = {
+  has_errors: 'Есть замечания',
+  returned: 'Замечания выгружены',
+  clean: 'Без замечаний',
+}
 import { Skeleton } from '@/components/ui/skeleton'
 import { count, countsDetail, FILES, FINDINGS, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -36,7 +43,7 @@ function Remarks({ p }: { p: PackageItem }) {
   )
 }
 
-function Row({ p, hrefBase }: { p: PackageItem; hrefBase: string }) {
+function Row({ p, hrefBase, mvp }: { p: PackageItem; hrefBase: string; mvp?: boolean }) {
   return (
     <Link
       to={`${hrefBase}/${p.id}`}
@@ -59,7 +66,8 @@ function Row({ p, hrefBase }: { p: PackageItem; hrefBase: string }) {
       </div>
       <p className="px-3.5 text-[13px] leading-[1.5] font-medium text-muted-foreground">{formatDateTime(p.created_at)}</p>
       <div className="px-3.5">
-        <StatusBadge status={p.status} label={p.status_ru} />
+        <StatusBadge status={p.status} label={mvp ? (MVP_LABEL[p.status] ?? p.status_ru) : p.status_ru} dot={!mvp} raw={mvp}
+          className={mvp && p.status === 'clean' ? 'bg-[#78cf46] text-white' : undefined} />
       </div>
     </Link>
   )
@@ -72,6 +80,7 @@ export function PackagesTable({
   onRetry,
   filtered,
   hrefBase = '/packages',
+  mvp,
 }: {
   items: PackageItem[] | undefined
   loading: boolean
@@ -80,6 +89,8 @@ export function PackagesTable({
   filtered: boolean
   /** куда ведёт строка: `/packages` (полный) или `/mvp` (демо) */
   hrefBase?: string
+  /** MVP-экран: статусы без точек и с формулировками из docs/ux-mvp.md */
+  mvp?: boolean
 }) {
   return (
     <div className="flex min-w-[880px] flex-col gap-3.5">
@@ -112,7 +123,7 @@ export function PackagesTable({
           </div>
         )}
 
-        {items?.map((p) => <Row key={p.id} p={p} hrefBase={hrefBase} />)}
+        {items?.map((p) => <Row key={p.id} p={p} hrefBase={hrefBase} mvp={mvp} />)}
       </div>
     </div>
   )

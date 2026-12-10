@@ -213,12 +213,12 @@ function FixAllBody({
   const rest = openFindings.length - autofix.length
 
   const [checked, setChecked] = useState<Set<string>>(() => new Set(autofix.map((f) => f.finding_id)))
-  const n = checked.size
+  // только то, что сейчас можно исправить: решения могли поменяться, пока окно было закрыто
+  const n = autofix.filter((f) => checked.has(f.finding_id)).length
 
   async function apply() {
-    await onApply([...checked])
+    await onApply(autofix.filter((f) => checked.has(f.finding_id)).map((f) => f.finding_id))
     onOpenChange(false)
-    toast.success(`Применено правок: ${n}`, { description: 'Правки попадут в Word в режиме рецензирования.' })
   }
 
   return (
@@ -272,7 +272,7 @@ function FixAllBody({
         </div>
 
         <p className="text-[12px] text-muted-foreground">
-          Все правки попадут в Word в режиме рецензирования. Отменить можно в списке замечаний.
+          Все правки попадут в Word в режиме рецензирования. Отменить можно сразу после применения — в уведомлении.
         </p>
 
         <div className="flex justify-end gap-2">

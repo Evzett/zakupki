@@ -11,7 +11,14 @@ const CHIPS = [
 ] as const
 
 /** Экран S3: таблица сравнения файлов пакета — GET /api/jobs/{id}/matrix */
-export function MvpCompare({ jobId }: { jobId: string }) {
+export function MvpCompare({
+  jobId,
+  onOpenCell,
+}: {
+  jobId: string
+  /** клик по значению — открыть место в документе */
+  onOpenCell?: (file: string, segmentId: string) => void
+}) {
   const [filter, setFilter] = useState<'all' | 'diff' | 'same'>('all')
   const q = useMatrix(jobId)
   const data = q.data
@@ -84,13 +91,19 @@ export function MvpCompare({ jobId }: { jobId: string }) {
                   <span className="px-1 text-[14px] font-semibold text-ink">{r.parameter}</span>
                   {r.cells.map((c, i) =>
                     c ? (
-                      <div
+                      <button
                         key={i}
-                        className={cn('flex flex-col gap-0.5 rounded-[12px] px-3 py-2', ok ? 'bg-tile' : 'bg-error-soft')}
+                        type="button"
+                        title="Открыть место в документе"
+                        onClick={() => onOpenCell?.(data.files_full[i] ?? files[i], c.segment_id)}
+                        className={cn(
+                          'flex flex-col gap-0.5 rounded-[12px] px-3 py-2 text-left transition-[filter] hover:brightness-95',
+                          ok ? 'bg-tile' : 'bg-error-soft',
+                        )}
                       >
                         <span className="text-[13px] font-medium text-ink">{c.value}</span>
                         <span className="text-[11px] text-muted-foreground">{c.where}</span>
-                      </div>
+                      </button>
                     ) : (
                       <div key={i} className="px-3 py-2 text-[12px] text-muted-foreground">
                         нет в файле
@@ -100,7 +113,7 @@ export function MvpCompare({ jobId }: { jobId: string }) {
                   <span
                     className={cn(
                       'w-fit rounded-full px-2.5 py-1 text-[12px] font-semibold text-white',
-                      ok ? 'bg-[#3cb371]' : 'bg-error',
+                      ok ? 'bg-[#78cf46]' : 'bg-error',
                     )}
                   >
                     {r.result.text}

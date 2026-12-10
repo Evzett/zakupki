@@ -1,8 +1,10 @@
-import { Fragment, useEffect, useRef, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { Decision, DocSegment, FindingCard, JobFile, NormItem, SegmentMark, WrittenPlace } from '@/api/types'
 import { ChevronIcon } from '@/components/icons'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
 import { kindLabel, shortWithExt } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { MvpFindingCard } from './MvpFindingCard'
@@ -11,16 +13,24 @@ const isError = (m: SegmentMark) => m.severity === 'error'
 const looksLikeHeading = (t: string) => t.length > 0 && t.length < 120 && !/[.;:,]$/.test(t)
 
 /** Серая строка под абзацем: «Не сходится с: …» или замена НПА (Figma: node 130:150) */
-function remarkSubtitle(f: FindingCard, openFile: string | null, norms: NormItem[] | undefined): string {
+function remarkSubtitle(
+  f: FindingCard,
+  openFile: string | null,
+  norms: NormItem[] | undefined,
+  segmentId: string,
+): string {
   if (f.type.startsWith('norm_')) {
     const code = f.title_raw.split(':')[0].trim()
     const norm = norms?.find((n) => n.code === code)
     if (norm?.replaced_by) return `${code} не действует · заменён на ${norm.replaced_by}`
     return kindLabel(f.kind_ru)
   }
-  const other = f.what_written.find((w) => w.file !== openFile) ?? f.what_written[0]
-  if (!other) return kindLabel(f.kind_ru)
-  return `Не сходится с: ${[other.short, other.where].filter(Boolean).join(', ')}`
+  const other = f.what_written.find((w) => w.file !== openFile)
+  if (other) return `Не сходится с: ${[other.short, other.where].filter(Boolean).join(', ')}`
+  // противоречие внутри одного файла: ссылаемся на другой пункт, а не на самого себя
+  const same = f.what_written.find((w) => w.segment_id !== segmentId)
+  if (same?.where) return `Не сходится с ${same.where} этого же файла`
+  return kindLabel(f.kind_ru)
 }
 
 export function MvpDocument({
@@ -37,6 +47,8 @@ export function MvpDocument({
   onToggleExpand,
   onOpenPlace,
   onDecide,
+  onEdit,
+  justFixed,
   pending,
 }: {
   file: JobFile | undefined
@@ -54,9 +66,15 @@ export function MvpDocument({
   onToggleExpand: () => void
   onOpenPlace: (w: WrittenPlace) => void
   onDecide: (decision: Decision, comment?: string) => Promise<unknown>
+  /** правка абзаца по двойному клику: замечание, сегмент, новый текст */
+  onEdit: (findingId: string, segmentId: string, text: string) => Promise<unknown>
+  /** только что исправленные замечания — зелёная подсветка на 3 с */
+  justFixed: Set<string>
   pending: boolean
 }) {
   const scroller = useRef<HTMLDivElement>(null)
+  const [editing, setEditing] = useState<{ segment: string; text: string } | null>(null)
+  const [edited, setEdited] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (!focusSegment || !segments) return
@@ -127,20 +145,69 @@ export function MvpDocument({
       const topFinding = findings?.find((f) => f.finding_id === first.finding_id)
       const isExpanded = s.segment_id === anchor
       const error = marks.some(isError)
+      const fixed = marks.some((m) => justFixed.has(m.finding_id))
+      const text = edited[s.segment_id] ?? s.text
+      const isEditing = editing?.segment === s.segment_id
       nodes.push(
         <Fragment key={s.segment_id}>
           {sectionHeading && <h3 className={h3}>{section}</h3>}
           <div data-segment={s.segment_id} className="flex w-full scroll-my-6 flex-col gap-1">
             <div className="flex w-full flex-col overflow-hidden rounded-[14px]">
+              {isEditing ? (
+                <div className="flex flex-col gap-2 bg-card p-2.5 ring-2 ring-primary ring-inset rounded-[14px]">
+                  <Textarea
+                    autoFocus
+                    aria-label="Правка абзаца"
+                    value={editing.text}
+                    onChange={(e) => setEditing({ segment: s.segment_id, text: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.stopPropagation()
+                        setEditing(null)
+                      }
+                    }}
+                    className="min-h-16 text-[13px] leading-5"
+                  />
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="pill-sm"
+                      disabled={pending || !editing.text.trim() || editing.text === text}
+                      onClick={() => {
+                        const t = editing.text.trim()
+                        setEdited((prev) => ({ ...prev, [s.segment_id]: t }))
+                        setEditing(null)
+                        void onEdit(first.finding_id, s.segment_id, t)
+                      }}
+                    >
+                      Сохранить
+                    </Button>
+                    <Button size="pill-sm" variant="soft" onClick={() => setEditing(null)}>
+                      Отмена
+                    </Button>
+                    <span className="text-[12px] text-muted-foreground">Правка попадёт в Word в режиме рецензирования</span>
+                  </div>
+                </div>
+              ) : (
               <button
                 type="button"
-                onClick={() => onToggle(first.finding_id)}
+                aria-expanded={isExpanded}
+                title="Клик — замечание, двойной клик — править"
+                onClick={(e) => {
+                  if (e.detail > 1) return // второй клик двойного — не сворачиваем
+                  onToggle(first.finding_id)
+                }}
+                onDoubleClick={() => setEditing({ segment: s.segment_id, text })}
                 className={cn(
-                  'flex w-full items-center gap-3 px-3 py-2.5 text-left',
-                  error ? 'bg-error-soft' : 'bg-accent-soft',
+                  'flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors duration-700 hover:brightness-[0.97]',
+                  fixed ? 'bg-[#eef9e8]' : isExpanded ? 'bg-muted' : error ? 'bg-error-soft' : 'bg-accent-soft',
                 )}
               >
-                <span className="min-w-0 flex-1 text-[13px] leading-5 text-ink">{s.text}</span>
+                <span className="min-w-0 flex-1 text-[13px] leading-5 text-ink">{text}</span>
+                {fixed && (
+                  <span className="shrink-0 rounded-full bg-[#78cf46] px-2.5 py-0.5 text-[12px] font-semibold text-white">
+                    ✓ исправлено
+                  </span>
+                )}
                 <ChevronIcon
                   aria-hidden
                   className={cn(
@@ -149,7 +216,8 @@ export function MvpDocument({
                   )}
                 />
               </button>
-              {isExpanded && selectedFinding && (
+              )}
+              {isExpanded && selectedFinding && !isEditing && (
                 <MvpFindingCard
                   finding={selectedFinding}
                   onOpenPlace={onOpenPlace}
@@ -160,7 +228,7 @@ export function MvpDocument({
             </div>
             {topFinding && (
               <p className="text-[12px] leading-[18px] text-muted-foreground">
-                {remarkSubtitle(topFinding, file?.name ?? null, norms)}
+                {remarkSubtitle(topFinding, file?.name ?? null, norms, s.segment_id)}
               </p>
             )}
           </div>

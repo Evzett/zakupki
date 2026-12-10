@@ -49,6 +49,7 @@ def stand(monkeypatch, tmp_path):
     monkeypatch.setattr(config, 'LLM_BASE_URL', 'http://ollama:11434/v1')
     monkeypatch.setattr(config, 'LLM_DISABLED', False)
     monkeypatch.setattr(health, 'find_soffice', lambda: '/usr/bin/soffice')
+    monkeypatch.setattr(health, 'have_msword', lambda: False)
 
 
 def _mock_llm(monkeypatch, handler):
@@ -68,11 +69,66 @@ def test_health_ok_key_not_in_response(stand, monkeypatch):
         r = c.get('/api/health')
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {'ok', 'model', 'llm', 'llm_local', 'embed_model', 'libreoffice', 'norms_cache', 'version'}
+    assert set(body) == {'ok', 'model', 'llm', 'llm_local', 'embed_model', 'vision_model', 'libreoffice', 'msword',
+                         'archives', 'norms_cache', 'version'}
     assert body['ok'] is body['llm'] is body['llm_local'] is body['libreoffice'] is body['norms_cache'] is True
     assert body['model'] == config.LLM_MODEL
     assert seen == {'url': 'http://ollama:11434/v1/models', 'auth': f'Bearer {KEY}'}
     assert KEY not in r.text and 'SECRET' not in r.text
+
+
+CLOUD = 'https://routerai.ru/api/v1'
+
+
+@pytest.mark.parametrize('key_status, llm', [(200, True), (401, False), (403, False), (404, True)])
+def test_health_cloud_checks_key(stand, monkeypatch, key_status, llm):
+    """ZAKUP-120: у RouterAI /models открыт без ключа — неверный ключ ловим по /key (401/403).
+    Нет ручки /key (404) — не облако с ключами, верим /models."""
+    monkeypatch.setattr(config, 'LLM_BASE_URL', CLOUD)
+    seen = []
+
+    def handler(req: httpx.Request):
+        seen.append((req.url.path, req.headers.get('authorization')))
+        if req.url.path.endswith('/models'):
+            return httpx.Response(200, json={'data': []})
+        return httpx.Response(key_status, text=f'echo {KEY}')
+
+    _mock_llm(monkeypatch, handler)
+    with TestClient(app) as c:
+        r = c.get('/api/health')
+    body = r.json()
+    assert body['llm'] is llm and body['ok'] is llm and body['llm_local'] is False
+    assert seen == [('/api/v1/models', f'Bearer {KEY}'), ('/api/v1/key', f'Bearer {KEY}')]
+    assert KEY not in r.text
+
+
+def test_health_local_does_not_check_key(stand, monkeypatch):
+    """Ollama ключ не проверяет и /key не знает: к ней только /models."""
+    paths = []
+
+    def handler(req):
+        paths.append(req.url.path)
+        return httpx.Response(200 if req.url.path.endswith('/models') else 404)
+
+    _mock_llm(monkeypatch, handler)
+    with TestClient(app) as c:
+        assert c.get('/api/health').json()['llm'] is True
+    assert paths == ['/v1/models']
+
+
+def test_health_vision_model_and_archives(stand, monkeypatch):
+    _mock_llm(monkeypatch, lambda req: httpx.Response(200))
+    monkeypatch.setattr(config, 'VISION_MODEL', 'qwen/qwen3-vl-30b-a3b-instruct')
+    monkeypatch.setattr(health, 'can_unpack', lambda suffix: suffix == '.7z')   # 7z есть, RAR — нет
+    with TestClient(app) as c:
+        body = c.get('/api/health').json()
+    assert body['vision_model'] == 'qwen/qwen3-vl-30b-a3b-instruct'
+    assert body['archives'] is False and body['ok'] is True      # без RAR стенд жив, архивы — предупреждение
+    monkeypatch.setattr(config, 'VISION_MODEL', '')
+    monkeypatch.setattr(health, 'can_unpack', lambda suffix: True)
+    with TestClient(app) as c:
+        body = c.get('/api/health').json()
+    assert body['vision_model'] is None and body['archives'] is True
 
 
 def test_health_llm_error_status(stand, monkeypatch):
@@ -121,6 +177,16 @@ def test_health_no_llm_mode(stand, monkeypatch):
         monkeypatch.setattr(health, 'find_soffice', lambda: None)
         body = c.get('/api/health').json()
     assert body['ok'] is False and body['libreoffice'] is False
+
+
+def test_health_msword_instead_of_libreoffice(stand, monkeypatch):
+    """ZAKUP-120: ноутбук с Windows и MS Word без LibreOffice — .doc читается через Word, стенд ok."""
+    _mock_llm(monkeypatch, lambda req: httpx.Response(200))
+    monkeypatch.setattr(health, 'find_soffice', lambda: None)
+    monkeypatch.setattr(health, 'have_msword', lambda: True)
+    with TestClient(app) as c:
+        body = c.get('/api/health').json()
+    assert body['libreoffice'] is False and body['msword'] is True and body['ok'] is True
 
 
 def test_health_no_norms_cache(stand, monkeypatch, tmp_path):

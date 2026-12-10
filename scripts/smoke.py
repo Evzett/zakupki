@@ -6,8 +6,8 @@
     python scripts/smoke.py --dir путь/к/пакету --gold --no-llm      # свой пакет + сверка с эталоном case1
 
 Шаги:
-1. GET /api/health (нет ручки — GET /api/config): сервер отвечает; поля health без ключа; предупреждение,
-   если модель недоступна или не локальная (на защите текст ТЗ наружу уходить не должен).
+1. GET /api/health (нет ручки — GET /api/config): сервер отвечает; поля health без ключа; КРАСНЫЙ, если
+   модель недоступна (или RouterAI не принял ключ); предупреждения — нет LibreOffice, 7-Zip, кэша НПА.
 2. POST /api/demo (или POST /api/jobs с --files/--dir) -> job_id; GET /api/jobs/{id} раз в 2 с до stage=done
    (или failed, или 5 минут); этапы печатаются по мере смены.
 3. result.findings: замечания с type из arithmetic, value_mismatch, threshold_mismatch, unit_mismatch — число и
@@ -44,7 +44,8 @@ GOLD_PATH = ROOT / 'data' / 'gold' / 'case1.json'
 NUMERIC = ('arithmetic', 'value_mismatch', 'threshold_mismatch', 'unit_mismatch')
 READABLE = {'.docx', '.doc', '.pdf'}
 NUM = re.compile(r'\d+(?:[.,]\d+)?')
-HEALTH_FIELDS = ('ok', 'model', 'llm', 'llm_local', 'embed_model', 'libreoffice', 'norms_cache', 'version')
+HEALTH_FIELDS = ('ok', 'model', 'llm', 'llm_local', 'embed_model', 'vision_model', 'libreoffice', 'msword',
+                 'archives', 'norms_cache', 'version')
 
 
 class Red(Exception):
@@ -128,8 +129,12 @@ class Smoke:
             raise Red(f'/api/health ответил {r.status_code}: {self.detail(r)}')
         h = r.json()
         self.p('  ' + ', '.join(f'{k}={h[k]}' for k in HEALTH_FIELDS if k in h))  # только известные поля, без ключа
-        if not h.get('libreoffice'):
+        if not h.get('libreoffice') and h.get('msword'):
+            self.warn('LibreOffice не найден: .doc переведёт MS Word, но отчёта в PDF не будет (Word — да)')
+        elif not h.get('libreoffice'):
             self.warn('LibreOffice не найден: .doc (котельная «Хеты») не прочитается с таблицами')
+        if h.get('archives') is False:
+            self.warn('нет 7-Zip / unrar / bsdtar: архивы .rar и .7z не примутся (ZIP — работает)')
         if not h.get('norms_cache'):
             self.warn('кэш НПА не прогрет (cache/norms.sqlite): без сети статусы НПА не проверятся')
         if self.a.no_llm:
@@ -137,10 +142,12 @@ class Smoke:
                 self.p('  ok=false — при --no-llm это не ошибка: модель не нужна')
             return
         if h.get('llm_local') is False:
-            self.warn(f'модель {h.get("model")} НЕ ЛОКАЛЬНАЯ: тексты ТЗ уйдут за пределы контура. '
-                      'На защите — только локальная модель (Ollama) или --no-llm')
+            self.p(f'  модель {h.get("model")} облачная (RouterAI): так для прототипа по решению 10.12; '
+                   'документы заказчика — только в закрытом контуре (ZAKUP-96)')
         if h.get('llm') is False:
-            raise Red(f'модель {h.get("model")} недоступна (llm=false): запустите Ollama '
+            hint = ('проверьте ROUTERAI_BASE_URL и ROUTERAI_API_KEY в .env' if h.get('llm_local') is False
+                    else 'запустите Ollama')
+            raise Red(f'модель {h.get("model")} недоступна (llm=false): {hint} '
                       'или гоняйте смоук с --no-llm (проверка только правилами и НПА)')
 
     # 2

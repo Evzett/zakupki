@@ -170,6 +170,20 @@ def _7z_formats(exe: str) -> frozenset[str]:
     return _7Z_FORMATS[exe]
 
 
+_7Z_WINDOWS = (r'C:\Program Files\7-Zip\7z.exe', r'C:\Program Files (x86)\7-Zip\7z.exe')
+
+
+def find_7z() -> str | None:
+    """7-Zip: 7z / 7za в PATH, 7zz (пакет 7zip в Debian bookworm), на Windows — папка установки 7-Zip:
+    установщик 7-Zip не добавляет себя в PATH (ZAKUP-120, ноутбук защиты)."""
+    for name in ('7z', '7za', '7zz'):
+        if exe := shutil.which(name):
+            return exe
+    if os.name == 'nt':
+        return next((c for c in _7Z_WINDOWS if os.path.isfile(c)), None)
+    return None
+
+
 def _unpack_cmds(archive: Path, dest: Path) -> list[list[str]]:
     """Распаковщики, которые могут открыть этот архив, по порядку: 7-Zip, unrar (для .rar), bsdtar (.rar и .7z).
 
@@ -178,7 +192,7 @@ def _unpack_cmds(archive: Path, dest: Path) -> list[list[str]]:
     """
     kind = archive.suffix.lower().lstrip('.')
     cmds = []
-    if (exe := shutil.which('7z') or shutil.which('7za')) and kind in _7z_formats(exe):
+    if (exe := find_7z()) and kind in _7z_formats(exe):
         cmds.append([exe, 'e', '-y', f'-t{kind}', f'-o{dest}', str(archive)])
     if kind == 'rar' and (exe := shutil.which('unrar')):
         cmds.append([exe, 'e', '-o+', '-y', str(archive), f'{dest}{os.sep}'])

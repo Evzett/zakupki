@@ -134,25 +134,20 @@ docker compose up --build                     # интерфейс и API на h
 docker compose --profile local up -d          # + Ollama на :11434 (закрытый контур, GPU)
 ```
 
-Образ API уже содержит LibreOffice. Демо-пакет монтируется из `./data/demo`, кэш статусов НПА — из
-`./cache`, пакеты и решения — из `./data/app`, ключ RouterAI (только для разработки) — из `.env`.
+Образ API уже содержит LibreOffice и распаковщики архивов (7-Zip, bsdtar). Демо-пакет монтируется из
+`./data/demo`, кэш статусов НПА — из `./cache`, пакеты и решения — из `./data/app`, ключ RouterAI — из `.env`.
 Тесты разбора на файлах кейса (`tests/test_ingest.py`) берут папку `REVISER_DEMO_DIR` (по умолчанию `../пример Кейс 1`)
 и пропускаются, если её нет.
 
-**Выбор LLM на стенде** — автоматический (`reviser/config.py`, `resolve_llm`):
-- есть `ROUTERAI_API_KEY` в `.env` → работаем через RouterAI (модель из `.env`);
-- ключа нет → ходим в локальную **Ollama** по `OLLAMA_URL` — защита без интернета и закрытый контур.
-
-Модель Ollama — `OLLAMA_MODEL` (по умолчанию `qwen3.5-9b`); при первом `up` она один раз
-собирается командой `ollama create` из рецепта `ollama/<OLLAMA_MODEL>.Modelfile` в volume `ollama`
-(несколько минут, сервис `api` ждёт готовности), дальше старт мгновенный.
-`qwen3.5-9b` собирается из [Qwen/Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B) (GGUF Q4_K_M,
-~5.5 ГБ — влезает в 8 ГБ VRAM); другой репозиторий/квант — строка `FROM` в Modelfile.
-Другая модель целиком — свой `ollama/<имя>.Modelfile` и `OLLAMA_MODEL=<имя> docker compose up --build`.
+**Модель на стенде** (`reviser/config.py`) — из `.env`. По решению 10.12 прототип на защите работает с облачной
+моделью через RouterAI (`.env.example`: `deepseek/deepseek-v4-flash`, картинки — `REVISER_VISION_MODEL`).
+Без `.env` — локальная Ollama на `localhost:11434`; закрытый контур для пилота (ZAKUP-96) — профиль `local`
+в `docker-compose.yml`, переключается теми же переменными. Проверить — `GET /api/health`: `llm: true`.
 
 Для .doc нужен **LibreOffice** (`soffice` в PATH): он даёт координаты таблиц и Word-рецензию.
 На Windows без LibreOffice .doc конвертирует установленный MS Word; если нет и его —
-antiword: только текст, без рецензии.
+antiword: только текст, без рецензии. Для архивов .rar и .7z — **7-Zip** (на Windows находится
+в `C:\Program Files\7-Zip` и без PATH). Чек-лист ноутбука защиты — [docs/deploy.md](docs/deploy.md).
 
 ## Конвейер
 

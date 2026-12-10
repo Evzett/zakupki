@@ -1,7 +1,8 @@
 """FastAPI для фронта (контракт — reviser/contracts.py, ТЗ — docs/backend-spec.md).
 
 GET  /                          демо-интерфейс (reviser/static/index.html)
-GET  /api/health                {ok, model, llm, llm_local, embed_model, libreoffice, norms_cache, version}
+GET  /api/health                {ok, model, llm, llm_local, embed_model, vision_model, libreoffice, msword, archives,
+                                 norms_cache, version}
                                 (?live=1 — только «процесс жив», для HEALTHCHECK; reviser/health.py)
 GET  /api/config                модель по умолчанию, режимы проверки, эталоны, лимиты, есть ли демо-пакет
 POST /api/jobs                  multipart files[] (+ model, use_llm) -> {"job_id", "package_id"} — пакет + проверка

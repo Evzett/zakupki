@@ -1,11 +1,18 @@
 """GET /api/health (ZAKUP-97): что работает на стенде — модель (и локальная ли она), LibreOffice, кэш НПА.
 
-Ответ: {"ok", "model", "llm", "llm_local", "embed_model", "libreoffice", "norms_cache", "version"}.
+Ответ: {"ok", "model", "llm", "llm_local", "embed_model", "vision_model", "libreoffice", "msword", "archives",
+"norms_cache", "version"}.
 
 - llm — GET {LLM_BASE_URL}/models ответил 200. Жёсткий потолок HEALTH_LLM_TIMEOUT (3 с) на весь запрос,
   включая DNS и медленный ответ: ручка не висит, когда Ollama не запущена.
+  У облака (RouterAI, ZAKUP-120) список моделей открыт без ключа, поэтому для нелокального адреса ещё
+  GET {LLM_BASE_URL}/key: 401/403 — ключ не принят, llm=false. Нет такой ручки (404) — верим /models.
+- vision_model — REVISER_VISION_MODEL (модель для картинок, тот же адрес и ключ) или null.
+- archives — есть распаковщик и для .rar, и для .7z (7-Zip / unrar / bsdtar); .zip читается всегда.
+  В ok не входит: без него архивы просто не принимаются с понятным текстом.
 - llm_local — адрес модели в локальной сети (is_local_url): тексты ТЗ не уходят из контура.
-- ok = libreoffice and norms_cache and (llm or LLM_DISABLED).
+- msword — на Windows есть MS Word: он тоже переводит .doc в .docx (ZAKUP-120), но отчёта в PDF без LibreOffice нет.
+- ok = (libreoffice or msword) and norms_cache and (llm or LLM_DISABLED).
   Ключ теперь есть всегда (по умолчанию 'local' для Ollama), поэтому «нет ключа» больше не значит «режим без
   модели». Стенд без модели (только правила и НПА, режим quick) объявляется явно: REVISER_NO_LLM=1. Иначе
   недоступная модель — это поломка, ok=false, и неважно, локальная она или облачная.
@@ -25,8 +32,9 @@ from urllib.parse import urlparse
 import httpx
 
 from . import config
+from .eis.download import can_unpack
 from .extract.embed import EMBED_MODEL
-from .ingest import find_soffice
+from .ingest import find_soffice, have_msword
 
 
 def is_local_url(url: str) -> bool:
@@ -58,12 +66,19 @@ def _client(timeout: float) -> httpx.AsyncClient:
 
 async def check_llm() -> bool:
     timeout = config.HEALTH_LLM_TIMEOUT
-    url = config.LLM_BASE_URL.rstrip('/') + '/models'
+    base = config.LLM_BASE_URL.rstrip('/')
+    url = base + '/models'
+    headers = {'Authorization': f'Bearer {config.LLM_API_KEY}'}
 
     async def probe() -> bool:
         async with _client(timeout) as c:
-            r = await c.get(url, headers={'Authorization': f'Bearer {config.LLM_API_KEY}'})
-            return r.status_code == 200
+            r = await c.get(url, headers=headers)
+            if r.status_code != 200:
+                return False
+            if is_local_url(base):            # Ollama ключ не проверяет
+                return True
+            k = await c.get(base + '/key', headers=headers)
+            return k.status_code not in (401, 403)
 
     try:
         return await asyncio.wait_for(probe(), timeout)
@@ -73,6 +88,10 @@ async def check_llm() -> bool:
 
 def libreoffice() -> bool:
     return find_soffice() is not None
+
+
+def archives() -> bool:
+    return can_unpack('.rar') and can_unpack('.7z')
 
 
 def norms_cache() -> bool:
@@ -87,7 +106,8 @@ async def health(live: bool = False) -> dict:
     if live:
         return {'ok': True, 'live': True, 'version': version()}
     llm = await check_llm()
-    lo, cache = libreoffice(), norms_cache()
-    return {'ok': lo and cache and (llm or config.LLM_DISABLED),
+    lo, word, cache = libreoffice(), have_msword(), norms_cache()
+    return {'ok': (lo or word) and cache and (llm or config.LLM_DISABLED),
             'model': config.LLM_MODEL, 'llm': llm, 'llm_local': is_local_url(config.LLM_BASE_URL),
-            'embed_model': EMBED_MODEL, 'libreoffice': lo, 'norms_cache': cache, 'version': version()}
+            'embed_model': EMBED_MODEL, 'vision_model': config.VISION_MODEL or None,
+            'libreoffice': lo, 'msword': word, 'archives': archives(), 'norms_cache': cache, 'version': version()}

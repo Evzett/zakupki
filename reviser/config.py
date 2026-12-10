@@ -19,11 +19,14 @@ def load_env(path: Path = ROOT / '.env') -> None:
 
 load_env()
 
-# По умолчанию — локальная модель в Ollama: АГЗ запрещает отправлять тексты ТЗ в облако (звонок 09.12).
-# Облачный адрес (RouterAI) задаётся в .env вручную и только для разработки на открытых данных.
+# Решение 10.12 (ZAKUP-120): прототип на защите — облачная модель через RouterAI, адрес и ключ только в .env
+# (.env.example). Без .env — локальная Ollama: безопасное значение по умолчанию, тексты ТЗ из контура не уходят.
+# Закрытый контур для пилота у АГЗ (ZAKUP-96) — в роадмапе, переключается этими же переменными.
 LLM_BASE_URL = os.environ.get('ROUTERAI_BASE_URL', 'http://localhost:11434/v1')
 LLM_API_KEY = os.environ.get('ROUTERAI_API_KEY', '') or 'local'   # Ollama ключ не проверяет
 LLM_MODEL = os.environ.get('REVISER_MODEL', 'gemma4:26b')
+# Модель для картинок (сканы, графические PDF) — тот же адрес и ключ, что у текстовой; пусто — не задана
+VISION_MODEL = os.environ.get('REVISER_VISION_MODEL', '').strip()
 LLM_BATCH = int(os.environ.get('REVISER_BATCH', '12'))           # сегментов в одном запросе
 LLM_CONCURRENCY = int(os.environ.get('REVISER_CONCURRENCY', '6'))
 CACHE_DIR = Path(os.environ.get('REVISER_CACHE', ROOT / 'cache'))

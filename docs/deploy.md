@@ -12,21 +12,54 @@ docker compose logs -f
 ```
 
 Образ: Python 3.12, LibreOffice без GUI (конвертация `.doc` → `.docx` с таблицами), antiword как
-запасной путь. Проверка живости (HEALTHCHECK образа) — `GET /api/health?live=1`: только «процесс жив»,
+запасной путь, 7-Zip и bsdtar для архивов `.7z` / `.rar`. Проверка живости (HEALTHCHECK образа) — `GET /api/health?live=1`: только «процесс жив»,
 к модели не ходит, поэтому контейнер не помечается больным, пока Ollama поднимается или кэш не прогрет.
+
+## Модель: RouterAI (решение 10.12, ZAKUP-120)
+
+Прототип на защите работает с облачной моделью через RouterAI; локальную модель не поднимаем.
+Ключ — у Насти, кладётся **только** в `.env` на стенде (`.env` в `.gitignore`, в образ не попадает):
+
+```ini
+ROUTERAI_BASE_URL=https://routerai.ru/api/v1
+ROUTERAI_API_KEY=<ключ>
+REVISER_MODEL=deepseek/deepseek-v4-flash         # лучший по цене/времени на «Хете», docs/models-full-package.md
+REVISER_EMBED_MODEL=baai/bge-m3
+REVISER_VISION_MODEL=qwen/qwen3-vl-30b-a3b-instruct   # картинки и сканы: тот же адрес и ключ
+```
+
+Имена моделей — из каталога `https://routerai.ru/api/v1/models` (открыт без ключа; у vision-модели
+в `architecture.input_modalities` есть `image`). Закрытый контур с Ollama (ZAKUP-96) — в роадмапе,
+переключается теми же переменными (см. закомментированный блок в `.env.example`).
+
+## Ноутбук защиты (Windows, без Docker) — чек-лист
+
+1. **7-Zip** — https://www.7-zip.org (x64). В PATH добавлять не нужно: сервер находит
+   `C:\Program Files\7-Zip\7z.exe` сам. Нужен для `.rar` и `.7z`; `.zip` читается и без него.
+2. **LibreOffice** — https://www.libreoffice.org (находится в `C:\Program Files\LibreOffice` сам).
+   Нет — подойдёт установленный **MS Word**: `.doc` переведёт он (`msword: true`), но отчёта в PDF не будет.
+3. `copy .env.example .env`, вписать `ROUTERAI_API_KEY`; `python -m reviser serve`.
+4. `curl http://localhost:8000/api/health` — должно быть `"ok": true, "llm": true, "archives": true` и
+   `"libreoffice": true` (или `"msword": true`).
+5. Пакет «Хета» — в `data/demo` (или `REVISER_DEMO_DIR`), смоук: `python scripts/smoke.py --url http://localhost:8000`
+   → **ЗЕЛЁНЫЙ**.
 
 ## Состояние стенда — `GET /api/health` (ZAKUP-97)
 
 ```bash
 curl http://localhost:8000/api/health
-# {"ok": true, "model": "gemma4:26b", "llm": true, "llm_local": true, "embed_model": "bge-m3",
-#  "libreoffice": true, "norms_cache": true, "version": "9171a6a"}
+# {"ok": true, "model": "deepseek/deepseek-v4-flash", "llm": true, "llm_local": false,
+#  "embed_model": "baai/bge-m3", "vision_model": "qwen/qwen3-vl-30b-a3b-instruct", "libreoffice": true,
+#  "msword": false, "archives": true, "norms_cache": true, "version": "9171a6a"}
 ```
 
-- `llm` — `GET {ROUTERAI_BASE_URL}/models` ответил 200 (потолок 3 с, `REVISER_HEALTH_TIMEOUT`);
+- `llm` — `GET {ROUTERAI_BASE_URL}/models` ответил 200 (потолок 3 с, `REVISER_HEALTH_TIMEOUT`); у облака
+  `/models` открыт без ключа, поэтому ещё `GET …/key`: 401/403 — ключ не принят, `llm: false`;
 - `llm_local` — модель в локальной сети (localhost, имя контейнера `ollama`, частные IP): закрытый контур;
-- `norms_cache` — есть `cache/norms.sqlite`; `libreoffice` — найден `soffice`;
-- `ok` = LibreOffice и кэш НПА и модель отвечает. Стенд сознательно без модели (только правила и НПА) —
+- `vision_model` — `REVISER_VISION_MODEL` или `null`;
+- `norms_cache` — есть `cache/norms.sqlite`; `libreoffice` — найден `soffice`; `msword` — есть MS Word (Windows);
+- `archives` — есть распаковщик и `.rar`, и `.7z` (7-Zip / unrar / bsdtar); в `ok` не входит;
+- `ok` = (LibreOffice или MS Word) и кэш НПА и модель отвечает. Стенд сознательно без модели (только правила и НПА) —
   `REVISER_NO_LLM=1` в `.env`, тогда `ok` не требует `llm`;
 - `version` — `REVISER_VERSION` (`docker build --build-arg REVISER_VERSION=$(git rev-parse --short HEAD) .`), иначе `dev`.
 
@@ -55,7 +88,7 @@ curl http://localhost:8000/api/health
 Нужны только `httpx` и `python-docx` (pytest не нужен), запускать можно с любой машины, откуда виден стенд.
 
 ```bash
-python scripts/smoke.py --url http://localhost:8000              # «Хета» из data/demo, с локальной моделью
+python scripts/smoke.py --url http://localhost:8000              # «Хета» из data/demo, с моделью из .env
 python scripts/smoke.py --url http://localhost:8000 --no-llm     # без модели: только правила и НПА
 python scripts/smoke.py --dir путь/к/пакету --no-llm             # свой пакет через POST /api/jobs
 python scripts/smoke.py --files a.docx b.docx --gold --no-llm    # свой пакет + сверка с эталоном case1
@@ -64,9 +97,10 @@ python scripts/smoke.py --files a.docx b.docx --gold --no-llm    # свой па
 Шаги и что считается **ЗЕЛЁНЫМ** (код выхода 0; любой не прошедший шаг — **КРАСНЫЙ**, код 1, с причиной):
 
 1. `GET /api/health` (нет ручки — `/api/config`) отвечает. Печатаются поля health (ключа в ответе нет).
-   Без `--no-llm` модель должна отвечать (`llm=true`); если `llm_local=false` — громкое предупреждение: тексты ТЗ
-   уйдут наружу, на защите так нельзя. С `--no-llm` `ok=false` из-за модели — не ошибка.
-   Нет LibreOffice или кэша НПА — предупреждение (`.doc` котельной без таблиц, без сети нет статусов НПА).
+   Без `--no-llm` модель должна отвечать (`llm=true`); облачная модель (`llm_local=false`) — строка-напоминание
+   о решении 10.12, не ошибка. С `--no-llm` `ok=false` из-за модели — не ошибка.
+   Нет LibreOffice, 7-Zip или кэша НПА — предупреждение (`.doc` котельной без таблиц, `.rar`/`.7z` не примутся,
+   без сети нет статусов НПА).
 2. `POST /api/demo` (или `/api/jobs` с `--files`/`--dir`) → `job_id`; `GET /api/jobs/{id}` раз в 2 с, пока
    `stage=done` (не `failed`) и не дольше 5 минут (`--timeout`). Нет пакета на сервере — «положите пакет в data/demo».
 3. В `result.findings` есть противоречия в числах (`arithmetic`, `value_mismatch`, `threshold_mismatch`,

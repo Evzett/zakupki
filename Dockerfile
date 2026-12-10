@@ -1,9 +1,11 @@
 # ИИ-ревизор ТЗ: API + встроенный интерфейс на :8000
 FROM python:3.12-slim
 
-# LibreOffice (без GUI) — конвертация .doc -> .docx с таблицами; antiword — запасной путь; шрифты для PDF/DOCX
+# LibreOffice (без GUI) — конвертация .doc -> .docx с таблицами; antiword — запасной путь; шрифты для PDF/DOCX;
+# 7zip — архивы .7z, libarchive-tools (bsdtar) — .rar: в 7zip из Debian кодека RAR нет (ZAKUP-120)
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libreoffice-writer-nogui antiword fonts-dejavu-core fonts-liberation \
+    7zip libarchive-tools \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

@@ -393,3 +393,17 @@ def test_eis_unpack_falls_back_to_next_tool(tmp_path, monkeypatch):
     (tmp_path / 'o').mkdir()
     out = download.unpack(tmp_path / 'a.rar', tmp_path / 'o')
     assert calls == ['7z', 'unrar'] and sorted(p.name for p in out) == ['ТЗ.docx', 'мусор.xml']
+
+
+def test_find_7z_windows_program_files(tmp_path, monkeypatch):
+    """ZAKUP-120: установщик 7-Zip на Windows не добавляет себя в PATH — ищем в Program Files."""
+    exe = tmp_path / '7z.exe'
+    exe.write_bytes(b'')
+    monkeypatch.setattr(download.shutil, 'which', lambda name: None)
+    monkeypatch.setattr(download, '_7Z_WINDOWS', (str(tmp_path / 'нет' / '7z.exe'), str(exe)))
+    monkeypatch.setattr(download.os, 'name', 'nt')
+    assert download.find_7z() == str(exe)
+    monkeypatch.setattr(download.os, 'name', 'posix')
+    assert download.find_7z() is None
+    monkeypatch.setattr(download.shutil, 'which', lambda name: '/usr/bin/7zz' if name == '7zz' else None)
+    assert download.find_7z() == '/usr/bin/7zz'       # пакет 7zip в Debian bookworm (образ Docker)

@@ -154,8 +154,10 @@ def have_converter() -> bool:
 def soffice_convert(path: Path, out_dir: Path, fmt: str, timeout: int = 180, isolated: bool = False) -> Path | None:
     """soffice --headless --convert-to {fmt}: .doc -> .docx при разборе, отчёт .docx -> .pdf (ZAKUP-23).
 
-    isolated — свой временный профиль LibreOffice на вызов: нужен для PDF отчёта, который могут скачивать
-    одновременно; разбор .doc идёт по умолчанию, с общим профилем (см. 2f0e69c).
+    isolated — свой временный профиль LibreOffice на вызов: нужен, когда конвертаций несколько одновременно
+    (PDF отчёта; разбор .doc — пакеты проверяются в REVISER_WORKERS потоков, выгрузка ЕИС — тоже). С общим
+    профилем параллельные soffice мешают друг другу: в прогоне выгрузки ЕИС 11.12 в 6 потоков упало 614 .doc,
+    по одному те же файлы конвертируются.
     None — LibreOffice не установлен или не создал файл; сбой процесса — исключение subprocess.
     """
     soffice = find_soffice()
@@ -174,7 +176,7 @@ def soffice_convert(path: Path, out_dir: Path, fmt: str, timeout: int = 180, iso
 
 
 def convert_doc(path: Path, out_dir: Path) -> Path | None:
-    return soffice_convert(path, out_dir, 'docx')
+    return soffice_convert(path, out_dir, 'docx', isolated=True)
 
 
 _WORD_PS = r"""

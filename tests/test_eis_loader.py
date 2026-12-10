@@ -200,3 +200,24 @@ def test_ftp_archive_period():
     assert not in_period(name, '01.03.2025', '')
     assert not in_period(name, '', '31.12.2024')
     assert in_period('readme.zip', '01.01.2025')
+
+
+def test_rar5_second_attempt(monkeypatch, tmp_path):
+    """-trar у 7-Zip — только RAR4; для RAR5 нужен второй заход с -trar5 (выгрузка ЕИС 11.12: 104 архива)."""
+    from reviser.eis import download
+    monkeypatch.setattr(download, 'find_7z', lambda: '7z')
+    monkeypatch.setattr(download, '_7z_formats', lambda exe: frozenset({'rar', 'rar5', '7z'}))
+    monkeypatch.setattr(download.shutil, 'which', lambda name: None)
+    cmds = download._unpack_cmds(tmp_path / 'a.rar', tmp_path / 'out')
+    assert [c[3] for c in cmds] == ['-trar', '-trar5']
+    assert [c[3] for c in download._unpack_cmds(tmp_path / 'a.7z', tmp_path / 'out')] == ['-t7z']
+
+
+def test_doc_conversion_uses_own_profile(monkeypatch, tmp_path):
+    """Параллельные конвертации .doc с общим профилем LibreOffice падают — у каждой свой профиль."""
+    from reviser import ingest
+    calls = []
+    monkeypatch.setattr(ingest, 'find_soffice', lambda: 'soffice')
+    monkeypatch.setattr(ingest.subprocess, 'run', lambda cmd, **kw: calls.append(cmd))
+    ingest.convert_doc(tmp_path / 'a.doc', tmp_path)
+    assert any(a.startswith('-env:UserInstallation=') for a in calls[0])

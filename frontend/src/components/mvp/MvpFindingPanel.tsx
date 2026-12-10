@@ -73,7 +73,7 @@ function CompareRow({
           }}
           className="flex min-w-0 flex-1 flex-col items-start text-left"
         >
-          <span className="flex items-center gap-1 text-[11px] leading-[17px] font-semibold text-primary underline decoration-from-font hover:no-underline">
+          <span className="flex items-center gap-1 text-[11px] leading-[17px] font-semibold [overflow-wrap:anywhere] text-primary underline decoration-from-font hover:no-underline">
             {open ? (
               <ChevronDown className="size-3.5 shrink-0" aria-hidden />
             ) : (
@@ -93,7 +93,7 @@ function CompareRow({
         <div className="flex flex-col gap-2 rounded-[12px] bg-card p-2.5 text-[12px] leading-[18px]">
           <div className="flex flex-col">
             <span className="text-[11px] font-semibold text-muted-foreground">ФАЙЛ</span>
-            <span className="font-medium break-words text-ink">{w.file}</span>
+            <span className="font-medium [overflow-wrap:anywhere] text-ink">{w.file}</span>
             {(seg?.where || w.where || seg?.page != null) && (
               <span className="text-muted-foreground">
                 {[

@@ -30,9 +30,23 @@ PROMPT = """Это решение комиссии ФАС по жалобе на
 Ответ — только JSON: {"violations": [{"summary": "...", "tz_quote": "...", "keywords": ["...", "..."]}]}"""
 
 
+COMPLAINT_NAME = re.compile(r'жалоб|предписан|уведомлен', re.I)
+COMPLAINT_HEAD = re.compile(r'\bЖ\s*А\s*Л\s*О\s*Б\s*А\b|\bП\s*Р\s*Е\s*Д\s*П\s*И\s*С\s*А\s*Н\s*И\s*Е\b')
+TITLE_DECISION = re.compile(r'\bР\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е\b')
+
+
 def is_fas_decision(segments: list[Segment]) -> bool:
+    if not segments:
+        return False
+    # жалоба тоже пишет «антимонопольная служба» и «рассмотреть жалобу» — её доводы не решение комиссии.
+    # Решение узнаём по заголовку «РЕШЕНИЕ», который стоит раньше слова «ЖАЛОБА», и не по имени файла «Жалоба…»
+    if COMPLAINT_NAME.search(segments[0].file.rsplit('/', 1)[-1]):
+        return False
     head = ' '.join(s.text for s in segments[:60])[:6000]
-    return bool(MARK.search(head) and DECISION.search(head))
+    if not (MARK.search(head) and DECISION.search(head)):
+        return False
+    title, complaint = TITLE_DECISION.search(head), COMPLAINT_HEAD.search(head)
+    return not (complaint and (not title or complaint.start() < title.start()))
 
 
 PAPER = re.compile(r'\bП\s*Р\s*Е\s*Д\s*П\s*И\s*С\s*А\s*Н\s*И\s*Е\b|\bЖ\s*А\s*Л\s*О\s*Б\s*А\b|\bУведомлени\w+\s+о\s+поступлении\s+жалобы', re.I)

@@ -52,7 +52,7 @@ export function MvpFiles({
               )}
             >
               <div className="flex min-w-0 flex-1 flex-col gap-px leading-[1.5]">
-                <span className="text-[13px] font-semibold text-ink">{file.short}</span>
+                <span className="text-[13px] font-semibold [overflow-wrap:anywhere] text-ink">{file.short}</span>
                 {isFasFile(file) && <FasFileBadge role={file.role} className="my-0.5" />}
                 <span className={cn('text-[11px] font-medium', sub.tone)}>{sub.text}</span>
               </div>

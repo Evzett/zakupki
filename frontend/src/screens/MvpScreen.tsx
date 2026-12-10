@@ -390,7 +390,7 @@ function MvpPackage({ id }: { id: string }) {
             </div>
           ) : view === 'document' && file && isFasFile(file) ? (
             <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[24px] bg-card px-9 py-6">
-              <h2 className="text-[18px] leading-[1.4] font-semibold text-ink">{file.short}</h2>
+              <h2 className="text-[18px] leading-[1.4] font-semibold [overflow-wrap:anywhere] text-ink">{file.short}</h2>
               <FasDecisionView file={file} fas={pkg.fas} onOpenFinding={openFinding} />
             </div>
           ) : view === 'compare' ? (

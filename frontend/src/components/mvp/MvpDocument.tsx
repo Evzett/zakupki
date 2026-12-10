@@ -149,6 +149,23 @@ export function MvpDocument({
         return d === 'open' || justFixed.has(m.finding_id) || m.finding_id === selectedId
       })
     const marksOf = new Map(segments.map((s) => [s.segment_id, visibleMarks(s)]))
+    // места выбранного замечания в этом файле показываем отдельным блоком, даже если на абзаце нет его метки
+    // (смысловой проход, вторая сторона противоречия). Иначе прокрутка раскрывала соседнюю серую плашку
+    // «Без замечаний», и при каждом клике по карточкам в документе появлялись новые развёрнутые блоки
+    if (selectedFinding) {
+      const own = new Set(
+        selectedFinding.what_written.filter((w) => w.file === file.name).map((w) => w.segment_id),
+      )
+      if (focusSegment) own.add(focusSegment)
+      for (const id of own) {
+        const marks = marksOf.get(id)
+        if (marks && !marks.some((m) => m.finding_id === selectedFinding.finding_id))
+          marksOf.set(id, [
+            ...marks,
+            { finding_id: selectedFinding.finding_id, severity: selectedFinding.severity, n: selectedFinding.n, decision: 'open' },
+          ])
+      }
+    }
     const firstMark = (marks: SegmentMark[]) => marks.find((m) => m.finding_id === selectedId) ?? marks[0]
     // цвет блока с замечанием: зелёный — только что исправлен; красный — ошибка, фиолетовый — «проверить».
     // Открытый в панели — тот же цвет, но насыщеннее и с обводкой, чтобы было видно, какой выбран

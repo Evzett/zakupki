@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -59,6 +60,7 @@ export function UploadDialog(props: { open: boolean; onOpenChange: (v: boolean) 
 
 function UploadBody({ onOpenChange, initialFiles }: { onOpenChange: (v: boolean) => void; initialFiles?: File[] }) {
   const navigate = useNavigate()
+  const qc = useQueryClient()
   const inputRef = useRef<HTMLInputElement>(null)
   const [files, setFiles] = useState<File[]>(initialFiles ?? [])
   const [drag, setDrag] = useState(false)
@@ -78,6 +80,9 @@ function UploadBody({ onOpenChange, initialFiles }: { onOpenChange: (v: boolean)
     try {
       const { id } = await api.uploadPackage(files)
       await api.checkPackage(id)
+      // список пакетов закэширован и сам не обновляется, пока в нём нет «проверяется» — сбросить кэш,
+      // иначе новый пакет видно только после перезагрузки страницы
+      await qc.invalidateQueries({ queryKey: ['packages'] })
       onOpenChange(false)
       toast.success('Пакет загружен', {
         description: 'Идёт проверка — статус виден в списке пакетов.',

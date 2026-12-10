@@ -167,6 +167,21 @@ export function MvpDocument({
       }
     }
     const firstMark = (marks: SegmentMark[]) => marks.find((m) => m.finding_id === selectedId) ?? marks[0]
+    // на одном абзаце бывает несколько замечаний: клик открывает следующее по кругу, а не всегда первое.
+    // Закрывает панель только повторный клик по абзацу с единственным замечанием
+    const pick = (marks: SegmentMark[]) => {
+      const i = marks.findIndex((m) => m.finding_id === selectedId)
+      return i < 0 || marks.length === 1 ? marks[0].finding_id : marks[(i + 1) % marks.length].finding_id
+    }
+    const many = (marks: SegmentMark[]) =>
+      marks.length > 1 ? (
+        <span className="shrink-0 rounded-full bg-card/80 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-ink">
+          {(() => {
+            const i = marks.findIndex((m) => m.finding_id === selectedId)
+            return i < 0 ? `${marks.length} замечания` : `${i + 1} из ${marks.length} · клик — следующее`
+          })()}
+        </span>
+      ) : null
     // цвет блока с замечанием: зелёный — только что исправлен; красный — ошибка, фиолетовый — «проверить».
     // Открытый в панели — тот же цвет, но насыщеннее и с обводкой, чтобы было видно, какой выбран
     const markTone = (marks: SegmentMark[], selected: boolean) =>
@@ -312,7 +327,7 @@ export function MvpDocument({
           {first && (
             <button
               type="button"
-              onClick={() => onToggle(first.finding_id)}
+              onClick={() => onToggle(pick(marks))}
               className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold text-ink', markTone(marks, s.segment_id === anchor))}
             >
               Замечание № {first.n}
@@ -371,14 +386,14 @@ export function MvpDocument({
                           title="Клик — замечание, двойной клик — править"
                           onClick={(e) => {
                             if (editingHere || e.detail > 1) return // клики в поле правки и второй клик двойного
-                            onToggle(first.finding_id)
+                            onToggle(pick(marks))
                           }}
                           onDoubleClick={() => !editingHere && setEditing({ segment: target.segment_id, text: textOf(target) })}
                           onKeyDown={(e) => {
                             if (e.target !== e.currentTarget) return
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault()
-                              onToggle(first.finding_id)
+                              onToggle(pick(marks))
                             }
                           }}
                           className={cn(
@@ -388,6 +403,7 @@ export function MvpDocument({
                           )}
                         >
                           {paragraphs}
+                          {many(marks)}
                         </Cell>
                       )
                     })}
@@ -555,7 +571,7 @@ export function MvpDocument({
                   title="Клик — замечание, двойной клик — править"
                   onClick={(e) => {
                     if (e.detail > 1) return // второй клик двойного — не закрываем панель
-                    onToggle(first.finding_id)
+                    onToggle(pick(marks))
                   }}
                   onDoubleClick={() => setEditing({ segment: s.segment_id, text: textOf(s) })}
                   className={cn(
@@ -564,6 +580,7 @@ export function MvpDocument({
                   )}
                 >
                   <span className="min-w-0 flex-1 text-[13px] leading-5 text-ink">{content(s)}</span>
+                  {many(marks)}
                   {fixed && (
                     <span className="shrink-0 rounded-full bg-[#78cf46] px-2.5 py-0.5 text-[12px] font-semibold text-white">
                       ✓ исправлено

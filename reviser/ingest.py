@@ -154,12 +154,7 @@ def convert_doc(path: Path, out_dir: Path) -> Path | None:
     soffice = find_soffice()
     if not soffice:
         return None
-    # Свой профиль на каждый вызов: при нескольких .doc/.rtf в пакете последовательные запуски
-    # headless-soffice с общим профилем по умолчанию конфликтуют по блокировке — на «холодной»
-    # машине (CI) первый экземпляр ещё держит профиль, второй молча выходит, не создав .docx.
-    profile = Path(tempfile.mkdtemp(prefix='lo_', dir=out_dir)).resolve()
-    subprocess.run([soffice, f'-env:UserInstallation={profile.as_uri()}', '--headless',
-                    '--convert-to', 'docx', '--outdir', str(out_dir), str(path)],
+    subprocess.run([soffice, '--headless', '--convert-to', 'docx', '--outdir', str(out_dir), str(path)],
                    check=True, capture_output=True, timeout=180)
     out = out_dir / (path.stem + '.docx')
     return out if out.exists() else None

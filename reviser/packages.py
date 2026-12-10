@@ -67,6 +67,12 @@ def _receive(dst_dir: Path, files: list[tuple[str, bytes]]) -> tuple[list[Path],
 
 PURCHASE = re.compile(r'(?<!\d)0\d{18}(?!\d)')
 CUSTOMER = re.compile(r'(?:Государственный\s+|Муниципальный\s+)?[Зз]аказчик\s*[:\-–—]\s*([^\n]{3,160})')
+# «Заказчик ФЕДЕРАЛЬНОЕ ГОСУДАРСТВЕННОЕ …» (извещение ЕИС, без двоеточия), «Наименование заказчика» в соседней ячейке,
+# «Заказчик – БУЗ ВО «…»» в решении ФАС: название организации узнаём по началу — орг.-правовой форме
+_ORG = (r'(?:ФЕДЕРАЛЬН|ГОСУДАРСТВ|МУНИЦИПАЛЬН|КРАЕВ|ОБЛАСТН|БЮДЖЕТН|КАЗЕНН|АВТОНОМН|ОБЩЕСТВО|АКЦИОНЕРН|'
+        r'Федеральн|Государств|Муниципальн|Краев|Областн|Администраци|Министерств|Управлени|Департамент|Агентств|'
+        r'(?:Ф?Г[БКА]?У|М[БКА]?У|ГКУ|КГ[БКА]?У|БУЗ|ГБУЗ|КГБУЗ|ФГБОУ|МБОУ|МАОУ|МКОУ|ООО|АО|ПАО)\b)')
+CUSTOMER_ORG = re.compile(r'(?:[Нн]аименование\s+заказчика|[Зз]аказчик(?:ом)?)\s*[:\-–—]?\s*\n?\s*(' + _ORG + r'[^\n]{3,200})')
 OBJECTS = [('котельн', 'котельная'), ('школ', 'школа'), ('детск\\w* сад', 'детский сад'),
            ('очистн\\w* сооруж|\\bЛОС\\b', 'очистные сооружения'), ('больниц|поликлиник', 'больница'),
            ('автомобильн\\w* дорог|\\bдорог[аи]\\b', 'дорога'), ('водопровод|водоснабжен', 'водоснабжение')]
@@ -103,9 +109,11 @@ def detect_meta(text: str, title: str = '') -> dict:
     m = PURCHASE.search(text)
     if m:
         meta['purchase_number'] = m.group(0)
-    m = CUSTOMER.search(text)
-    if m and _clean_customer(m.group(1)):
-        meta['customer'] = _clean_customer(m.group(1))
+    for rx in (CUSTOMER_ORG, CUSTOMER):
+        m = rx.search(text)
+        if m and _clean_customer(m.group(1)):
+            meta['customer'] = _clean_customer(m.group(1))
+            break
     best = None
     for pat, label in OBJECTS:
         n = len(re.findall(pat, title, re.I)) * 100 + len(re.findall(pat, text, re.I))

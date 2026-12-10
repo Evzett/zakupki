@@ -168,4 +168,4 @@ def test_match_decisions_found_added_and_error(monkeypatch):
     assert 'Признано нарушением в решении ФАС' in extra[0].title
     assert stats['fas']['violations'] == 2 and stats['fas']['found_by_reviser'] == 1
     assert any(it.get('error') for it in stats['fas']['items'])
-    assert stats['fas']['cost_rub'] == 0.12
+    assert stats['fas']['cost_rub'] == 0.24          # извлечение нарушений + сопоставление (ответ не по формату → по словам)

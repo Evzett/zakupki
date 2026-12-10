@@ -84,6 +84,21 @@ export interface SegmentMark {
   decision: Decision
 }
 
+/** Строение документа как в Word (ZAKUP-110, ZAKUP-111). Нет поля — бэкенд отдал плоский текст. */
+export interface DocBlock {
+  type: 'heading' | 'paragraph' | 'list_item' | 'table_cell' | 'image'
+  /** heading: 1…6; list_item: вложенность с 0 */
+  level?: number
+  /** list_item: нумерованный список */
+  ordered?: boolean
+  /** list_item: маркер как в Word — «1.», «а)», «—»; нет — посчитаем сами */
+  marker?: string
+  /** table_cell: таблица по порядку в файле, строка и столбец ячейки, объединение */
+  table?: { index: number; row: number; col: number; row_span?: number; col_span?: number; header?: boolean }
+  /** image: картинка или чертёж; src — путь, который отдаёт бэкенд */
+  image?: { src: string; alt?: string; width?: number; height?: number }
+}
+
 export interface DocSegment {
   segment_id: string
   n: number
@@ -93,6 +108,7 @@ export interface DocSegment {
   page: number | null
   where: string
   marks: SegmentMark[]
+  block?: DocBlock
 }
 
 export interface FileSegments {

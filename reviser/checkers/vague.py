@@ -114,8 +114,10 @@ def vague_findings(segments: list[Segment], use_llm: bool = False, model: str | 
 
     keys = list(hits)
     if use_llm and keys:
-        keep = _confirm_llm([(rules[k[0]], hits[k][0][1]) for k in keys], model)
-        keys = [k for k, ok in zip(keys, keep) if ok]
+        sure = {'unnamed_standards', 'open_list', 'other_docs', 'current_standards'}   # шаблон однозначный — модель не спрашиваем
+        ask = [k for k in keys if k[0] not in sure]
+        keep = _confirm_llm([(rules[k[0]], hits[k][0][1]) for k in ask], model) if ask else []
+        keys = [k for k in keys if k[0] in sure] + [k for k, ok in zip(ask, keep) if ok]
 
     by_rule: dict[str, list[Evidence]] = defaultdict(list)
     for key in keys:

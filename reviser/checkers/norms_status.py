@@ -97,7 +97,10 @@ def check_status(norms: list[NormRef], online: bool = True, max_age_days: float 
             continue
         row = con.execute('SELECT data, fetched FROM norms WHERE code=?', (n.code,)).fetchone()
         if row and time.time() - row[1] < max_age_days * 86400:
+            formal = n.note
             n.__dict__.update({k: v for k, v in json.loads(row[0]).items() if k in NormRef.model_fields})
+            if formal:                       # формальная пометка («без года») важнее ответа сайта «404»
+                n.note = formal
         elif online:
             todo.append(n)
     if todo:
@@ -116,7 +119,10 @@ def check_status(norms: list[NormRef], online: bool = True, max_age_days: float 
                     d = fut.result(timeout=max(0.0, deadline - time.time()))
                 except Exception:            # noqa: BLE001 — таймаут этапа/запроса: НПА остаётся непроверенным
                     continue
+                formal = n.note
                 n.__dict__.update({k: v for k, v in d.items() if k in NormRef.model_fields})
+                if formal:
+                    n.note = formal
                 if d['status'] != 'not_found' or 'сеть' not in (d.get('note') or ''):
                     con.execute('REPLACE INTO norms VALUES (?, ?, ?)', (n.code, json.dumps(d, ensure_ascii=False), time.time()))
         finally:

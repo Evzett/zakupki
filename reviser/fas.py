@@ -33,13 +33,24 @@ def is_fas_decision(segments: list[Segment]) -> bool:
     return bool(MARK.search(head) and DECISION.search(head))
 
 
+PAPER = re.compile(r'\bП\s*Р\s*Е\s*Д\s*П\s*И\s*С\s*А\s*Н\s*И\s*Е\b|\bЖ\s*А\s*Л\s*О\s*Б\s*А\b|\bУведомлени\w+\s+о\s+поступлении\s+жалобы', re.I)
+
+
+def is_fas_paper(segments: list[Segment]) -> bool:
+    """Жалоба, предписание, уведомление ФАС — тоже не документы заказчика: не проверяем их как ТЗ."""
+    head = ' '.join(s.text for s in segments[:60])[:6000]
+    return bool(PAPER.search(head) and (MARK.search(head) or re.search(r'44-ФЗ|контрактной системе', head)))
+
+
 def split_decisions(segments: list[Segment]) -> tuple[list[Segment], dict[str, list[Segment]]]:
     """Отделить решения ФАС от документов закупки: (сегменты ТЗ, {файл решения: его сегменты})."""
     by_file: dict[str, list[Segment]] = {}
     for s in segments:
         by_file.setdefault(s.file, []).append(s)
     decisions = {f: segs for f, segs in by_file.items() if is_fas_decision(segs)}
-    rest = [s for s in segments if s.file not in decisions]
+    papers = {f for f, segs in by_file.items() if f not in decisions and is_fas_paper(segs)}
+    rest = [s for s in segments if s.file not in decisions and s.file not in papers]
+    split_decisions.papers = papers
     return rest, decisions
 
 

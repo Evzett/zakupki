@@ -90,6 +90,7 @@ def match_decisions(decisions: dict[str, list[Segment]], findings: list[Finding]
         return []
     usage: dict = {'cost': 0.0}
     report, extra = [], []
+    used: set[str] = set()
     for fname, segs in decisions.items():
         try:
             violations = extract_violations(segs, model, usage)
@@ -98,14 +99,20 @@ def match_decisions(decisions: dict[str, list[Segment]], findings: list[Finding]
             report.append({'file': fname, 'error': 'не удалось разобрать'})
             continue
         for v in violations:
-            key = _words(v.get('summary', '') + ' ' + v.get('tz_quote', '') + ' ' + ' '.join(v.get('keywords') or []))
+            # сверяем по месту в ТЗ: ключевые слова и цитата решения против цитат замечания, а не против заголовков —
+            # иначе общее «гарантийный срок не указан» «находит» любое нарушение; одно замечание закрывает одно нарушение
+            key = _words(v.get('tz_quote', '') + ' ' + ' '.join(v.get('keywords') or []))
             best, score = None, 0.0
             for f in findings:
-                fw = _words(f.title + ' ' + f.calculation + ' ' + ' '.join(e.quote for e in f.evidence))
-                sc = len(key & fw) / max(1, min(len(key), 12))
+                if f.finding_id in used:
+                    continue
+                fw = _words(' '.join(e.quote for e in f.evidence) + ' ' + f.title)
+                sc = len(key & fw) / max(1, min(len(key), 8))
                 if sc > score:
                     best, score = f, sc
-            found = best if score >= 0.4 else None
+            found = best if score >= 0.5 else None
+            if found:
+                used.add(found.finding_id)
             item = {'file': fname, 'summary': v['summary'][:300], 'found_by': found.finding_id if found else None}
             if not found:
                 seg = _locate(v.get('tz_quote') or '', segments)

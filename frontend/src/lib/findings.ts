@@ -1,4 +1,4 @@
-import type { FindingCard } from '@/api/types'
+import type { FindingCard, JobFile } from '@/api/types'
 
 export const sevText = (f: Pick<FindingCard, 'severity'>) => (f.severity === 'error' ? 'text-error' : 'text-primary')
 export const sevBg = (f: Pick<FindingCard, 'severity'>) => (f.severity === 'error' ? 'bg-error' : 'bg-primary')
@@ -17,3 +17,6 @@ export function perFileCounts(findings: FindingCard[] | undefined) {
   }
   return map
 }
+
+/** Файл пакета от ФАС (решение, жалоба, предписание): как ТЗ не проверяется (ZAKUP-123) */
+export const isFasFile = (f: JobFile | undefined) => f?.role === 'fas_decision' || f?.role === 'fas_paper'

@@ -110,16 +110,18 @@ def match_decisions(decisions: dict[str, list[Segment]], findings: list[Finding]
             if not found:
                 seg = _locate(v.get('tz_quote') or '', segments)
                 if seg:
-                    extra.append(Finding(finding_id='', type='text_conflict', severity='error',
+                    # номер — тот, что замечание получит после общей перенумерации (добавочные идут в конец)
+                    fid = f'F{len(findings) + len(extra) + 1}'
+                    extra.append(Finding(finding_id=fid, type='text_conflict', severity='error',
                                          title=f'Признано нарушением в решении ФАС: {v["summary"][:100]}',
                                          evidence=[Evidence(segment_id=seg.segment_id, file=seg.file, section=seg.section,
                                                             quote=v['tz_quote'][:300])],
                                          calculation=f'Источник: {fname}', source='llm_judge',
                                          recommendation='Исправить в соответствии с решением комиссии ФАС'))
-                    item['added'] = True
+                    item['added'] = fid
             report.append(item)
     found = sum(1 for r in report if r.get('found_by'))
     total = sum(1 for r in report if 'summary' in r)
-    stats['fas'] = {'files': list(decisions), 'violations': total, 'found_by_reviser': found,
-                    'items': report, 'cost_rub': round(usage['cost'], 4)}
+    stats.setdefault('fas', {}).update(files=list(decisions), violations=total, found_by_reviser=found,
+                                       items=report, cost_rub=round(usage['cost'], 4))
     return extra

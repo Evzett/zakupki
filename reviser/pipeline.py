@@ -67,6 +67,9 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
             st.note = 'решение ФАС: не проверяется как ТЗ, нарушения из него сверяются с замечаниями'
         elif st.name in getattr(split_decisions, 'papers', set()):
             st.note = 'документ ФАС (жалоба / предписание / уведомление): не проверяется как ТЗ'
+    papers = sorted(getattr(split_decisions, 'papers', set()))
+    if fas_docs or papers:   # и без модели: по этим спискам интерфейс ставит бейджи «Решение ФАС · эталон» / «Документ ФАС»
+        stats['fas'] = {'files': list(fas_docs), 'papers': papers}
     job.files = statuses
     stats['files'] = len(statuses)
     stats['segments'] = len(segments)

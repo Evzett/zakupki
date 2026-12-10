@@ -14,6 +14,7 @@ import {
 } from '@/api/queries'
 import type { Decision, PackageDetail, WrittenPlace } from '@/api/types'
 import { BackIcon, DownloadIcon } from '@/components/icons'
+import { FasDecisionView, FasStrip } from '@/components/FasCheck'
 import { DocumentView, type FindingMode } from '@/components/package/DocumentView'
 import { FilesList } from '@/components/package/FilesList'
 import { FindingsPanel } from '@/components/package/FindingsPanel'
@@ -33,7 +34,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { perFileCounts } from '@/lib/findings'
+import { isFasFile, perFileCounts } from '@/lib/findings'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -301,6 +302,7 @@ function DocumentTab({ pkg, jobId }: { pkg: PackageDetail; jobId: string }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3.5">
+      {pkg.fas && <FasStrip fas={pkg.fas} onOpenFinding={selectFinding} />}
       <ViewToggle view={view} onChange={setView} />
       <div className="flex min-h-[560px] flex-1 gap-3.5">
         <FilesList
@@ -312,21 +314,28 @@ function DocumentTab({ pkg, jobId }: { pkg: PackageDetail; jobId: string }) {
             setFocus(null)
           }}
         />
-        <DocumentView
-          file={file}
-          segments={segQ.data?.segments}
-          loading={segQ.isPending}
-          error={segQ.error ?? filesQ.error}
-          selectedId={selected?.finding_id ?? null}
-          focusSegment={focusSegment}
-          onSelect={toggleFinding}
-          mode={view}
-          inline={
-            view === 'inline'
-              ? { finding: explicit, onOpenPlace: openPlace, onDecide: decide, pending: decision.isPending }
-              : undefined
-          }
-        />
+        {file && isFasFile(file) ? (
+          <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto rounded-3xl bg-card px-8 py-6">
+            <h2 className="text-[18px] leading-[1.4] font-semibold text-ink">{file.short}</h2>
+            <FasDecisionView file={file} fas={pkg.fas} onOpenFinding={selectFinding} />
+          </div>
+        ) : (
+          <DocumentView
+            file={file}
+            segments={segQ.data?.segments}
+            loading={segQ.isPending}
+            error={segQ.error ?? filesQ.error}
+            selectedId={selected?.finding_id ?? null}
+            focusSegment={focusSegment}
+            onSelect={toggleFinding}
+            mode={view}
+            inline={
+              view === 'inline'
+                ? { finding: explicit, onOpenPlace: openPlace, onDecide: decide, pending: decision.isPending }
+                : undefined
+            }
+          />
+        )}
         {view === 'panel' && (
           <FindingsPanel
             all={all}

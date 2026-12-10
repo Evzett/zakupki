@@ -115,6 +115,11 @@ export function MvpDocument({
     if (el) {
       scrolled.current = { segment: focusSegment, segments, tick: focusTick }
       el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      // место могло уже быть на экране — мигнуть обводкой, чтобы было видно, куда смотреть
+      el.animate?.(
+        [{ boxShadow: '0 0 0 4px rgba(114,105,227,0.55)' }, { boxShadow: '0 0 0 0 rgba(114,105,227,0)' }],
+        { duration: 1400, easing: 'ease-out' },
+      )
       return
     }
     const quiet = [...(root?.querySelectorAll<HTMLElement>('[data-quiet]') ?? [])]
@@ -231,7 +236,16 @@ export function MvpDocument({
     const nodes: ReactNode[] = []
     let lastHeading = ''
     const h3 = (first: boolean) => cn('text-[17px] leading-[1.5] font-semibold text-ink', !first && 'pt-3')
-    const textOf = (s: DocSegment) => edited[s.segment_id] ?? s.text
+    // принятые готовые правки видны прямо в тексте — иначе после «Исправить» абзац выглядел как прежде
+    const fixedText = new Map<string, string>()
+    for (const f of findings ?? []) {
+      if (f.decision !== 'accepted') continue
+      for (const e of f.how_to_fix?.edits ?? []) {
+        const base = fixedText.get(e.segment_id) ?? segments.find((x) => x.segment_id === e.segment_id)?.text
+        if (base != null && e.old && base.includes(e.old)) fixedText.set(e.segment_id, base.replace(e.old, e.new))
+      }
+    }
+    const textOf = (s: DocSegment) => edited[s.segment_id] ?? fixedText.get(s.segment_id) ?? s.text
 
     /** правка абзаца или ячейки по двойному клику */
     const editor = (s: DocSegment, findingId: string) => {

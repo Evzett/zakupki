@@ -215,6 +215,7 @@ export function MvpFindingPanel({
   onDecide,
   pending,
   jobId = null,
+  width,
 }: {
   finding: FindingCard
   /** номер замечания среди замечаний открытого файла (с 1) или null, если его там нет */
@@ -228,6 +229,8 @@ export function MvpFindingPanel({
   pending: boolean
   /** проверка пакета — чтобы показать полный абзац цитаты */
   jobId?: string | null
+  /** ширина, которую специалист выставил перетаскиванием */
+  width?: number
 }) {
   const [dismissOpen, setDismissOpen] = useState(false)
   const fix = f.how_to_fix
@@ -237,6 +240,7 @@ export function MvpFindingPanel({
   return (
     <aside
       aria-label="Замечание"
+      style={width ? { width } : undefined}
       className="flex h-full w-[440px] shrink-0 animate-in flex-col gap-2.5 overflow-y-auto rounded-[24px] bg-card px-[18px] pt-5 pb-4 duration-200 fade-in slide-in-from-right-4"
     >
       <div className="flex items-center gap-2">

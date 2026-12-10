@@ -12,7 +12,6 @@ import { count, FINDINGS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const PRAVKI: [string, string, string] = ['правку', 'правки', 'правок']
-const FILES_F: [string, string, string] = ['файл', 'файла', 'файлов']
 
 function Checkbox({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -313,22 +312,35 @@ export function DownloadDialog(props: {
   open: boolean
   onOpenChange: (v: boolean) => void
   findings: FindingCard[] | undefined
+  jobId: string | null
 }) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent className={MODAL}>
-        {props.open && <DownloadBody onOpenChange={props.onOpenChange} findings={props.findings} />}
+        {props.open && <DownloadBody onOpenChange={props.onOpenChange} findings={props.findings} jobId={props.jobId} />}
       </DialogContent>
     </Dialog>
   )
 }
 
+/** скачать файл по ссылке без ухода со страницы */
+function fetchFile(url: string) {
+  const a = document.createElement('a')
+  a.href = url
+  a.download = ''
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+}
+
 function DownloadBody({
   onOpenChange,
   findings,
+  jobId,
 }: {
   onOpenChange: (v: boolean) => void
   findings: FindingCard[] | undefined
+  jobId: string | null
 }) {
   const all = findings ?? []
   const fixed = all.filter((f) => f.decision === 'accepted').length
@@ -337,6 +349,7 @@ function DownloadBody({
 
   const [word, setWord] = useState(true)
   const [summary, setSummary] = useState(true)
+  const [pdf, setPdf] = useState(false)
 
   return (
     <>
@@ -355,7 +368,7 @@ function DownloadBody({
           <Checkbox checked={word} onChange={setWord} />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="text-[14px] font-semibold text-ink">Файлы Word с правками и комментариями</p>
-            <p className="text-[12px] text-muted-foreground">{count(fixed || 4, FILES_F)} · правки в режиме рецензирования, замечания на полях</p>
+            <p className="text-[12px] text-muted-foreground">Архив ZIP · все файлы ТЗ, правки в режиме рецензирования, замечания на полях</p>
           </div>
         </label>
         <label className={cn('flex cursor-pointer items-start gap-3 rounded-[14px] border p-3', summary ? 'border-primary/30 bg-accent-soft' : 'border-border')}>
@@ -363,6 +376,13 @@ function DownloadBody({
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="text-[14px] font-semibold text-ink">Сводка замечаний</p>
             <p className="text-[12px] text-muted-foreground">1 файл DOCX · список всех замечаний с основаниями — для письма заказчику</p>
+          </div>
+        </label>
+        <label className={cn('flex cursor-pointer items-start gap-3 rounded-[14px] border p-3', pdf ? 'border-primary/30 bg-accent-soft' : 'border-border')}>
+          <Checkbox checked={pdf} onChange={setPdf} />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="text-[14px] font-semibold text-ink">Сводка в PDF</p>
+            <p className="text-[12px] text-muted-foreground">Тот же отчёт для печати и подписи · собирается 10–30 секунд</p>
           </div>
         </label>
 
@@ -376,12 +396,18 @@ function DownloadBody({
           </DialogClose>
           <Button
             size="pill-sm"
-            disabled={!word && !summary}
+            disabled={!jobId || (!word && !summary && !pdf)}
             onClick={() => {
+              if (!jobId) return
+              const urls = [
+                word && api.reviewZipUrl(jobId),
+                summary && api.reportUrl(jobId, 'docx'),
+                pdf && api.reportUrl(jobId, 'pdf'),
+              ].filter((u): u is string => !!u)
+              // браузер пропускает несколько скачиваний подряд только с паузой между ними
+              urls.forEach((u, i) => setTimeout(() => fetchFile(u), i * 700))
               onOpenChange(false)
-              toast.info('Скачивание результата', {
-                description: 'В демо файлов нет. С бэкендом здесь скачивается ZIP с Word и сводкой.',
-              })
+              toast.success('Скачивание началось', { description: `${urls.length} ${urls.length === 1 ? 'файл' : 'файла'}` })
             }}
           >
             <DownloadIcon className="size-4" />

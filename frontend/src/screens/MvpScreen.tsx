@@ -21,6 +21,7 @@ import { BackIcon, DownloadIcon, FilterIcon, SearchIcon, UploadIcon, XIcon } fro
 import { MvpCompare } from '@/components/mvp/MvpCompare'
 import { MvpDocument } from '@/components/mvp/MvpDocument'
 import { MvpFiles } from '@/components/mvp/MvpFiles'
+import { ResizeHandle, usePanelWidth } from '@/components/mvp/ResizeHandle'
 import { MvpFindingPanel, type FileRemark } from '@/components/mvp/MvpFindingPanel'
 import { DownloadDialog, FixAllDialog, UploadDialog } from '@/components/mvp/MvpModals'
 import { PackageMetaFields, PackageTitle } from '@/components/package/PackageHead'
@@ -156,6 +157,8 @@ function MvpPackage({ id }: { id: string }) {
   const [view, setView] = useState<'document' | 'compare'>('document')
   const [fixOpen, setFixOpen] = useState(false)
   const [dlOpen, setDlOpen] = useState(false)
+  const [filesW, setFilesW] = usePanelWidth('files', 255, 180, 460)
+  const [panelW, setPanelW] = usePanelWidth('panel', 440, 340, 760)
 
   const pkgQ = usePackage(id)
   const pkg = pkgQ.data
@@ -379,7 +382,11 @@ function MvpPackage({ id }: { id: string }) {
               selected={view === 'compare' ? null : fileName}
               onSelect={selectFile}
               onCompare={() => setView('compare')}
+              width={filesW}
             />
+          )}
+          {!wide && (
+            <ResizeHandle width={filesW} onChange={setFilesW} side="left" initial={255} label="Ширина списка файлов" />
           )}
           {view === 'document' && !fileName ? (
             <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-2 rounded-[24px] bg-card px-9 py-6 text-center">
@@ -422,7 +429,11 @@ function MvpPackage({ id }: { id: string }) {
             />
           )}
           {view === 'document' && explicit && explicit.decision !== 'dismissed' && (
+            <ResizeHandle width={panelW} onChange={setPanelW} side="right" initial={440} label="Ширина панели замечания" />
+          )}
+          {view === 'document' && explicit && explicit.decision !== 'dismissed' && (
             <MvpFindingPanel
+              width={panelW}
               finding={explicit}
               index={panelIndex >= 0 ? panelIndex + 1 : null}
               remarks={remarks}
@@ -448,7 +459,7 @@ function MvpPackage({ id }: { id: string }) {
         onApply={applyFixes}
         pending={decision.isPending}
       />
-      <DownloadDialog open={dlOpen} onOpenChange={setDlOpen} findings={all} />
+      <DownloadDialog open={dlOpen} onOpenChange={setDlOpen} findings={all} jobId={jobId} />
     </Frame>
   )
 }

@@ -20,17 +20,20 @@ export function MvpFiles({
   selected,
   onSelect,
   onCompare,
+  width,
 }: {
   files: JobFile[] | undefined
   findings: FindingCard[] | undefined
   selected: string | null
   onSelect: (name: string) => void
   onCompare: () => void
+  /** ширина, которую специалист выставил перетаскиванием */
+  width?: number
 }) {
   const counts = perFileCounts(findings)
 
   return (
-    <aside className="flex h-full min-h-0 w-[255px] shrink-0 flex-col gap-1.5 rounded-[24px] bg-card px-3 pt-[18px] pb-2.5">
+    <aside style={width ? { width } : undefined} className="flex h-full min-h-0 w-[255px] shrink-0 flex-col gap-1.5 rounded-[24px] bg-card px-3 pt-[18px] pb-2.5">
       <div className="flex items-center px-2 pb-2.5">
         <h2 className="text-[15px] leading-[1.5] font-semibold text-ink">Файлы пакета</h2>
       </div>

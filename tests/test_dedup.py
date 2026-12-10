@@ -117,3 +117,36 @@ def test_semantic_repeat_same_place_dropped():
                 evidence=[Evidence(segment_id='w', file='ТЗ.docx', quote='Вес 6 г')], source='llm_judge')
     b = a.model_copy(update={'title': 'Вес — проверка с порчей товара'})
     assert len(clean_findings([a, b], [], {})) == 1
+
+
+def test_same_quotes_conflict_is_noise():
+    """Перчатки, 11.12: «противоречие в длине» между «2 длина Миллиметр >= 230 и <= 260» и «>= 230 и <= 260»."""
+    a, b = seg('a', '2 длина Миллиметр >= 230 и <= 260'), seg('b', '>= 230 и <= 260')
+    f = fnd('text_conflict', 'Противоречие в длине', [a, b], source='llm_judge')
+    f.evidence[0].quote, f.evidence[1].quote = a.text, b.text
+    assert clean_findings([f], [a, b]) == []
+
+
+def test_row_number_quotes_dropped():
+    a, b = seg('a', '10'), seg('b', '11')
+    f = fnd('missing_info', 'Пустые строки', [a, b], source='llm_judge', severity='review')
+    f.evidence[0].quote, f.evidence[1].quote = '10', '11'
+    assert clean_findings([f], [a, b]) == []
+
+
+def test_repeat_from_other_file_dropped():
+    a = seg('a', 'Вес перчатки, 1 штука размером ХS Грамм >= 6')
+    b = seg('b', 'Вес перчатки, 1 штука размером ХS')
+    f = fnd('vague_requirement', 'Вес не по ГОСТ', [a], source='llm_judge')
+    g = fnd('vague_requirement', 'Вес не предусмотрен ГОСТ', [b], source='llm_judge')
+    f.evidence[0].quote, g.evidence[0].quote = a.text, b.text
+    assert len(clean_findings([f, g], [a, b])) == 1
+
+
+def test_gisp_notices_are_different_positions():
+    """Уведомление ГИСП на позицию 1 (≥ 0,18 мм) и на позицию 2 (0,11–0,16 мм) — разные товары."""
+    head = 'Документ сформирован автоматически системой ГИСП Уведомление об отсутствии товара'
+    h1, h2 = seg('h1', head, '22.pdf'), seg('h2', head, '23.pdf')
+    a, b = seg('a', 'толщина >= 0.18', '22.pdf'), seg('b', 'толщина >= 0.11 и <= 0.16', '23.pdf')
+    f = fnd('text_conflict', 'Противоречие в толщине', [a, b], source='llm_judge')
+    assert clean_findings([f], [h1, h2, a, b]) == []

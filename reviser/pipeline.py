@@ -28,6 +28,23 @@ from .report import write_review, write_summary
 log = logging.getLogger('reviser.pipeline')
 
 
+def _byte_copies(paths) -> dict[str, str]:
+    """Файлы с одинаковым содержимым: {имя копии: имя первого такого файла}."""
+    import hashlib
+    seen: dict[str, str] = {}
+    out: dict[str, str] = {}
+    for p in sorted(paths, key=lambda x: (len(Path(x).name), Path(x).name)):
+        try:
+            h = hashlib.md5(Path(p).read_bytes()).hexdigest()
+        except OSError:
+            continue
+        if h in seen:
+            out[Path(p).name] = seen[h]
+        else:
+            seen[h] = Path(p).name
+    return out
+
+
 def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: bool = True,
         norms_online: bool = True, fixes: bool = True, progress=lambda stage: None,
         live: dict | None = None, job_id: str | None = None, reports: bool = True) -> JobResult:
@@ -53,6 +70,15 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
 
     stage('ingest', use_llm=use_llm, files=[safe_file(p) for p in paths])
     segments, statuses, review_src = ingest(paths, out_dir / '_work')
+    # одинаковые файлы («1875new (24).pdf» и «1875new (24) (1).pdf» из ЕИС): проверяем один раз,
+    # иначе копия даёт «противоречия» сама с собой и удваивает замечания
+    copies = _byte_copies(paths)
+    if copies:
+        segments = [s for s in segments if s.file not in copies]
+        for st in statuses:
+            if st.name in copies:
+                st.note = f'копия файла {copies[st.name]}: не проверяется второй раз'
+        stats['copies'] = copies
     from . import config as _cfg
     if use_llm and _cfg.OCR_ENABLED and any(s.status == 'skipped_graphic' for s in statuses):
         from .ocr import ocr_scans                      # сканы -> текст моделью с распознаванием картинок

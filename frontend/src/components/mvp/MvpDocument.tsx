@@ -56,6 +56,7 @@ export function MvpDocument({
   norms,
   selectedId,
   focusSegment,
+  focusTick,
   expanded,
   onToggle,
   onToggleExpand,
@@ -72,6 +73,8 @@ export function MvpDocument({
   /** замечание, открытое в панели справа (вариант А) */
   selectedId: string | null
   focusSegment: string | null
+  /** меняется при каждом «Показать в документе» — прокрутить снова, даже если место то же */
+  focusTick?: number
   /** «Развернуть» — документ на всю ширину, список файлов скрыт */
   expanded: boolean
   onToggle: (findingId: string) => void
@@ -96,16 +99,21 @@ export function MvpDocument({
   const opened = openedIn.file === file?.name ? openedIn.ids : new Set<string>()
   const setOpened = (fn: (prev: Set<string>) => Set<string>) =>
     setOpenedIn((prev) => ({ file: file?.name, ids: fn(prev.file === file?.name ? prev.ids : new Set()) }))
-  const scrolled = useRef<{ segment: string; segments: DocSegment[] } | null>(null)
+  const scrolled = useRef<{ segment: string; segments: DocSegment[]; tick?: number } | null>(null)
 
   // прокрутить к абзацу; если он спрятан в свёрнутой плашке — сначала раскрыть её
   useEffect(() => {
     if (!focusSegment || !segments) return
-    if (scrolled.current?.segment === focusSegment && scrolled.current.segments === segments) return
+    if (
+      scrolled.current?.segment === focusSegment &&
+      scrolled.current.segments === segments &&
+      scrolled.current.tick === focusTick
+    )
+      return
     const root = scroller.current
     const el = root?.querySelector(`[data-segment="${CSS.escape(focusSegment)}"]`)
     if (el) {
-      scrolled.current = { segment: focusSegment, segments }
+      scrolled.current = { segment: focusSegment, segments, tick: focusTick }
       el.scrollIntoView({ block: 'center', behavior: 'smooth' })
       return
     }
@@ -115,7 +123,7 @@ export function MvpDocument({
     const name = file?.name
     if (quiet)
       setOpenedIn((prev) => ({ file: name, ids: new Set([...(prev.file === name ? prev.ids : []), ...quiet]) }))
-  }, [focusSegment, segments, openedIn, file?.name])
+  }, [focusSegment, focusTick, segments, openedIn, file?.name])
 
   const pages = segments?.map((s) => s.page).filter((p): p is number => p != null) ?? []
   const focusPage = segments?.find((s) => s.segment_id === focusSegment)?.page ?? pages[0]
@@ -189,10 +197,10 @@ export function MvpDocument({
         ? 'bg-[#eef9e8]'
         : marks.some(isError)
           ? selected
-            ? 'bg-[#f9d0d1] ring-2 ring-inset ring-error'
+            ? 'bg-[#f9d0d1] ring-2 ring-inset ring-error/45'
             : 'bg-error-soft'
           : selected
-            ? 'bg-[#d9cffc] ring-2 ring-inset ring-primary'
+            ? 'bg-[#d9cffc] ring-2 ring-inset ring-primary/45'
             : 'bg-accent-soft'
 
     // бэкенд отдал строение документа (ZAKUP-110): заголовки, списки, картинки — по типу блока;

@@ -150,7 +150,8 @@ function Header({
 /** MVP-экран пакета (вариант А из Figma «MVP — экраны и A/B»): замечание открывается в панели справа */
 function MvpPackage({ id }: { id: string }) {
   const [params, setParams] = useSearchParams()
-  const [focus, setFocus] = useState<{ file: string; segment: string } | null>(null)
+  // tick — чтобы повторный «Показать в документе» на то же место снова прокручивал
+  const [focus, setFocus] = useState<{ file: string; segment: string; tick?: number } | null>(null)
   const [wide, setWide] = useState(false)
   const [view, setView] = useState<'document' | 'compare'>('document')
   const [fixOpen, setFixOpen] = useState(false)
@@ -264,7 +265,7 @@ function MvpPackage({ id }: { id: string }) {
 
   function openPlace(w: WrittenPlace) {
     update({ file: w.file })
-    setFocus({ file: w.file, segment: w.segment_id })
+    setFocus({ file: w.file, segment: w.segment_id, tick: Date.now() })
   }
 
   // отмена: вернуть замечания в «открытые»
@@ -411,6 +412,7 @@ function MvpPackage({ id }: { id: string }) {
               norms={normsQ.data?.items}
               selectedId={explicit?.finding_id ?? null}
               focusSegment={focusSegment}
+              focusTick={focus?.tick}
               expanded={wide}
               onToggle={toggle}
               onToggleExpand={() => setWide((v) => !v)}

@@ -106,7 +106,7 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
 
     stage('report')
     review_files = write_review(job, segments, review_src, out_dir / 'review')
-    summary = write_summary(job, out_dir / 'report.docx')
+    summary = write_summary(job, out_dir / 'report.docx', segments)
     job.downloads = {'report_docx': str(summary), 'review': [str(p) for p in review_files]}
     stats['seconds_total'] = time.perf_counter() - t0
     job.stats = stats

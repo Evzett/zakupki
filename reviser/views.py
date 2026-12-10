@@ -334,8 +334,9 @@ class ExportOptions:
     fixes: bool = True
     dismissed: bool = False
 
-    def key(self, dec: dict) -> str:
-        raw = json.dumps([self.__dict__, sorted((k, v['decision']) for k, v in dec.items())], ensure_ascii=False)
+    def key(self, dec: dict, meta: dict | None = None) -> str:
+        raw = json.dumps([self.__dict__, sorted((k, v['decision']) for k, v in dec.items()), meta or {}],
+                         ensure_ascii=False, default=str)
         return hashlib.sha1(raw.encode()).hexdigest()[:12]
 
 
@@ -376,11 +377,20 @@ def preview(ld: Loaded, pkg: dict, dec: dict, opt: ExportOptions) -> dict:
             'rows': rows, 'options': opt.__dict__}
 
 
-def export(ld: Loaded, dec: dict, opt: ExportOptions) -> Path:
-    """Собрать report.docx и review/ под текущие решения; кэш — по хешу параметров и решений."""
+def scope_text(opt: ExportOptions) -> str:
+    parts = [x for x, on in (('ошибки', opt.errors), ('предупреждения и «на проверку»', opt.review),
+                             ('готовые правки', opt.fixes), ('отклонённые «не ошибка»', opt.dismissed)) if on]
+    return ', '.join(parts) or 'ничего не выбрано'
+
+
+def export(ld: Loaded, dec: dict, opt: ExportOptions, meta: dict | None = None) -> Path:
+    """Собрать report.docx и review/ под текущие решения; кэш — по хешу параметров, решений и шапки отчёта.
+
+    meta — шапка сводного отчёта из пакета: title, purchase_number, customer, checked_at.
+    """
     from .report import write_review, write_summary
 
-    d = ld.out / 'exports' / opt.key(dec)
+    d = ld.out / 'exports' / opt.key(dec, meta)
     if (d / 'report.docx').exists():
         return d
     rsp = ld.out / 'review_src.json'
@@ -388,5 +398,5 @@ def export(ld: Loaded, dec: dict, opt: ExportOptions) -> Path:
     res = selected(ld.result, dec, opt)
     d.mkdir(parents=True, exist_ok=True)
     write_review(res, ld.segments, review_src, d / 'review')
-    write_summary(res, d / 'report.docx')
+    write_summary(res, d / 'report.docx', ld.segments, {**(meta or {}), 'scope': scope_text(opt)})
     return d

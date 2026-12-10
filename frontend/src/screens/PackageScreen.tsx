@@ -17,6 +17,7 @@ import { BackIcon, DownloadIcon } from '@/components/icons'
 import { DocumentView, type FindingMode } from '@/components/package/DocumentView'
 import { FilesList } from '@/components/package/FilesList'
 import { FindingsPanel } from '@/components/package/FindingsPanel'
+import { ReportDownloads } from '@/components/package/ReportDownloads'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import {
@@ -410,7 +411,8 @@ export function PackageScreen() {
       <TabsContent value="document" className="flex min-h-0 flex-1 flex-col">
         {jobId ? <DocumentTab pkg={pkg} jobId={jobId} /> : <NotReady pkg={pkg} />}
       </TabsContent>
-      {TABS.slice(1).map((t) => (
+      <TabsContent value="report">{jobId ? <ReportDownloads jobId={jobId} /> : <NotReady pkg={pkg} />}</TabsContent>
+      {TABS.slice(1, -1).map((t) => (
         <TabsContent key={t.id} value={t.id}>
           <div className="rounded-3xl bg-card px-8 py-10 text-[14px] text-muted-foreground">
             Вкладка «{t.label}» ещё не свёрстана.

@@ -405,6 +405,7 @@ export const mockApi: Api = {
     return wait({ finding: f, package: recount() })
   },
   reviewZipUrl: () => null,
+  reportUrl: () => null,
   eisStats: (q) => wait(eis.stats(q)),
   eisNotices: (q) => wait(eis.notices(q, EIS_PER_PAGE)),
 }

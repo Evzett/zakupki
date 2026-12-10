@@ -150,14 +150,30 @@ def have_converter() -> bool:
     return bool(find_soffice()) or have_msword()
 
 
-def convert_doc(path: Path, out_dir: Path) -> Path | None:
+def soffice_convert(path: Path, out_dir: Path, fmt: str, timeout: int = 180, isolated: bool = False) -> Path | None:
+    """soffice --headless --convert-to {fmt}: .doc -> .docx при разборе, отчёт .docx -> .pdf (ZAKUP-23).
+
+    isolated — свой временный профиль LibreOffice на вызов: нужен для PDF отчёта, который могут скачивать
+    одновременно; разбор .doc идёт по умолчанию, с общим профилем (см. 2f0e69c).
+    None — LibreOffice не установлен или не создал файл; сбой процесса — исключение subprocess.
+    """
     soffice = find_soffice()
     if not soffice:
         return None
-    subprocess.run([soffice, '--headless', '--convert-to', 'docx', '--outdir', str(out_dir), str(path)],
-                   check=True, capture_output=True, timeout=180)
-    out = out_dir / (path.stem + '.docx')
+    profile = Path(tempfile.mkdtemp(prefix='lo_', dir=out_dir)).resolve() if isolated else None
+    env = [f'-env:UserInstallation={profile.as_uri()}'] if profile else []
+    try:
+        subprocess.run([soffice, *env, '--headless', '--convert-to', fmt, '--outdir', str(out_dir), str(path)],
+                       check=True, capture_output=True, timeout=timeout)
+    finally:
+        if profile:
+            shutil.rmtree(profile, ignore_errors=True)
+    out = out_dir / (path.stem + '.' + fmt.split(':')[0])
     return out if out.exists() else None
+
+
+def convert_doc(path: Path, out_dir: Path) -> Path | None:
+    return soffice_convert(path, out_dir, 'docx')
 
 
 _WORD_PS = r"""

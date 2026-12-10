@@ -8,6 +8,7 @@ POST /api/jobs                  multipart files[] (+ model, use_llm) -> {"job_id
 POST /api/demo                  проверка демо-пакета (REVISER_DEMO_DIR) -> {"job_id", "package_id"}
 GET  /api/jobs/{id}             -> {"stage", "steps", "result": JobResult | null, "error", "files_in", "package_id"}
 GET  /api/jobs/{id}/report.docx сводный отчёт (?errors=&review=&fixes=&dismissed= — что включить)
+GET  /api/jobs/{id}/report.pdf  тот же отчёт в PDF через LibreOffice (те же параметры; нет LibreOffice — 503)
 GET  /api/jobs/{id}/review.zip  все рецензированные .docx (те же параметры)
 GET  /api/jobs/{id}/review/{n}  один рецензированный .docx
 GET  /api/eis/stats             статистика по выгрузке ЕИС (reviser/eis/stats.py), для экрана «Аналитика ЕИС»
@@ -147,6 +148,11 @@ def get_job(job_id: str):
 @app.get('/api/jobs/{job_id}/report.docx')
 def report(job_id: str, errors: int = 1, review: int = 1, fixes: int = 1, dismissed: int = 0):
     return packages.report_response(job_id, errors=errors, review=review, fixes=fixes, dismissed=dismissed)
+
+
+@app.get('/api/jobs/{job_id}/report.pdf')
+def report_pdf(job_id: str, errors: int = 1, review: int = 1, fixes: int = 1, dismissed: int = 0):
+    return packages.report_pdf_response(job_id, errors=errors, review=review, fixes=fixes, dismissed=dismissed)
 
 
 @app.get('/api/jobs/{job_id}/review/{name}')

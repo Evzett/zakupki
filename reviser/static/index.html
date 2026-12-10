@@ -227,6 +227,7 @@ function render(res, review) {
   ].map(([c,v,l]) => `<div class="kpi ${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
 
   $('#dl').innerHTML = `<a href="/api/jobs/${job}/report.docx"><button class="primary">Отчёт .docx</button></a>` +
+    `<a href="/api/jobs/${job}/report.pdf"><button class="ghost">Отчёт .pdf</button></a>` +
     (review.length ? `<a href="/api/jobs/${job}/review.zip"><button class="ghost">Файлы с комментариями (${review.length})</button></a>` : '');
 
   const types = [...new Set(F.map(f => f.type))];

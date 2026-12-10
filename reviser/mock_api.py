@@ -556,6 +556,27 @@ def report(job_id: str, errors: int = 1, review: int = 1, fixes: int = 1, dismis
                        f'Отчёт ревизора — {title}.docx', DOCX)
 
 
+@app.get('/api/jobs/{job_id}/report.pdf')
+def report_pdf(job_id: str, errors: int = 1, review: int = 1, fixes: int = 1, dismissed: int = 0):
+    """Как в настоящем API: тот же .docx через LibreOffice; без LibreOffice — 503."""
+    import tempfile
+
+    from .ingest import soffice_convert
+    j = _done(job_id)
+    title = S['packages'].get(j['package_id'], {}).get('title', 'пакет')
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / 'report.docx'
+        src.write_bytes(_docx(f'Отчёт ревизора — {title}', _rows(job_id, errors, review, dismissed)))
+        try:
+            pdf = soffice_convert(src, Path(tmp), 'pdf', timeout=120, isolated=True)
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(503, f'LibreOffice не сконвертировал отчёт: {e}') from e
+        if pdf is None:
+            raise HTTPException(503, 'LibreOffice не установлен — PDF недоступен, скачайте .docx')
+        data = pdf.read_bytes()
+    return _attachment(data, f'Отчёт ревизора — {title}.pdf', 'application/pdf')
+
+
 @app.get('/api/jobs/{job_id}/review/{name}')
 def review_one(job_id: str, name: str, errors: int = 1, review: int = 1, fixes: int = 1, dismissed: int = 0):
     _done(job_id)

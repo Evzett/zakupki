@@ -43,6 +43,8 @@ export interface Api {
   checkPackage(id: string): Promise<{ job_id: string }>
   /** Ссылка на ZIP с рецензированными Word-файлами; null — скачать нельзя (демо-данные) */
   reviewZipUrl(jobId: string): string | null
+  /** Ссылка на сводный отчёт (DOCX или PDF); null — скачать нельзя (демо-данные) */
+  reportUrl(jobId: string, format: 'docx' | 'pdf'): string | null
   /** Аналитика ЕИС: цифры по выгрузке закупок */
   eisStats(q: EisQuery): Promise<EisStats>
   /** Закупки выгрузки по типу ошибки или заказчику */
@@ -116,6 +118,7 @@ const httpApi: Api = {
   },
   checkPackage: (id) => request(`/packages/${enc(id)}/check`, { method: 'POST', body: JSON.stringify({ mode: 'full' }) }),
   reviewZipUrl: (jobId) => `/api/jobs/${enc(jobId)}/review.zip`,
+  reportUrl: (jobId, format) => `/api/jobs/${enc(jobId)}/report.${format}`,
   eisStats: (q) => request(`/eis/stats${qs({ year: q.year, method: q.method })}`),
   eisNotices: (q) =>
     request(

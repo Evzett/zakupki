@@ -134,6 +134,20 @@ def test_norms_and_report(client, checked):
     assert set(n['counts']) >= {'total', 'bad', 'not_found', 'active'}
     r = client.get(f'/api/jobs/{checked["jid"]}/report.docx')
     assert r.status_code == 200 and r.content[:2] == b'PK'
+    from docx import Document
+    title = client.get(f'/api/packages/{checked["pid"]}').json()['title']
+    assert Document(io.BytesIO(r.content)).paragraphs[1].text == title   # шапка отчёта — из пакета
+
+
+def test_report_pdf(client, checked):
+    from reviser.ingest import find_soffice
+    r = client.get(f'/api/jobs/{checked["jid"]}/report.pdf')
+    if not find_soffice():
+        assert r.status_code == 503 and 'LibreOffice' in r.json()['detail']
+        return
+    assert r.status_code == 200, r.text
+    assert r.content[:5] == b'%PDF-' and r.headers['content-type'] == 'application/pdf'
+    assert '.pdf' in r.headers['content-disposition']
 
 
 def test_return_and_patch(client, checked):

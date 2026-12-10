@@ -351,13 +351,21 @@ SQLite, файл `data/app/reviser.sqlite` (путь — переменная `R
 ```
 GET /api/jobs/{id}/review.zip?errors=1&review=1&fixes=1&dismissed=0
 GET /api/jobs/{id}/report.docx?errors=1&review=1&dismissed=0
+GET /api/jobs/{id}/report.pdf?errors=1&review=1&dismissed=0
 ```
 - `fixes=1` — проверенные правки (`verified=true`) по замечаниям со статусом `accepted` (или всем открытым, если
   решений ещё не было) кладутся исправлениями Word (`w:ins / w:del`, `fix.apply_tracked_change`);
 - `dismissed=0` — замечания «не ошибка» не попадают ни в комментарии, ни в отчёт;
 - файлы строим заново по текущим решениям, кешируем по хешу параметров и решений.
 
-Имена: `Рецензия — {title}.zip`, `Отчёт ревизора — {title}.docx`. Каждое скачивание — событие в `events`.
+- сводный отчёт (ZAKUP-23) — шаблон `docxtpl` `reviser/templates/report.docx`: шапка (закупка, заказчик, дата,
+  файлы пакета), сводка по типам × severity, таблица противоречий «цитата А | цитата Б | расчёт | рекомендация»,
+  таблица НПА «статус, замена, ссылка», блок «Не удалось проверить» (сканы, НПА без статуса, откат на правила).
+  Оформление правится в Word прямо в шаблоне, теги `{{ }}` / `{%tr %}` / `{%p %}` не трогать; данные —
+  `report.summary_context()`. Исходная разметка шаблона — `scripts/make_report_template.py`;
+- PDF — `soffice --headless --convert-to pdf` из того же .docx, кешируется рядом с ним; нет LibreOffice — `503`.
+
+Имена: `Рецензия — {title}.zip`, `Отчёт ревизора — {title}.docx` / `.pdf`. Каждое скачивание — событие в `events`.
 
 ### 4.9 Аналитика ЕИС — экран 08 (P1, задача ZAKUP-84)
 

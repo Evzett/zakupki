@@ -25,6 +25,7 @@ SPEC = {
     ('POST', '/api/jobs/{}/findings/{}/decision'), ('GET', '/api/jobs/{}/matrix'),
     ('GET', '/api/etalons'), ('GET', '/api/jobs/{}/etalon'), ('GET', '/api/jobs/{}/norms'),
     ('GET', '/api/jobs/{}/report/preview'), ('GET', '/api/jobs/{}/review.zip'), ('GET', '/api/jobs/{}/report.docx'),
+    ('GET', '/api/jobs/{}/report.pdf'),
     ('GET', '/api/eis/stats'), ('GET', '/api/eis/notices'), ('GET', '/api/health'),
 }
 # Есть в ТЗ и в моке, но ещё нет в настоящем API. Когда ручку сделают — тест упадёт: убрать её отсюда.

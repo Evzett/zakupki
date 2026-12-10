@@ -1,4 +1,4 @@
-"""Выходные документы: исходные .docx с настоящими комментариями Word + сводный отчёт .docx.
+"""Выходные документы: исходные .docx с настоящими комментариями Word + сводный отчёт .docx/.pdf (docxtpl).
 
 Комментарии — через python-docx >= 1.2 (Document.add_comment): библиотека сама создаёт comments.xml,
 связи и якоря commentRangeStart/End, остальная разметка не трогается. Якорим на весь абзац.
@@ -8,15 +8,15 @@ from __future__ import annotations
 
 import shutil
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 from docx import Document
-from docx.shared import Pt
 from docx.table import _Cell
 
 from .contracts import Finding, JobResult, Segment
 from .fix import apply_fixes, apply_tracked_change, build_fixes, fix_text
-from .texts import SEV_RU, TYPE_RU, sources_text
+from .texts import SEV_RU, TYPE_RU, card_title, short_file, sources, sources_text, where
 
 
 
@@ -97,42 +97,207 @@ def write_review(result: JobResult, segments: list[Segment], review_src: dict[st
     return written
 
 
-def write_summary(result: JobResult, path: Path) -> Path:
-    doc = Document()
-    doc.styles['Normal'].font.size = Pt(10)
-    doc.add_heading('Отчёт ИИ-ревизора по пакету ТЗ', 0)
-    doc.add_paragraph('Файлы: ' + '; '.join(f'{f.name} — {f.status}' + (f' ({f.note})' if f.note else '') for f in result.files))
-    errs = sum(f.severity == 'error' for f in result.findings)
-    doc.add_paragraph(f'Замечаний: {len(result.findings)} (ошибок {errs}). НПА найдено: {len(result.norms)}. '
-                      f'Время проверки: {result.stats.get("seconds_total", 0):.1f} с.')
+# ---------- сводный отчёт (ZAKUP-23): шаблон docxtpl -> .docx, LibreOffice -> .pdf ----------
+
+TEMPLATE = Path(__file__).resolve().parent / 'templates' / 'report.docx'   # исходник: scripts/make_report_template.py
+
+SEV_COLOR = {'error': 'E5484D', 'warning': 'B7791F', 'review': '7B5CF0'}
+NORM_RU = {'active': 'действует', 'cancelled': 'отменён', 'replaced': 'заменён', 'not_found': 'не найден',
+           'unchecked': 'не проверен'}
+NORM_COLOR = {'active': '2F855A', 'cancelled': 'E5484D', 'replaced': 'E5484D', 'not_found': 'B7791F',
+              'unchecked': '80868F'}
+FILE_RU = {'parsed': 'прочитан', 'converted': 'прочитан (сконвертирован)', 'skipped_graphic': 'скан — текста нет',
+           'failed': 'не открылся'}
+_NORM_RANK = {'cancelled': 0, 'replaced': 0, 'not_found': 1, 'unchecked': 2, 'active': 3}
+
+
+def _rt(text: str = '', **kw):
+    from docxtpl import RichText
+    rt = RichText()
+    if text:
+        rt.add(text, **kw)
+    return rt
+
+
+def _date(v) -> str:
+    if not v:
+        return '—'
+    if isinstance(v, str):
+        try:
+            v = datetime.fromisoformat(v)
+        except ValueError:
+            return v
+    return v.strftime('%d.%m.%Y %H:%M') if isinstance(v, datetime) else v.strftime('%d.%m.%Y')
+
+
+def _quote(tpl, e, segs: dict[str, Segment]):
+    if e is None:
+        return _rt('—', color='80868F')
+    rt = _rt(f'«{e.quote[:400]}»')
+    w = where(segs.get(e.segment_id), e.section)
+    rt.add('\n' + short_file(e.file) + (f', {w}' if w else ''), color='80868F', size=16)
+    return rt
+
+
+def _recommendation(tpl, f: Finding, norms):
+    rt = _rt(f.recommendation)
+    sep = '\n\n' if f.recommendation else ''
+    if f.fixes:
+        rt.add(sep + fix_text(f), bold=True)
+        sep = '\n\n'
+    links = [x for x in sources(f, norms) if x['kind'] in ('law', 'norm', 'fas')][:3]
+    if links:
+        rt.add(sep + 'Основание: ', color='80868F', size=16)
+        for i, x in enumerate(links):
+            if i:
+                rt.add('; ', color='80868F', size=16)
+            if x.get('url'):
+                rt.add(x['title'], url_id=tpl.build_url_id(x['url']), color='7B5CF0', underline=True, size=16)
+            else:
+                rt.add(x['title'], color='80868F', size=16)
+    return rt
+
+
+def _unchecked(result: JobResult) -> list[str]:
+    out = []
+    for f in result.files:
+        if f.status == 'skipped_graphic':
+            out.append(f'«{f.name}» — скан или картинка без текстового слоя: сверьте вручную.')
+        elif f.status == 'failed':
+            out.append(f'«{f.name}» — файл не открылся' + (f' ({f.note})' if f.note else '') + '.')
+    by = defaultdict(list)
+    for n in result.norms:
+        by[n.status].append(n.code)
+    if by['unchecked']:
+        out.append('Статус не проверялся (нет сети и кэша справочника): ' + ', '.join(sorted(by['unchecked'])) + '.')
+    if by['not_found']:
+        out.append('Не нашли в справочнике — проверьте обозначение: ' + ', '.join(sorted(by['not_found'])) + '.')
     fb = result.stats.get('extract_fallback')
     if fb:
-        doc.add_paragraph(f'Внимание: LLM не ответил вовремя ({fb.get("reason")}), часть требований '
-                          f'({fb.get("rule_requirements", 0)} из {fb.get("segments", 0)} сегментов) извлечена правилами.')
-    doc.add_heading('Противоречия и замечания', 1)
-    t = doc.add_table(rows=1, cols=5)
-    t.style = 'Table Grid'
-    for c, h in zip(t.rows[0].cells, ('Тип', 'Цитата А', 'Цитата Б', 'Расчёт', 'Рекомендация')):
-        c.text = h
-    for f in result.findings:
-        row = t.add_row().cells
-        row[0].text = f'{TYPE_RU.get(f.type, f.type)} ({SEV_RU[f.severity]})\n{f.title}'
-        for i in (0, 1):
-            if i < len(f.evidence):
-                e = f.evidence[i]
-                row[1 + i].text = f'«{e.quote[:250]}»\n{e.file}'
-        row[3].text = f.calculation
-        basis = sources_text(f, result.norms)
-        row[4].text = (f.recommendation + (f'\n\n{fix_text(f)}' if f.fixes else '')
-                       + (f'\n\n{basis}' if basis else ''))
-    doc.add_heading('Нормативные документы', 1)
-    t = doc.add_table(rows=1, cols=4)
-    t.style = 'Table Grid'
-    for c, h in zip(t.rows[0].cells, ('Документ', 'Статус', 'Упоминаний', 'Примечание / источник')):
-        c.text = h
-    for n in sorted(result.norms, key=lambda n: (n.status in ('active', 'unchecked'), n.code)):
-        row = t.add_row().cells
-        row[0].text, row[1].text, row[2].text = n.code, n.status, str(len(n.mentions))
-        row[3].text = ' '.join(x for x in (n.note or '', n.replaced_by or '', n.source_url or '') if x)
-    doc.save(str(path))
+        out.append(f'Языковая модель не ответила вовремя ({fb.get("reason")}): требования из '
+                   f'{fb.get("rule_requirements", 0)} из {fb.get("segments", 0)} фрагментов извлечены правилами, '
+                   f'часть числовых противоречий могла не найтись.')
+    return out
+
+
+def summary_context(tpl, result: JobResult, segments: list[Segment] | None = None, meta: dict | None = None) -> dict:
+    """Данные для шаблона templates/report.docx: шапка, сводка, противоречия, НПА, «не удалось проверить»."""
+    meta = meta or {}
+    segs = {s.segment_id: s for s in segments or []}
+    findings = result.findings
+
+    files = [{'name': f.name, 'segments': f.segments or '—', 'note': f.note,
+              'status': _rt(FILE_RU.get(f.status, f.status),
+                            color='E5484D' if f.status == 'failed' else 'B7791F' if f.status == 'skipped_graphic' else None)}
+             for f in result.files]
+
+    by = defaultdict(lambda: {'error': 0, 'warning': 0, 'review': 0})
+    for f in findings:
+        by[f.type][f.severity] += 1
+    by_type = sorted(({'name': TYPE_RU.get(k, k), **v, 'total': sum(v.values())} for k, v in by.items()),
+                     key=lambda r: (-r['error'], -r['total'], r['name']))
+    totals = {k: sum(r[k] for r in by_type) for k in ('error', 'warning', 'review', 'total')}
+
+    head = _rt()
+    if findings:
+        head.add(f'Замечаний: {len(findings)}', bold=True)
+        parts = [(totals['error'], 'ошибок', 'error'), (totals['warning'], 'предупреждений', 'warning'),
+                 (totals['review'], 'на проверку', 'review')]
+        head.add(' — ')
+        for i, (n, label, sev) in enumerate(p for p in parts if p[0]):
+            head.add((', ' if i else '') + f'{label} {n}', color=SEV_COLOR[sev], bold=sev == 'error')
+        head.add('. ')
+    else:
+        head.add('Замечаний нет. ', bold=True)
+    bad = sum(n.status in ('cancelled', 'replaced') for n in result.norms)
+    head.add(f'НПА в пакете: {len(result.norms)}' + (f', из них недействующих {bad}' if bad else '') + '.')
+
+    rows = []
+    for n, f in enumerate(findings, 1):
+        issue = _rt(f'{TYPE_RU.get(f.type, f.type)} · {SEV_RU[f.severity]}', bold=True, color=SEV_COLOR[f.severity],
+                    size=17)
+        issue.add('\n' + card_title(f))
+        ev = f.evidence
+        rows.append({'n': n, 'issue': issue, 'calculation': f.calculation or '—',
+                     'quote_a': _quote(tpl, ev[0] if ev else None, segs),
+                     'quote_b': _quote(tpl, ev[1] if len(ev) > 1 else None, segs),
+                     'recommendation': _recommendation(tpl, f, result.norms)})
+
+    norms = []
+    for nr in sorted(result.norms, key=lambda n: (_NORM_RANK.get(n.status, 9), n.code)):
+        places = []
+        for sid in nr.mentions:
+            s = segs.get(sid)
+            if s:
+                w = where(s)
+                places.append(short_file(s.file) + (f', {w}' if w else ''))
+        places = list(dict.fromkeys(places))
+        if nr.status == 'replaced':
+            action = f'заменить на {nr.replaced_by}' if nr.replaced_by else 'заменить действующим документом'
+        elif nr.status == 'cancelled':
+            action = 'убрать ссылку или заменить действующим' + (f' ({nr.replaced_by})' if nr.replaced_by else '')
+        elif nr.status == 'not_found':
+            action = 'проверьте обозначение и год редакции'
+        else:
+            action = '—'
+        if nr.note and nr.status != 'active':
+            action += f'. {nr.note}'
+        link = (_rt(nr.source_url.split('//')[-1][:45], url_id=tpl.build_url_id(nr.source_url), color='7B5CF0',
+                    underline=True) if nr.source_url else _rt('—', color='80868F'))
+        norms.append({'code': nr.code, 'action': action, 'link': link,
+                      'status': _rt(NORM_RU.get(nr.status, nr.status), color=NORM_COLOR.get(nr.status), bold=True),
+                      'mentions': '; '.join(places[:4]) + (f' и ещё {len(places) - 4}' if len(places) > 4 else '')
+                                  or '—'})
+
+    checked = sum(f.status in ('parsed', 'converted') for f in result.files)
+    title = meta.get('title') or (f'Пакет из {len(result.files)} файлов' if result.files else 'Пакет ТЗ')
+    secs = result.stats.get('seconds_total')
+    return {'title': title,
+            'purchase': f'№ {meta["purchase_number"]}' if meta.get('purchase_number') else 'номер не найден',
+            'customer': meta.get('customer') or '—',
+            'checked': _date(meta.get('checked_at')) + (f' · {secs:.0f} с' if secs else '')
+                       + f' · прочитано файлов {checked} из {len(result.files)}',
+            'date': _date(datetime.now()),
+            'scope': meta.get('scope') or 'все замечания',
+            'files': files, 'headline': head, 'by_type': by_type, 'totals': totals,
+            'findings': rows, 'norms': norms, 'unchecked': [_rt(x) for x in _unchecked(result)]}
+
+
+def write_summary(result: JobResult, path: Path, segments: list[Segment] | None = None,
+                  meta: dict | None = None) -> Path:
+    """Сводный отчёт .docx по шаблону templates/report.docx (оформление правится в Word, не в коде)."""
+    from docxtpl import DocxTemplate
+    tpl = DocxTemplate(str(TEMPLATE))
+    tpl.render(summary_context(tpl, result, segments, meta), autoescape=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tpl.save(str(path))
     return path
+
+
+class PdfUnavailable(RuntimeError):
+    """Нет LibreOffice или он не смог сконвертировать — PDF не будет, .docx остаётся."""
+
+
+def write_pdf(docx_path: Path) -> Path:
+    """Тот же отчёт в PDF: soffice --headless --convert-to pdf; кладём рядом с .docx."""
+    import subprocess
+    import tempfile
+
+    from .ingest import soffice_convert
+
+    dst = docx_path.with_suffix('.pdf')
+    if dst.exists() and dst.stat().st_mtime >= docx_path.stat().st_mtime:
+        return dst
+    # во временную папку и атомарный rename: два одновременных скачивания не отдадут недописанный файл
+    tmp = Path(tempfile.mkdtemp(prefix='pdf_', dir=docx_path.parent))
+    try:
+        try:
+            out = soffice_convert(docx_path, tmp, 'pdf', timeout=120, isolated=True)
+        except (OSError, subprocess.SubprocessError) as e:
+            raise PdfUnavailable(f'LibreOffice не сконвертировал отчёт: {e}') from e
+        if out is None:
+            raise PdfUnavailable('LibreOffice не установлен — PDF недоступен, скачайте .docx')
+        out.replace(dst)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return dst

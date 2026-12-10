@@ -540,7 +540,10 @@ def report_preview(jid: str, errors: int = 1, review: int = 1, fixes: int = 1, d
 
 def export_dir(jid: str, errors: int = 1, review: int = 1, fixes: int = 1, dismissed: int = 0) -> tuple[dict, Path]:
     j, ld = _done(jid)
-    return j, views.export(ld, store.decisions(jid), _opt(errors, review, fixes, dismissed))
+    p = _pkg(j['package_id'])
+    meta = {'title': p['title'], 'purchase_number': p.get('purchase_number'), 'customer': p.get('customer'),
+            'checked_at': j.get('finished_at')}
+    return j, views.export(ld, store.decisions(jid), _opt(errors, review, fixes, dismissed), meta)
 
 
 def _fname(s: str) -> str:
@@ -552,6 +555,20 @@ def report_response(jid: str, **opt) -> FileResponse:
     title = _pkg(j['package_id'])['title']
     store.log('download', j['package_id'], jid, what='report.docx', **opt)
     return FileResponse(d / 'report.docx', filename=f'Отчёт ревизора — {_fname(title)}.docx')
+
+
+def report_pdf_response(jid: str, **opt) -> FileResponse:
+    """Тот же сводный отчёт в PDF (LibreOffice из того же .docx); без LibreOffice — 503, .docx остаётся."""
+    from .report import PdfUnavailable, write_pdf
+
+    j, d = export_dir(jid, **opt)
+    title = _pkg(j['package_id'])['title']
+    try:
+        pdf = write_pdf(d / 'report.docx')
+    except PdfUnavailable as e:
+        raise HTTPException(503, str(e)) from e
+    store.log('download', j['package_id'], jid, what='report.pdf', **opt)
+    return FileResponse(pdf, filename=f'Отчёт ревизора — {_fname(title)}.pdf', media_type='application/pdf')
 
 
 def review_zip_response(jid: str, **opt) -> FileResponse:

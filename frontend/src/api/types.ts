@@ -28,6 +28,8 @@ export interface PackageItem {
   updated_at: string
 }
 
+export type PackagePatch = Partial<Pick<PackageItem, 'title' | 'purchase_number' | 'customer'>>
+
 export interface PackagesQuery {
   status?: string
   customer?: string

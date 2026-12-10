@@ -22,6 +22,7 @@ import { MvpDocument } from '@/components/mvp/MvpDocument'
 import { MvpFiles } from '@/components/mvp/MvpFiles'
 import { MvpFindingPanel, type FileRemark } from '@/components/mvp/MvpFindingPanel'
 import { DownloadDialog, FixAllDialog, UploadDialog } from '@/components/mvp/MvpModals'
+import { PackageMetaFields, PackageTitle } from '@/components/package/PackageHead'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -118,7 +119,7 @@ function Header({
           Все пакеты
         </Link>
         <div className="flex min-w-0 items-center gap-3">
-          <h1 className="truncate text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] text-ink">{pkg.title}</h1>
+          <PackageTitle pkg={pkg} />
           <StatusBadge
             status={pkg.status}
             label={{ has_errors: 'Есть замечания', returned: 'Замечания выгружены', clean: 'Без замечаний' }[pkg.status as string] ?? pkg.status_ru}
@@ -128,8 +129,7 @@ function Header({
           />
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-          <Info label="Закупка" value={pkg.purchase_number ? `№ ${pkg.purchase_number}` : 'номер не найден'} />
-          <Info label="Заказчик" value={pkg.customer ?? '—'} />
+          <PackageMetaFields pkg={pkg} />
           <Info label="Файлов" value={String(pkg.files_count)} />
           {pkg.checked_at && <Info label="Проверено" value={formatDateTime(pkg.checked_at, ' в ')} />}
         </div>

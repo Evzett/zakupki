@@ -18,6 +18,7 @@ import { DocumentView, type FindingMode } from '@/components/package/DocumentVie
 import { FilesList } from '@/components/package/FilesList'
 import { FindingsPanel } from '@/components/package/FindingsPanel'
 import { ReportDownloads } from '@/components/package/ReportDownloads'
+import { PackageMetaFields, PackageTitle } from '@/components/package/PackageHead'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import {
@@ -122,12 +123,11 @@ function Header({ pkg, jobId }: { pkg: PackageDetail; jobId: string | null }) {
           Все пакеты
         </Link>
         <div className="flex min-w-0 items-center gap-3">
-          <h1 className="truncate text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] text-ink">{pkg.title}</h1>
+          <PackageTitle pkg={pkg} />
           <StatusBadge status={pkg.status} label={pkg.status_ru} dot={false} />
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-          <Info label="Закупка" value={pkg.purchase_number ? `№ ${pkg.purchase_number}` : 'номер не найден'} />
-          <Info label="Заказчик" value={pkg.customer ?? '—'} />
+          <PackageMetaFields pkg={pkg} />
           <Info label="Файлов" value={String(pkg.files_count)} />
           {pkg.checked_at && <Info label="Проверено" value={formatDateTime(pkg.checked_at, ' в ')} />}
         </div>

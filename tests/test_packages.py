@@ -156,8 +156,17 @@ def test_return_and_patch(client, checked):
     p = client.patch(f'/api/packages/{pid}', json={'title': 'Котельная и ЛОС, пос. Хета'}).json()
     assert p['title'] == 'Котельная и ЛОС, пос. Хета' and p['status'] == 'returned'
     assert client.patch(f'/api/packages/{pid}', json={'purchase_number': '123'}).status_code == 400
-    kinds = [e['kind'] for e in client.get(f'/api/packages/{pid}').json()['history']]
-    assert {'uploaded', 'check_started', 'check_done', 'returned'} <= set(kinds)
+    assert client.patch(f'/api/packages/{pid}', json={'title': '  '}).status_code == 400
+    p = client.patch(f'/api/packages/{pid}', json={'purchase_number': '№ 0119200000126004512 ',
+                                                   'customer': ' КГКУ «УКС» '}).json()
+    assert p['purchase_number'] == '0119200000126004512' and p['customer'] == 'КГКУ «УКС»'
+    assert client.patch(f'/api/packages/{pid}', json={'customer': ''}).json()['customer'] is None
+    listed = client.get('/api/packages', params={'q': '0119200000126004512'}).json()['items']
+    assert [x['title'] for x in listed] == ['Котельная и ЛОС, пос. Хета']
+    history = client.get(f'/api/packages/{pid}').json()['history']
+    assert {'uploaded', 'check_started', 'check_done', 'returned', 'edited'} <= {e['kind'] for e in history}
+    edits = [e['payload'] for e in history if e['kind'] == 'edited']
+    assert edits[-1] == {'customer': {'old': 'КГКУ «УКС»', 'new': None}}
 
 
 def test_restart_marks_interrupted_jobs_failed(checked):

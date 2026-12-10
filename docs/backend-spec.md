@@ -149,7 +149,7 @@ SQLite, файл `data/app/reviser.sqlite` (путь — переменная `R
 
 `GET /api/packages/filters` — значения для выпадающих списков: заказчики и объекты, которые встречаются в базе.
 
-`PATCH /api/packages/{id}` — поправить `title`, `customer`, `purchase_number`, `object_type`.
+`PATCH /api/packages/{id}` — поправить `title`, `customer`, `purchase_number`, `object_type`. Пробелы по краям срезаются; пустое `customer`/`purchase_number` — «не указано» (`null`), пустой `title` — 400. Номер: «№» и пробелы убираются, дальше ровно 19 цифр, иначе 400. В историю пишется событие `edited` только с изменёнными полями: `{поле: {old, new}}`. Правится из шапки пакета по клику (ZAKUP-117).
 
 `DELETE /api/packages/{id}` — удалить пакет и его файлы (P1).
 

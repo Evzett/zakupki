@@ -13,6 +13,7 @@ import type {
   NormsList,
   PackageDetail,
   PackageItem,
+  PackagePatch,
   PackagesFilters,
   PackagesList,
   PackagesQuery,
@@ -26,6 +27,8 @@ export interface Api {
   filters(): Promise<PackagesFilters>
   package(id: string): Promise<PackageDetail>
   returnPackage(id: string, comment?: string): Promise<PackageItem>
+  /** Правка шапки пакета: название, номер закупки, заказчик; null — «не указано» */
+  patchPackage(id: string, fields: PackagePatch): Promise<PackageItem>
   jobFiles(jobId: string): Promise<{ files: JobFile[] }>
   segments(jobId: string, file: string): Promise<FileSegments>
   findings(jobId: string): Promise<{ items: FindingCard[]; total: number }>
@@ -96,6 +99,7 @@ const httpApi: Api = {
   package: (id) => request(`/packages/${enc(id)}`),
   returnPackage: (id, comment) =>
     request(`/packages/${enc(id)}/return`, { method: 'POST', body: JSON.stringify({ comment: comment || null }) }),
+  patchPackage: (id, fields) => request(`/packages/${enc(id)}`, { method: 'PATCH', body: JSON.stringify(fields) }),
   jobFiles: (jobId) => request(`/jobs/${enc(jobId)}/files`),
   segments: (jobId, file) => request(`/jobs/${enc(jobId)}/files/${enc(file)}/segments`),
   findings: (jobId) => request(`/jobs/${enc(jobId)}/findings`),

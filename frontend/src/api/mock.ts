@@ -354,6 +354,18 @@ export const mockApi: Api = {
     p.status_ru = STATUS_RU.returned
     return wait(p)
   },
+  patchPackage(id, fields) {
+    const p = packages.find((x) => x.id === id)
+    if (!p) return notFound('Пакет')
+    const clean = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v?.trim() || null]))
+    if ('title' in clean && !clean.title) return Promise.reject(new Error('Название пакета не может быть пустым'))
+    if (clean.purchase_number) {
+      clean.purchase_number = clean.purchase_number.replace(/^№\s*|\s+/g, '')
+      if (!/^\d{19}$/.test(clean.purchase_number)) return Promise.reject(new Error('Номер закупки — 19 цифр'))
+    }
+    Object.assign(p, clean, { updated_at: new Date().toISOString() })
+    return wait(p)
+  },
   jobFiles() {
     const perFile = new Map<string, number>()
     for (const f of findings.filter(isOpen)) for (const name of new Set(f.what_written.map((w) => w.file))) perFile.set(name, (perFile.get(name) ?? 0) + 1)

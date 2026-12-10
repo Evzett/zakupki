@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from './client'
-import type { Decision, EisNoticesQuery, EisQuery, PackagesQuery } from './types'
+import type { Decision, EisNoticesQuery, EisQuery, PackageDetail, PackagePatch, PackagesQuery } from './types'
 
 export const keys = {
   packages: (q: PackagesQuery) => ['packages', 'list', q] as const,
@@ -90,6 +90,18 @@ export function useReturnPackage(packageId: string) {
   return useMutation({
     mutationFn: (comment?: string) => api.returnPackage(packageId, comment),
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['packages'] })
+    },
+  })
+}
+
+/** Правка шапки пакета; список, фильтры и сводка тоже обновляются */
+export function usePatchPackage(packageId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (fields: PackagePatch) => api.patchPackage(packageId, fields),
+    onSuccess: (item) => {
+      qc.setQueryData<PackageDetail>(keys.package(packageId), (old) => (old ? { ...old, ...item } : old))
       qc.invalidateQueries({ queryKey: ['packages'] })
     },
   })

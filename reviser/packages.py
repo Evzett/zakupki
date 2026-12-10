@@ -443,11 +443,18 @@ class PackagePatch(BaseModel):
 
 @router.patch('/packages/{pid}')
 def patch_package(pid: str, body: PackagePatch):
-    _pkg(pid)
-    fields = body.model_dump(exclude_unset=True)
-    if fields.get('purchase_number') and not re.fullmatch(r'\d{19}', fields['purchase_number']):
-        raise HTTPException(400, 'Номер закупки — 19 цифр')
-    store.log('edited', pid, **fields)
+    """Правка шапки пакета (ZAKUP-117): пустое поле — «не указано», название пустым быть не может."""
+    p = _pkg(pid)
+    fields = {k: (v or '').strip() or None for k, v in body.model_dump(exclude_unset=True).items()}
+    if 'title' in fields and not fields['title']:
+        raise HTTPException(400, 'Название пакета не может быть пустым')
+    if fields.get('purchase_number'):
+        fields['purchase_number'] = re.sub(r'^№\s*|\s+', '', fields['purchase_number'])
+        if not re.fullmatch(r'\d{19}', fields['purchase_number']):
+            raise HTTPException(400, 'Номер закупки — 19 цифр')
+    fields = {k: v for k, v in fields.items() if v != p[k]}
+    if fields:
+        store.log('edited', pid, **{k: {'old': p[k], 'new': v} for k, v in fields.items()})
     return package_item(store.update_package(pid, **fields))
 
 

@@ -100,3 +100,13 @@ def test_llm_missing_info_on_different_topic_not_swallowed_by_rule():
     llm = fnd('missing_info', 'Нет характеристик котлов и мощности котельной', [a, b], source='llm_judge', severity='review')
     out = clean_findings([rule, llm], [a, b])
     assert len(out) == 2
+
+
+def test_semantic_repeat_same_place_dropped():
+    """Модель дважды пишет про одно место разными словами — остаётся одно замечание."""
+    from reviser.checkers.dedup import clean_findings
+    from reviser.contracts import Evidence, Finding
+    a = Finding(finding_id='', type='vague_requirement', severity='warning', title='Вес перчатки не по ГОСТ',
+                evidence=[Evidence(segment_id='w', file='ТЗ.docx', quote='Вес 6 г')], source='llm_judge')
+    b = a.model_copy(update={'title': 'Вес — проверка с порчей товара'})
+    assert len(clean_findings([a, b], [], {})) == 1

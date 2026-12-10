@@ -120,3 +120,15 @@ def test_missing_warranty_duration_in_file():
         seg('a#2', 'Подрядчик устраняет дефекты в течение срока действия гарантии.', 'ТЗ.docx'),
     ])
     assert not any('Срок гарантии не указан' in f.title for f in ok)
+
+
+def test_glove_sizes_closed_range_vs_gost():
+    from reviser.checkers.structure import glove_sizes
+    from reviser.contracts import Loc, Segment
+    segs = [Segment(segment_id='d#1', file='Описание.docx', loc=Loc(), text='Перчатки смотровые латексные'),
+            Segment(segment_id='d#2', file='Описание.docx', loc=Loc(), text='ХS (5,5-6)'),
+            Segment(segment_id='d#3', file='Описание.docx', loc=Loc(), text='XL (9-9,5)'),
+            Segment(segment_id='d#4', file='Описание.docx', loc=Loc(), text='M (7-7,5)')]
+    fs = glove_sizes(segs)
+    assert len(fs) == 1 and 'XS 5,5–6' in fs[0].title and 'XL 9–9,5' in fs[0].title and 'M ' not in fs[0].title
+    assert glove_sizes(segs[1:]) == []          # не перчатки — правило молчит

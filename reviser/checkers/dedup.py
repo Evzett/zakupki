@@ -108,6 +108,15 @@ def clean_findings(findings: list[Finding], segments: list[Segment], stats: dict
             dropped['covered'] += 1
             titles.append(f'дубль: {f.title[:80]}')
             continue
+        # два одинаковых замечания модели («Не указан гарантийный срок на товар» дважды) — оставляем одно
+        # (то же место в документе тем же типом; одинаковый заголовок про разные места — разные замечания)
+        if f.source == 'llm_judge' and any(
+            g.source == 'llm_judge' and g.type == f.type and ids & {e.segment_id for e in g.evidence}
+            for g in final
+        ):
+            dropped['covered'] += 1
+            titles.append(f'повтор: {f.title[:80]}')
+            continue
         final.append(f)
     stats['cleanup'] = {**dropped, 'removed': titles[:20]}
     return final

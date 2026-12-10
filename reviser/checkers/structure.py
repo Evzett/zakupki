@@ -209,4 +209,36 @@ def structure_findings(segments: list[Segment], norms: list[NormRef] | None = No
                 calculation='В файле есть отсылка к гарантийному сроку, но конкретное число месяцев/лет не задано',
                 recommendation='Указать конкретный гарантийный срок (в месяцах или годах) и момент начала его отсчёта'))
 
+    out += glove_sizes(segments)
     return out
+
+
+# Размеры перчаток: по ГОСТ Р 52239 крайние размеры открытые — код «6 и ниже» для XS и «9,0 и выше» для XL.
+# Закрытый диапазон «XS (5,5-6)» или «XL (9-9,5)» вводит участников в заблуждение: так в решении ФАС по перчаткам
+# (дело 1044, data/fas — пример Серёжи). Модель ловит это нестабильно, поэтому правило.
+SIZE_RANGE = re.compile(r'\b([XХ]\s*[SL])\s*\(\s*(\d+(?:[.,]\d+)?)\s*[-–—]\s*(\d+(?:[.,]\d+)?)\s*\)')
+
+
+def glove_sizes(segments: list[Segment]) -> list[Finding]:
+    if not any(re.search(r'перчат', s.text, re.I) for s in segments):
+        return []
+    hits: dict[str, list[tuple[Segment, re.Match]]] = {}
+    for s in segments:
+        for m in SIZE_RANGE.finditer(s.text):
+            size = re.sub(r'\s', '', m.group(1)).replace('Х', 'X').upper()
+            hits.setdefault(size, []).append((s, m))
+    code = {'XS': '6 и ниже', 'XL': '9,0 и выше'}
+    bad = [(size, items) for size, items in hits.items() if size in code]
+    if not bad:
+        return []
+    # одно замечание на весь размерный ряд: это одна проблема описания, как и в решении ФАС
+    parts = [f'{size} {items[0][1].group(2)}–{items[0][1].group(3)} (по ГОСТ «{code[size]}»)' for size, items in bad]
+    ev = [_ev(s, m.group(0)) for _, items in bad for s, m in items[:4]]
+    n = sum(len(items) for _, items in bad)
+    return [Finding(
+        finding_id='', type='vague_requirement', severity='warning', source='rules',
+        title='Размерный ряд не по ГОСТ Р 52239: ' + ', '.join(parts),
+        evidence=ev[:8],
+        calculation=('ГОСТ Р 52239 задаёт крайние размеры открытыми кодами: XS — «6 и ниже», XL — «9,0 и выше». '
+                     f'Закрытый диапазон отсекает изделия по стандарту; ФАС признаёт такое описание нарушением. Мест: {n}'),
+        recommendation='Указать крайние размеры кодами ГОСТ Р 52239: XS — «6 и ниже», XL — «9,0 и выше»')]

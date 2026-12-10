@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
+import { api } from '@/api/client'
 import type { FindingCard } from '@/api/types'
-import { CheckIcon, DownloadIcon, SparkleIcon, UploadIcon } from '@/components/icons'
+import { CheckIcon, DownloadIcon, SparkleIcon, UploadIcon, XIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { count, FINDINGS } from '@/lib/format'
@@ -32,72 +34,148 @@ function Checkbox({ checked, onChange }: { checked: boolean; onChange: (v: boole
 const MODAL = 'flex max-h-[85vh] flex-col gap-4 overflow-hidden rounded-3xl p-6 sm:max-w-[600px]'
 
 // ── M1. Загрузка пакета ───────────────────────────────────────────────
-const UPLOAD_FILES = [
-  { name: 'Описание объекта закупки.docx', size: '84 КБ', ok: true },
-  { name: 'Прил. 1 Описание предмета.doc', size: '56 КБ', ok: true },
-  { name: 'Прил. 1.1 План школы.pdf', size: '2,1 МБ', ok: false },
-  { name: 'Прил. 2 Котельная Хета.doc', size: '120 КБ', ok: true },
-  { name: 'Прил. 2.2 Сертификат угля.pdf', size: '1,4 МБ', ok: false },
-  { name: 'Прил. 3 ЛОС.docx', size: '77 КБ', ok: true },
-]
+function formatSize(b: number): string {
+  if (b >= 1024 * 1024) return `${(b / 1048576).toFixed(1).replace('.', ',')} МБ`
+  return `${Math.max(1, Math.round(b / 1024))} КБ`
+}
 
-export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+function readableHint(name: string): { label: string; ok: boolean } {
+  const ext = /\.[^.]+$/.exec(name)?.[0].toLowerCase() ?? ''
+  if (ext === '.docx' || ext === '.pdf') return { label: 'читается', ok: true }
+  if (ext === '.doc') return { label: 'старый формат', ok: true }
+  return { label: 'не читается', ok: false }
+}
+
+export function UploadDialog(props: { open: boolean; onOpenChange: (v: boolean) => void }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent className={MODAL}>
-        <DialogHeader>
-          <DialogTitle className="text-[22px]">Загрузка пакета</DialogTitle>
-          <DialogDescription>Ревизор прочитает все файлы и сравнит их между собой. Проверка занимает 1–2 минуты.</DialogDescription>
-        </DialogHeader>
-
-        <div className="flex flex-col items-center gap-2 rounded-[24px] border-2 border-dashed border-primary/40 bg-accent-soft/50 px-6 py-8 text-center">
-          <span className="flex size-12 items-center justify-center rounded-full bg-card">
-            <UploadIcon className="size-5 text-ink" />
-          </span>
-          <p className="text-[15px] font-semibold text-ink">Перетащите файлы пакета сюда</p>
-          <p className="text-[12px] text-muted-foreground">DOCX, DOC, PDF · до 50 МБ · можно архивом ZIP</p>
-        </div>
-
-        <div className="flex min-h-0 flex-col gap-2 overflow-y-auto">
-          <p className="text-[13px] font-semibold text-ink">Файлы пакета · {UPLOAD_FILES.length}</p>
-          {UPLOAD_FILES.map((f) => (
-            <div key={f.name} className="flex items-center gap-3 border-b border-border/60 pb-2 text-[13px] last:border-0">
-              <span className="min-w-0 flex-1 truncate text-ink">{f.name}</span>
-              <span className="shrink-0 text-[12px] text-muted-foreground">{f.size}</span>
-              <span
-                className={cn(
-                  'shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium',
-                  f.ok ? 'bg-muted text-ink' : 'bg-error-soft text-error',
-                )}
-              >
-                {f.ok ? 'читается' : 'скан — не читается'}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <p className="text-[12px] text-muted-foreground">
-          Из сканов текст не извлекается: их проверка — после подключения распознавания (OCR). Остальные файлы проверим сейчас.
-        </p>
-
-        <div className="flex justify-end gap-2">
-          <DialogClose asChild>
-            <Button variant="outline" size="pill-sm" className="rounded-full">
-              Отмена
-            </Button>
-          </DialogClose>
-          <Button
-            size="pill-sm"
-            onClick={() => {
-              onOpenChange(false)
-              toast.info('Проверка пакета', { description: 'В демо загрузка и проверка недоступны.' })
-            }}
-          >
-            Проверить пакет
-          </Button>
-        </div>
+        {props.open && <UploadBody onOpenChange={props.onOpenChange} />}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function UploadBody({ onOpenChange }: { onOpenChange: (v: boolean) => void }) {
+  const navigate = useNavigate()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [files, setFiles] = useState<File[]>([])
+  const [drag, setDrag] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  function add(list: FileList | null) {
+    if (!list) return
+    setFiles((prev) => {
+      const names = new Set(prev.map((f) => f.name))
+      return [...prev, ...Array.from(list).filter((f) => !names.has(f.name))]
+    })
+  }
+
+  async function submit() {
+    if (!files.length) return
+    setBusy(true)
+    try {
+      const { id } = await api.uploadPackage(files)
+      await api.checkPackage(id)
+      onOpenChange(false)
+      toast.success('Пакет загружен', { description: 'Проверка запущена — страница пакета откроется.' })
+      navigate(`/mvp/${id}`)
+    } catch (e) {
+      toast.error('Не удалось загрузить пакет', { description: (e as Error).message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle className="text-[22px]">Загрузка пакета</DialogTitle>
+        <DialogDescription>Ревизор прочитает все файлы и сравнит их между собой. Проверка занимает 1–2 минуты.</DialogDescription>
+      </DialogHeader>
+
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        accept=".doc,.docx,.pdf,.zip"
+        className="hidden"
+        onChange={(e) => {
+          add(e.target.files)
+          e.target.value = ''
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDrag(true)
+        }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDrag(false)
+          add(e.dataTransfer.files)
+        }}
+        className={cn(
+          'flex flex-col items-center gap-2 rounded-[24px] border-2 border-dashed px-6 py-8 text-center transition-colors',
+          drag ? 'border-primary bg-accent-soft' : 'border-primary/40 bg-accent-soft/50 hover:bg-accent-soft',
+        )}
+      >
+        <span className="flex size-12 items-center justify-center rounded-full bg-card">
+          <UploadIcon className="size-5 text-ink" />
+        </span>
+        <span className="text-[15px] font-semibold text-ink">Перетащите файлы пакета сюда</span>
+        <span className="text-[12px] text-muted-foreground">DOCX, DOC, PDF · до 50 МБ · можно архивом ZIP</span>
+      </button>
+
+      {files.length > 0 && (
+        <div className="flex min-h-0 flex-col gap-2 overflow-y-auto">
+          <p className="text-[13px] font-semibold text-ink">Файлы пакета · {files.length}</p>
+          {files.map((f, i) => {
+            const hint = readableHint(f.name)
+            return (
+              <div key={f.name} className="flex items-center gap-3 border-b border-border/60 pb-2 text-[13px] last:border-0">
+                <span className="min-w-0 flex-1 truncate text-ink">{f.name}</span>
+                <span className="shrink-0 text-[12px] text-muted-foreground">{formatSize(f.size)}</span>
+                <span
+                  className={cn(
+                    'shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium',
+                    hint.ok ? 'bg-muted text-ink' : 'bg-error-soft text-error',
+                  )}
+                >
+                  {hint.label}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Убрать ${f.name}`}
+                  onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
+                  className="shrink-0 text-muted-foreground hover:text-ink"
+                >
+                  <XIcon className="size-4" />
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <p className="text-[12px] text-muted-foreground">
+        Из сканов текст не извлекается: их проверка — после подключения распознавания (OCR). Остальные файлы проверим сейчас.
+      </p>
+
+      <div className="flex justify-end gap-2">
+        <DialogClose asChild>
+          <Button variant="outline" size="pill-sm" className="rounded-full">
+            Отмена
+          </Button>
+        </DialogClose>
+        <Button size="pill-sm" disabled={!files.length || busy} onClick={submit}>
+          Проверить пакет
+        </Button>
+      </div>
+    </>
   )
 }
 

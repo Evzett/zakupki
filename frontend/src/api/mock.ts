@@ -6,11 +6,14 @@ import type {
   DocSegment,
   FindingCard,
   JobFile,
+  MatrixCell,
+  MatrixData,
   NormItem,
   PackageDetail,
   PackageItem,
   PackageStatus,
   SegmentMark,
+  UploadFileInfo,
 } from './types'
 
 const STATUS_RU: Record<PackageStatus, string> = {
@@ -282,6 +285,31 @@ function notFound(what: string): Promise<never> {
 const PERIOD_DAYS = { today: 1, week: 7, month: 31 } as const
 const NOW = new Date('2026-12-09T12:00:00')
 
+// Таблица сравнения (экран S3) — форма ответа GET /api/jobs/{id}/matrix
+const mcell = (value: string, where: string, bad = true): MatrixCell => ({ value, where, segment_id: '', quote: '', bad, more: [] })
+const matrix: MatrixData = {
+  files: ['Описание объекта', 'Прил. 2 Котельная', 'Прил. 3 ЛОС'],
+  files_full: ['Описание объекта закупки.docx', 'Приложение 2 к ТЗ Котельная.docx', 'Приложение 3 к ТЗ ЛОС.docx'],
+  rows: [
+    { parameter: 'Срок гарантийного ремонта', result: { text: 'разные виды дней', tone: 'error' }, finding_ids: [], cells: [mcell('20 календарных дней', 'п. 7.2'), mcell('20 календарных дней', 'п. 3.5'), mcell('14 рабочих дней', 'п. 6.1')] },
+    { parameter: 'Мощность котельной', result: { text: 'не сходится', tone: 'error' }, finding_ids: ['F1'], cells: [mcell('0,4 МВт', 'п. 2.3'), mcell('3 × 0,1 = 0,3 МВт', 'п. 3.1'), null] },
+    { parameter: 'Производительность ЛОС', result: { text: 'разные значения', tone: 'error' }, finding_ids: [], cells: [mcell('11,0 м³/сут', 'п. 3.1'), null, mcell('5,0 м³/сут', 'п. 1.2')] },
+    { parameter: 'Высота помещений', result: { text: 'разные значения', tone: 'error' }, finding_ids: [], cells: [mcell('не менее 2,75 м', 'п. 4.2'), mcell('не менее 2,70 м', 'п. 3.4'), null] },
+    { parameter: 'Срок замены оборудования', result: { text: 'разные сроки', tone: 'error' }, finding_ids: [], cells: [mcell('20 календарных дней', 'п. 7.3'), null, mcell('не более 30 дней', 'п. 2.4')] },
+    { parameter: 'Гарантийный срок', result: { text: 'совпадает', tone: 'ok' }, finding_ids: [], cells: [mcell('24 мес.', 'п. 6.1', false), mcell('24 мес.', 'п. 7.1', false), mcell('24 мес.', 'п. 5.1', false)] },
+    { parameter: 'Срок поставки', result: { text: 'совпадает', tone: 'ok' }, finding_ids: [], cells: [mcell('до 31.08.2026', 'п. 1.4', false), mcell('до 31.08.2026', 'п. 2.1', false), mcell('до 31.08.2026', 'п. 1.3', false)] },
+  ],
+  counts: { all: 7, diff: 5, same: 2 },
+}
+
+// признак «читается» по расширению — как reviser/mock_api.py _readable
+function readableOf(name: string, size: number): UploadFileInfo {
+  const ext = /\.[^.]+$/.exec(name)?.[0].toLowerCase() ?? ''
+  if (ext === '.docx' || ext === '.pdf') return { name, size, readable: 'ok', note: 'прочитаем' }
+  if (ext === '.doc') return { name, size, readable: 'convert', note: 'старый формат — переведём в DOCX' }
+  return { name, size, readable: 'unsupported', note: `формат ${ext || 'без расширения'} не читаем — сохраните в DOCX или PDF` }
+}
+
 export const mockApi: Api = {
   packages(q) {
     const statuses = q.status?.split(',').filter(Boolean)
@@ -342,6 +370,30 @@ export const mockApi: Api = {
       counts: { total: norms.length, bad: 2, not_found: 0, active: 1, unchecked: 0 },
       items: norms,
     }),
+  matrix: () => wait(matrix),
+  uploadPackage(up) {
+    const list = up.map((f) => readableOf(f.name, f.size))
+    const id = `up-${Math.random().toString(36).slice(2, 8)}`
+    packages.unshift(
+      pkg({
+        id,
+        title: 'Новый пакет',
+        status: 'checking',
+        files_count: list.filter((f) => f.readable !== 'unsupported').length,
+        progress: { step: 'разбор файлов', percent: 10, stage: 'parse' },
+        created_at: new Date().toISOString(),
+      }),
+    )
+    return wait({ id, files: list })
+  },
+  checkPackage(id) {
+    const p = packages.find((x) => x.id === id)
+    if (p) {
+      p.status = 'checking'
+      p.status_ru = STATUS_RU.checking
+    }
+    return wait({ job_id: `job-${id}` })
+  },
   decide(_jobId, findingId, decision: Decision, comment) {
     const f = findings.find((x) => x.finding_id === findingId)
     if (!f) return notFound('Замечание')

@@ -13,6 +13,7 @@ export const keys = {
   segments: (jobId: string, file: string) => ['job', jobId, 'segments', file] as const,
   findings: (jobId: string) => ['job', jobId, 'findings'] as const,
   norms: (jobId: string) => ['job', jobId, 'norms'] as const,
+  matrix: (jobId: string) => ['job', jobId, 'matrix'] as const,
 }
 
 /** Пока что-то проверяется, обновляем список раз в 3 с */
@@ -62,6 +63,10 @@ export function useFindings(jobId: string | null) {
 
 export function useNorms(jobId: string | null) {
   return useQuery({ queryKey: keys.norms(jobId ?? ''), queryFn: () => api.norms(jobId!), enabled: !!jobId })
+}
+
+export function useMatrix(jobId: string | null) {
+  return useQuery({ queryKey: keys.matrix(jobId ?? ''), queryFn: () => api.matrix(jobId!), enabled: !!jobId })
 }
 
 export function useDecision(jobId: string, packageId: string) {

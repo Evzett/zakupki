@@ -125,6 +125,38 @@ export interface FindingCard {
   sources: { title: string; url?: string }[]
 }
 
+// Таблица сравнения файлов — GET /api/jobs/{id}/matrix (reviser/views.py matrix())
+export interface MatrixCell {
+  value: string
+  where: string
+  segment_id: string
+  quote: string
+  bad: boolean
+  more: { value: string; where: string; segment_id: string; quote: string; bad: boolean }[]
+}
+
+export interface MatrixRow {
+  parameter: string
+  cells: (MatrixCell | null)[]
+  result: { text: string; tone: 'error' | 'review' | 'ok' }
+  finding_ids: string[]
+}
+
+export interface MatrixData {
+  files: string[]
+  files_full: string[]
+  rows: MatrixRow[]
+  counts: { all: number; diff: number; same: number }
+}
+
+// Загрузка пакета — POST /api/packages, POST /api/packages/{id}/files
+export interface UploadFileInfo {
+  name: string
+  size: number
+  readable: 'ok' | 'convert' | 'unsupported'
+  note: string
+}
+
 export interface NormItem {
   code: string
   status: 'active' | 'cancelled' | 'replaced' | 'not_found' | 'unchecked'

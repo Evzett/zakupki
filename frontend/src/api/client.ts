@@ -4,6 +4,7 @@ import type {
   FileSegments,
   FindingCard,
   JobFile,
+  MatrixData,
   NormsList,
   PackageDetail,
   PackageItem,
@@ -11,6 +12,7 @@ import type {
   PackagesList,
   PackagesQuery,
   PackagesSummary,
+  UploadFileInfo,
 } from './types'
 
 export interface Api {
@@ -23,12 +25,17 @@ export interface Api {
   segments(jobId: string, file: string): Promise<FileSegments>
   findings(jobId: string): Promise<{ items: FindingCard[]; total: number }>
   norms(jobId: string): Promise<NormsList>
+  matrix(jobId: string): Promise<MatrixData>
   decide(
     jobId: string,
     findingId: string,
     decision: Decision,
     comment?: string,
   ): Promise<{ finding: FindingCard; package: PackageItem }>
+  /** Загрузить файлы нового пакета → id пакета и список файлов с признаком «читается» */
+  uploadPackage(files: File[]): Promise<{ id: string; files: UploadFileInfo[] }>
+  /** Запустить проверку пакета → id задачи */
+  checkPackage(id: string): Promise<{ job_id: string }>
   /** Ссылка на ZIP с рецензированными Word-файлами; null — скачать нельзя (демо-данные) */
   reviewZipUrl(jobId: string): string | null
 }
@@ -42,9 +49,11 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  // FormData сам выставляет Content-Type с boundary — JSON-заголовок ему не ставим
+  const isForm = typeof FormData !== 'undefined' && init?.body instanceof FormData
   const res = await fetch(`/api${path}`, {
     ...init,
-    headers: init?.body ? { 'Content-Type': 'application/json', ...init.headers } : init?.headers,
+    headers: init?.body && !isForm ? { 'Content-Type': 'application/json', ...init.headers } : init?.headers,
   })
   if (!res.ok) {
     let detail = `Сервер ответил ${res.status}`
@@ -80,11 +89,23 @@ const httpApi: Api = {
   segments: (jobId, file) => request(`/jobs/${enc(jobId)}/files/${enc(file)}/segments`),
   findings: (jobId) => request(`/jobs/${enc(jobId)}/findings`),
   norms: (jobId) => request(`/jobs/${enc(jobId)}/norms`),
+  matrix: (jobId) => request(`/jobs/${enc(jobId)}/matrix`),
   decide: (jobId, findingId, decision, comment) =>
     request(`/jobs/${enc(jobId)}/findings/${enc(findingId)}/decision`, {
       method: 'POST',
       body: JSON.stringify({ decision, comment: comment || null }),
     }),
+  async uploadPackage(files) {
+    const fd = new FormData()
+    for (const f of files) fd.append('files', f)
+    const pkg = await request<{ id: string }>('/packages', { method: 'POST', body: fd })
+    // список файлов с признаком «читается» — отдельной ручкой (разбор идёт при проверке)
+    const fd2 = new FormData()
+    for (const f of files) fd2.append('files', f)
+    const res = await request<{ files: UploadFileInfo[] }>(`/packages/${enc(pkg.id)}/files`, { method: 'POST', body: fd2 })
+    return { id: pkg.id, files: res.files }
+  },
+  checkPackage: (id) => request(`/packages/${enc(id)}/check`, { method: 'POST', body: JSON.stringify({ mode: 'full' }) }),
   reviewZipUrl: (jobId) => `/api/jobs/${enc(jobId)}/review.zip`,
 }
 

@@ -265,7 +265,7 @@ function MvpPackage({ id }: { id: string }) {
             />
           )}
           {view === 'compare' ? (
-            <MvpCompare />
+            <MvpCompare jobId={jobId} />
           ) : (
             <MvpDocument
               file={file}

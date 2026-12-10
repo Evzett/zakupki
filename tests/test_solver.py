@@ -234,3 +234,32 @@ def test_same_section_not_compared():
     reqs = [R(0, 's0', 'здание', 'толщина утеплителя', '>=', 150, 'мм'),
             R(1, 's1', 'здание', 'толщина утеплителя', '>=', 200, 'мм')]
     assert check(reqs, segs) == []
+
+
+def test_warranty_mismatch_different_wording_and_objects():
+    reqs = [R(0, 's0', 'котельная', 'гарантийный срок', '=', 24, 'месяцев'),
+            R(1, 's1', 'оборудование ЛОС', 'срок гарантии оборудования', '>=', 5, 'лет')]
+    fs = check(reqs, SEGS)
+    assert types(fs) == ['value_mismatch'] and fs[0].severity == 'error'
+
+
+def test_warranty_mismatch_caught_in_same_section():
+    segs = [seg(0, 'a.docx', section='5. Гарантии'), seg(1, 'a.docx', section='5. Гарантии')]
+    reqs = [R(0, 's0', 'оборудование', 'гарантийный срок', '=', 24, 'месяцев'),
+            R(1, 's1', 'оборудование', 'гарантийный срок', '=', 60, 'месяцев')]
+    fs = check(reqs, segs)
+    assert types(fs) == ['value_mismatch'] and fs[0].severity == 'error'
+
+
+def test_range_exceeding_bound_flagged():
+    reqs = [R(0, 's0', 'котельная', 'срок ремонта', 'range', 20, 'календарных дней', vmax=30),
+            R(1, 's1', 'котельная', 'срок ремонта', '<=', 25, 'календарных дней')]
+    fs = check(reqs, SEGS)
+    assert types(fs) == ['threshold_mismatch'] and 'Диапазон выходит за порог' in fs[0].title
+
+
+def test_different_ranges_flagged():
+    reqs = [R(0, 's0', 'котёл', 'температура воды', 'range', 70, '°С', vmax=95),
+            R(1, 's1', 'котёл', 'температура воды', 'range', 75, '°С', vmax=100)]
+    fs = check(reqs, SEGS)
+    assert types(fs) == ['threshold_mismatch'] and 'Разные диапазоны' in fs[0].title

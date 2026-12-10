@@ -57,14 +57,27 @@ def _code(kind: str, m: re.Match) -> str:
 NOTES = {
     'SP_NOYEAR': 'обозначение без года редакции — неясно, какая редакция применяется',
     'FZ_NOSUFFIX': 'номер закона без «-ФЗ» — неполное обозначение',
-    'PUE': 'ПУЭ: проверить, какое издание имеется в виду (в ТЗ встречается «6-ое и 7-ое издания»)',
+    'PUE': 'проверить, какое издание имеется в виду (указать конкретное издание ПУЭ)',
 }
+PUE_DUAL = re.compile(r'6[\-\s]*(?:о?е|го)?\s*и\s*7[\-\s]*(?:о?е|го)?\s*изд', re.I)
+PUE_SINGLE = re.compile(r'(?<!и\s)\b[67][\-\s]*(?:о?е|го|м)?\s*изд', re.I)
 
 
 def _is_sp_title(text: str, pos: int) -> bool:
     before = text[max(0, pos - 160):pos]
     return bool(re.search(r'[Аа]ктуализированн\w* редакци\w*\s*$', before)) or bool(
         re.search(r'СП\s+\d+\.\d+\.\d{4}[^;—]{0,120}$', before))
+
+
+def _note_for(kind: str, text: str, pos: int) -> str | None:
+    if kind == 'PUE':
+        window = text[max(0, pos - 40):pos + 80]
+        if PUE_DUAL.search(window):
+            return 'проверить, какое издание имеется в виду (в ТЗ встречается «6-ое и 7-ое издания»)'
+        if PUE_SINGLE.search(window):
+            return None
+        return NOTES['PUE']
+    return NOTES.get(kind)
 
 
 def extract_norms(segments: list[Segment]) -> list[NormRef]:
@@ -79,8 +92,11 @@ def extract_norms(segments: list[Segment]) -> list[NormRef]:
                 code = _code(kind, m)
                 if kind == 'SNIP' and _is_sp_title(s.text, m.start()):
                     continue                # «СП 131.13330.2025 … Актуализированная редакция СНиП 23-01-99» — часть названия СП
+                note = _note_for(kind, s.text, m.start())
                 ref = refs.setdefault(code, NormRef(code=code, type=kind.replace('_NOYEAR', '').replace('_NOSUFFIX', ''),
-                                                    note=NOTES.get(kind)))
+                                                    note=note))
+                if note and not ref.note:
+                    ref.note = note
                 if s.segment_id not in ref.mentions:
                     ref.mentions.append(s.segment_id)
                 if m.group(0) not in ref.raw:

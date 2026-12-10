@@ -49,6 +49,12 @@ STOP = {'и', 'в', 'на', 'по', 'с', 'для', 'не', 'от', 'до', 'и�
 TOTAL_WORDS = {'сумма', 'суммар', 'общая', 'общей', 'устан', 'устано'}
 # Слова-уточнения, которые не делают параметр другим: «номинальная мощность» ~ «мощность»
 NEUTRAL = {'номин', 'расче', 'требу', 'значе', 'велич', 'показ', 'должн', 'менее', 'более'}
+# Основы слов для срока ремонта/устранения недостатков (чтобы не путать со сроком самой гарантии)
+REPAIR_WORDS = {'ремон', 'устра', 'восст', 'замен'}
+
+
+def _is_warranty_period(p: set[str]) -> bool:
+    return 'гаран' in p and not (p & REPAIR_WORDS)
 
 
 def stems(text: str) -> set[str]:
@@ -118,7 +124,7 @@ def similar(a: Requirement, b: Requirement, emb: dict | None) -> str | None:
         return 'strong'
     if pa and pa == pb and oa == ob:
         return 'strong'                                     # тот же ключ после нормализации
-    if pa and pa == pb and 'гаран' in pa and 'срок' in pa:
+    if _is_warranty_period(pa) and _is_warranty_period(pb):
         return 'strong'     # гарантийный срок в одном контракте: разный — ошибка, даже для разного оборудования (куратор АГЗ, 09.12)
     if jaccard(pa, pb) >= 0.5 and obj_ok and not distinct_params(pa, pb, oa, ob):
         return 'strong'
@@ -158,7 +164,12 @@ def _comparable(a: Requirement, b: Requirement, segs: dict[str, Segment], canon:
         return False                # внутри одного предложения разные числа — это разные параметры
     sa, sb = segs.get(a.segment_id), segs.get(b.segment_id)
     if sa and sb and sa.file == sb.file and sa.section and sa.section == sb.section:
-        return False                # соседние строки одного раздела перечисляют разные параметры
+        pa, pb = norm_param(a.parameter), norm_param(b.parameter)
+        same_warranty = (_is_warranty_period(pa) and _is_warranty_period(pb)) or (
+            bool(pa & REPAIR_WORDS) and bool(pb & REPAIR_WORDS)
+        )
+        if not same_warranty:
+            return False            # соседние строки одного раздела перечисляют разные параметры
     qa, qb = canon[a.req_id][2], canon[b.req_id][2]
     return qa.dim == qb.dim and qa.dim not in ('other', 'count')
 
@@ -384,3 +395,15 @@ def _compare(a: Requirement, b: Requirement, sim: str, canon: dict, add) -> None
     if a.operator == b.operator == 'range' and not (_close(ia[0], ib[0]) and _close(ia[2], ib[2])):
         add('threshold_mismatch', sev, f'Разные диапазоны: {a.parameter}', [a, b], _pair_text(a, b, canon),
             'Оставить один диапазон во всех файлах пакета')
+        return
+    if 'range' in ops and ops & (lower | upper):
+        rng, bnd = (a, b) if a.operator == 'range' else (b, a)
+        ir, ibnd = (ia, ib) if a.operator == 'range' else (ib, ia)
+        # Если весь диапазон лежит внутри порога (например 20..30 при >= 15) — конфликта нет;
+        # если часть диапазона нарушает порог (20..30 при <= 25) — разночтение границ.
+        lo_ok = (ir[0] > ibnd[0] or (_close(ir[0], ibnd[0]) and (ibnd[1] or not ir[1])))
+        hi_ok = (ir[2] < ibnd[2] or (_close(ir[2], ibnd[2]) and (ibnd[3] or not ir[3])))
+        if not (lo_ok and hi_ok):
+            add('threshold_mismatch', sev, f'Диапазон выходит за порог: {rng.parameter}', [rng, bnd],
+                _pair_text(rng, bnd, canon),
+                'Согласовать границы диапазона с пороговым требованием во всех файлах пакета')

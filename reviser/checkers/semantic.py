@@ -126,6 +126,10 @@ def _prompt(chunk: list[Segment], files: list[str]) -> str:
     return '\n'.join(lines)
 
 
+def _content_words(s: str) -> set[str]:
+    return {w for w in re.findall(r'[а-яa-z0-9]{4,}', _n(s))}
+
+
 def _locate(q: dict, segs: dict[str, Segment], all_segs: list[Segment]) -> Evidence | None:
     quote = (q.get('quote') or '').strip()
     nq = _n(quote)
@@ -135,6 +139,29 @@ def _locate(q: dict, segs: dict[str, Segment], all_segs: list[Segment]) -> Evide
     for s in cand + all_segs:
         if nq in _n(s.text):
             return Evidence(segment_id=s.segment_id, file=s.file, section=s.section, quote=quote)
+    # 2) Цитата с многоточием («начало ... конец»): все части должны встречаться в сегменте по порядку
+    if '...' in quote or '…' in quote:
+        parts = [_n(p) for p in re.split(r'\.{2,}|…', quote) if len(_n(p)) >= 6]
+        if len(parts) >= 2:
+            for s in cand + all_segs:
+                nt = _n(s.text)
+                pos, ok = 0, True
+                for p in parts:
+                    idx = nt.find(p, pos)
+                    if idx < 0:
+                        ok = False
+                        break
+                    pos = idx + len(p)
+                if ok:
+                    return Evidence(segment_id=s.segment_id, file=s.file, section=s.section, quote=s.text[:240])
+    # 3) Небольшое расхождение в пунктуации/слове при точном segment_id: ≥ 75 % значимых слов есть в сегменте
+    if cand:
+        s = cand[0]
+        qw = _content_words(quote)
+        if len(qw) >= 3:
+            sw = _content_words(s.text)
+            if len(qw & sw) / len(qw) >= 0.75:
+                return Evidence(segment_id=s.segment_id, file=s.file, section=s.section, quote=s.text[:240])
     return None
 
 

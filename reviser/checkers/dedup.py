@@ -46,8 +46,15 @@ def _is_variant(f: Finding, segs: dict[str, Segment]) -> bool:
 
 
 def _key(f: Finding) -> tuple:
-    param = f.title.split(':', 1)[1] if ':' in f.title else f.title
-    return f.type, re.sub(r'\s+', ' ', param.lower()).strip()
+    if f.type in ('norm_status', 'norm_format', 'broken_xref', 'missing_info'):
+        key_text = f.title
+    else:
+        key_text = f.title.split(':', 1)[1] if ':' in f.title else f.title
+    return f.type, re.sub(r'\s+', ' ', key_text.lower()).strip()
+
+
+def _title_words(title: str) -> set[str]:
+    return {w[:5] for w in re.findall(r'[а-яёa-z0-9]{4,}', title.lower().replace('ё', 'е'))}
 
 
 def clean_findings(findings: list[Finding], segments: list[Segment], stats: dict | None = None) -> list[Finding]:
@@ -87,12 +94,17 @@ def clean_findings(findings: list[Finding], segments: list[Segment], stats: dict
     result = [merged[k] for k in order]
 
     exact = [set(e.segment_id for e in f.evidence) for f in result if f.source != 'llm_judge']
-    exact_typed = [(f.type, set(e.segment_id for e in f.evidence)) for f in result if f.source != 'llm_judge']
+    exact_typed = [(f.type, set(e.segment_id for e in f.evidence), _title_words(f.title))
+                   for f in result if f.source != 'llm_judge']
     final = []
     for f in result:
         ids = {e.segment_id for e in f.evidence}
-        if f.source == 'llm_judge' and (any(ids <= other for other in exact)
-                                         or any(t == f.type and ids & other for t, other in exact_typed)):
+        fw = _title_words(f.title) if f.source == 'llm_judge' else set()
+        if f.source == 'llm_judge' and (
+            any(ids <= other for other in exact)
+            or any(t == f.type and ids & other and (t != 'missing_info' or (fw & tw))
+                   for t, other, tw in exact_typed)
+        ):
             dropped['covered'] += 1
             titles.append(f'дубль: {f.title[:80]}')
             continue

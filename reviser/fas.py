@@ -16,7 +16,7 @@ from .contracts import Evidence, Finding, Segment
 
 log = logging.getLogger('reviser.fas')
 
-MARK = re.compile(r'антимонопольн\w+\s+служб', re.I)
+MARK = re.compile(r'антимонопольн\w+\s+служб|\bУФАС\b|\bФАС\s+России\b', re.I)
 DECISION = re.compile(r'\bР\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е\b|решени\w+\s+по\s+делу|рассмотрев\s+жалоб|по\s+результатам\s+рассмотрения\s+жалоб', re.I)
 
 PROMPT = """Это решение комиссии ФАС по жалобе на закупку. Выпиши нарушения в документации закупки, \

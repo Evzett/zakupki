@@ -14,7 +14,8 @@ import re
 from ..contracts import Finding, Segment
 
 NUMERIC = ('value_mismatch', 'threshold_mismatch', 'unit_mismatch')
-VARIANT = re.compile(r'вариант|исполнени[еяю]\s*(?:№\s*)?\d|типоразмер|модел[ьи]\s*\d|тип\s*\d|опци', re.I)
+VARIANT = re.compile(r'вариант|исполнени[еяю]\s*(?:№\s*)?\d|типоразмер|модел[ьи]\s*\d|тип\s*\d|опци|'
+                     r'размер\w*\s+(?:[XХ]{0,3}[SМMLХ]|\d)', re.I)   # «вес перчатки размером XS / S / M» — разные изделия
 NUM = re.compile(r'(?<![\w³²])\d{1,3}(?:[ \u00a0]\d{3})*(?:[.,]\d+)?(?![\d\w])|(?<![\w³²])\d+(?:[.,]\d+)?(?![\d\w])')
 MAX_EVIDENCE = 8
 

@@ -271,7 +271,38 @@ def write_summary(result: JobResult, path: Path, segments: list[Segment] | None 
     tpl.render(summary_context(tpl, result, segments, meta), autoescape=True)
     path.parent.mkdir(parents=True, exist_ok=True)
     tpl.save(str(path))
+    _grayscale(path)
     return path
+
+
+def _grayscale(path: Path) -> None:
+    """Отчёт печатают на ч/б принтере и подшивают: все цвета текста, заливок и рамок — в оттенки серого.
+    Важность замечания видна словом («Ошибка», «Проверить») и жирным, а не цветом."""
+    import re
+    import zipfile
+
+    def gray(m: re.Match) -> str:
+        v = m.group(2)
+        if not re.fullmatch(r'[0-9A-Fa-f]{6}', v):
+            return m.group(0)
+        r, g, b = (int(v[i:i + 2], 16) for i in (0, 2, 4))
+        y = round(0.299 * r + 0.587 * g + 0.114 * b)
+        if 'fill' not in m.group(1):
+            y = min(y, 0x60)                  # цветной текст — тёмно-серым, чтобы читался на печати
+        return f'{m.group(1)}"{y:02X}{y:02X}{y:02X}"'
+
+    rx = re.compile(r'(w:(?:color w:val|fill|color)=)"([^"]+)"')
+    tmp = path.with_suffix('.tmp')
+    with zipfile.ZipFile(path) as zin, zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename.startswith('word/') and item.filename.endswith('.xml'):
+                text = data.decode('utf-8')
+                text = rx.sub(gray, text)
+                text = re.sub(r'w:themeColor="[^"]+"', '', text)     # цвет темы перекрыл бы серый
+                data = text.encode('utf-8')
+            zout.writestr(item, data)
+    tmp.replace(path)
 
 
 class PdfUnavailable(RuntimeError):

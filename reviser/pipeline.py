@@ -59,6 +59,11 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
         segments += ocr_segs
         stats['ocr'] = {'files': ocr_usage['files'], 'segments': len(ocr_segs),
                         'cost_rub': round(ocr_usage['cost'], 4), 'seconds': round(time.perf_counter() - t_ocr, 1)}
+    from .fas import match_decisions, split_decisions
+    segments, fas_docs = split_decisions(segments)     # решение ФАС в пакете — эталон, а не часть ТЗ
+    for st in statuses:
+        if st.name in fas_docs:
+            st.note = 'решение ФАС: не проверяется как ТЗ, нарушения из него сверяются с замечаниями'
     job.files = statuses
     stats['files'] = len(statuses)
     stats['segments'] = len(segments)
@@ -106,6 +111,10 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
     if use_llm:
         findings += semantic_findings(segments, model=model, stats=stats)
     findings = clean_findings(findings, segments, stats)
+    if use_llm and fas_docs:
+        for i, f in enumerate(findings):
+            f.finding_id = f'F{i + 1}'
+        findings += match_decisions(fas_docs, findings, segments, model=model, stats=stats)
     for i, f in enumerate(findings):
         f.finding_id = f'F{i + 1}'
     # группы параметров — те же, что сравнивал солвер: по ним строится матрица «параметр × файл» (экран 03)

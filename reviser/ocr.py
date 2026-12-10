@@ -52,6 +52,8 @@ def _read_image(client, model: str, img: bytes, usage: dict) -> str:
             {'type': 'image_url', 'image_url': {'url': f'data:{mime};base64,' + base64.b64encode(img).decode()}}]}])
     if r.usage:
         usage['cost'] = usage.get('cost', 0.0) + float(getattr(r.usage, 'cost', 0) or 0)
+    if not r.choices:
+        raise RuntimeError(f'модель {model} не вернула ответ на картинку')
     return (r.choices[0].message.content or '').strip()
 
 
@@ -72,7 +74,9 @@ def ocr_file(path: Path, model: str | None = None, usage: dict | None = None) ->
     if not images:
         return []
     client = make_client()
-    model = model or config.OCR_MODEL or config.LLM_MODEL
+    # картинки — модели с распознаванием изображений (ZAKUP-120: REVISER_VISION_MODEL); текстовая deepseek
+    # на картинке отвечает пустым ответом (ZAKUP-125: план школы не распознавался)
+    model = model or config.OCR_MODEL or config.VISION_MODEL or config.LLM_MODEL
     with ThreadPoolExecutor(min(4, len(images))) as ex:
         texts = list(ex.map(lambda im: _read_image(client, model, im, usage), images))
     segs = []

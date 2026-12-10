@@ -42,12 +42,12 @@ NORMS_DEADLINE = float(os.environ.get('REVISER_NORMS_DEADLINE', '20'))      # в
 LLM_DISABLED = os.environ.get('REVISER_NO_LLM', '').strip().lower() in ('1', 'true', 'yes', 'on')
 HEALTH_LLM_TIMEOUT = float(os.environ.get('REVISER_HEALTH_TIMEOUT', '3'))   # проверка модели в /api/health, с
 
-# Распознавание сканов (reviser/ocr.py): модель с распознаванием картинок — по умолчанию та же, что для текста.
+# Распознавание сканов (reviser/ocr.py): REVISER_OCR_MODEL, иначе REVISER_VISION_MODEL, иначе модель для текста.
 OCR_ENABLED = os.environ.get('REVISER_OCR', '1').strip().lower() not in ('0', 'false', 'no', 'off')
 OCR_MODEL = os.environ.get('REVISER_OCR_MODEL', '')
 OCR_MAX_PAGES = int(os.environ.get('REVISER_OCR_MAX_PAGES', '10'))      # страниц/картинок на файл
 OCR_DPI = int(os.environ.get('REVISER_OCR_DPI', '150'))
-OCR_CALL_TIMEOUT = float(os.environ.get('REVISER_OCR_TIMEOUT', '60'))
+OCR_CALL_TIMEOUT = float(os.environ.get('REVISER_OCR_TIMEOUT', '120'))   # план школы — ~50 с на страницу
 
 # Смысловой проход (reviser/checkers/semantic.py): модель читает весь пакет без предфильтра.
 SEMANTIC_ENABLED = os.environ.get('REVISER_SEMANTIC', '1').strip().lower() not in ('0', 'false', 'no', 'off')

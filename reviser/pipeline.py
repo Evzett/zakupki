@@ -109,7 +109,8 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
                 + xref_findings([s for s in segments if '#ocr' not in s.segment_id], job.files, review_src)
                 + vague_findings(segments, use_llm=use_llm, model=model))
     if use_llm:
-        findings += semantic_findings(segments, model=model, stats=stats)
+        findings += semantic_findings(segments, model=model, stats=stats,
+                                      package_files=[f.name for f in job.files])
     findings = clean_findings(findings, segments, stats)
     if use_llm and fas_docs:
         for i, f in enumerate(findings):

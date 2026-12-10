@@ -1,9 +1,14 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react'
 
-import type { DocSegment, JobFile, SegmentMark } from '@/api/types'
+import type { Decision, DocSegment, FindingCard, JobFile, SegmentMark, WrittenPlace } from '@/api/types'
+import { ChevronIcon } from '@/components/icons'
 import { Skeleton } from '@/components/ui/skeleton'
 import { shortWithExt } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { FindingDetail } from './FindingDetail'
+
+/** Как открывается замечание: справа отдельной панелью (А) или прямо под абзацем (Б). См. docs/ab-test.md */
+export type FindingMode = 'panel' | 'inline'
 
 const isError = (m: SegmentMark) => m.severity === 'error'
 const looksLikeHeading = (t: string) => t.length > 0 && t.length < 120 && !/[.;:,]$/.test(t)
@@ -12,11 +17,16 @@ function Highlight({
   seg,
   marks,
   selectedId,
+  mode,
+  expanded,
   onSelect,
 }: {
   seg: DocSegment
   marks: SegmentMark[]
   selectedId: string | null
+  mode: FindingMode
+  /** в сценарии Б: замечание этого абзаца раскрыто под ним */
+  expanded: boolean
   onSelect: (findingId: string) => void
 }) {
   // цвет абзаца — по самому серьёзному замечанию: ошибка красная, «проверить» фиолетовая
@@ -33,26 +43,35 @@ function Highlight({
       )}
     >
       <p className="min-w-0 flex-1 text-[13px] leading-[1.5] whitespace-pre-line text-ink">{seg.text}</p>
-      <div className="flex shrink-0 flex-col gap-1">
-        {marks.map((m) => (
-          <button
-            key={m.finding_id}
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onSelect(m.finding_id)
-            }}
-            aria-label={`Замечание ${m.n}`}
-            className={cn(
-              'flex size-[22px] items-center justify-center rounded-full text-[11px] leading-[1.5] font-bold text-white',
-              'focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1 focus-visible:outline-none',
-              isError(m) ? 'bg-error' : 'bg-primary',
-              m.decision === 'accepted' && 'opacity-60',
-            )}
-          >
-            {m.n}
-          </button>
-        ))}
+      <div className="flex shrink-0 items-center gap-1">
+        <div className="flex flex-col gap-1">
+          {marks.map((m) => (
+            <button
+              key={m.finding_id}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onSelect(m.finding_id)
+              }}
+              aria-label={`Замечание ${m.n}`}
+              className={cn(
+                'flex size-[22px] items-center justify-center rounded-full text-[11px] leading-[1.5] font-bold text-white',
+                'focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1 focus-visible:outline-none',
+                isError(m) ? 'bg-error' : 'bg-primary',
+                m.decision === 'accepted' && 'opacity-60',
+              )}
+            >
+              {m.n}
+            </button>
+          ))}
+        </div>
+        {mode === 'inline' && (
+          // стрелка справа — раскрыть/свернуть замечание под абзацем (сценарий Б)
+          <ChevronIcon
+            aria-hidden
+            className={cn('size-4 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-180')}
+          />
+        )}
       </div>
     </div>
   )
@@ -66,6 +85,8 @@ export function DocumentView({
   selectedId,
   focusSegment,
   onSelect,
+  mode = 'panel',
+  inline,
 }: {
   file: JobFile | undefined
   segments: DocSegment[] | undefined
@@ -75,6 +96,14 @@ export function DocumentView({
   /** абзац, к которому прокрутить (выбрали замечание или перешли по ссылке «что написано») */
   focusSegment: string | null
   onSelect: (findingId: string) => void
+  mode?: FindingMode
+  /** сценарий Б: карточку выбранного замечания и обработчики, чтобы раскрыть её под абзацем */
+  inline?: {
+    finding: FindingCard | undefined
+    onOpenPlace: (w: WrittenPlace) => void
+    onDecide: (decision: Decision, comment?: string) => Promise<unknown>
+    pending: boolean
+  }
 }) {
   const scroller = useRef<HTMLDivElement>(null)
 
@@ -105,6 +134,14 @@ export function DocumentView({
   } else {
     // Разбор файла иногда кладёт в section сам пункт («2.3. Мощность — 0,4 МВт.»), поэтому
     // заголовком считаем только то, что на него похоже: коротко, без точки в конце, без замечаний.
+    // сценарий Б: под каким абзацем раскрыть выбранное замечание — первый его абзац в этом файле
+    const expandedAnchor =
+      mode === 'inline' && inline?.finding
+        ? (segments.find((s) =>
+            s.marks.some((m) => m.decision !== 'dismissed' && m.finding_id === inline.finding?.finding_id),
+          )?.segment_id ?? null)
+        : null
+
     const nodes: ReactNode[] = []
     let lastHeading = ''
     segments.forEach((s, i) => {
@@ -122,14 +159,23 @@ export function DocumentView({
         )
         return
       }
+      const expanded = s.segment_id === expandedAnchor
       nodes.push(
         <Fragment key={s.segment_id}>
           {sectionHeading && <h3 className={h3}>{section}</h3>}
-          <div data-segment={s.segment_id} className="w-full scroll-my-6">
+          <div data-segment={s.segment_id} className="flex w-full flex-col gap-2 scroll-my-6">
             {marks.length ? (
-              <Highlight seg={s} marks={marks} selectedId={selectedId} onSelect={onSelect} />
+              <Highlight seg={s} marks={marks} selectedId={selectedId} mode={mode} expanded={expanded} onSelect={onSelect} />
             ) : (
               <p className="text-[13px] leading-[1.5] whitespace-pre-line text-ink">{s.text}</p>
+            )}
+            {expanded && inline?.finding && (
+              <FindingDetail
+                finding={inline.finding}
+                onOpenPlace={inline.onOpenPlace}
+                onDecide={inline.onDecide}
+                pending={inline.pending}
+              />
             )}
           </div>
         </Fragment>,

@@ -14,7 +14,7 @@ import {
 } from '@/api/queries'
 import type { Decision, PackageDetail, WrittenPlace } from '@/api/types'
 import { BackIcon, DownloadIcon } from '@/components/icons'
-import { DocumentView } from '@/components/package/DocumentView'
+import { DocumentView, type FindingMode } from '@/components/package/DocumentView'
 import { FilesList } from '@/components/package/FilesList'
 import { FindingsPanel } from '@/components/package/FindingsPanel'
 import { StatusBadge } from '@/components/StatusBadge'
@@ -33,6 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { perFileCounts } from '@/lib/findings'
 import { formatDateTime } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 const TABS = [
   { id: 'document', label: 'Документ' },
@@ -162,6 +163,36 @@ function NotReady({ pkg }: { pkg: PackageDetail }) {
   return <div className="rounded-3xl bg-card px-8 py-10 text-[14px] text-ink">{text}</div>
 }
 
+// A/B-тест (docs/ab-test.md): как открывать замечание — панелью справа (А) или под абзацем (Б)
+const VIEWS: { id: FindingMode; label: string }[] = [
+  { id: 'panel', label: 'Панель справа' },
+  { id: 'inline', label: 'Раскрытие вниз' },
+]
+
+function ViewToggle({ view, onChange }: { view: FindingMode; onChange: (v: FindingMode) => void }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="text-[12px] font-medium text-muted-foreground">Замечание открывается</span>
+      <div role="group" aria-label="Как открывать замечание" className="flex gap-0.5 rounded-full bg-card p-[5px]">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            aria-pressed={view === v.id}
+            onClick={() => onChange(v.id)}
+            className={cn(
+              'rounded-full px-3 py-[7px] text-[13px] leading-[1.5] font-semibold transition-colors',
+              view === v.id ? 'bg-primary text-white' : 'text-ink hover:bg-muted',
+            )}
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function DocumentTab({ pkg, jobId }: { pkg: PackageDetail; jobId: string }) {
   const [params, setParams] = useSearchParams()
   const [focus, setFocus] = useState<{ file: string; segment: string } | null>(null)
@@ -185,11 +216,16 @@ function DocumentTab({ pkg, jobId }: { pkg: PackageDetail; jobId: string }) {
   const fileName = params.get('file') ?? defaultFile
   const file = files?.find((f) => f.name === fileName)
 
+  const view: FindingMode = params.get('view') === 'inline' ? 'inline' : 'panel'
+
   const inFile = useMemo(
     () => all?.filter((f) => f.what_written.some((w) => w.file === fileName)) ?? [],
     [all, fileName],
   )
-  const selected = all?.find((f) => f.finding_id === params.get('f')) ?? inFile[0]
+  // замечание, выбранное явно (из адреса). Панель справа всегда что-то показывает (первое в файле),
+  // а под абзацем (сценарий Б) замечание раскрывается только по клику — без автооткрытия.
+  const explicit = all?.find((f) => f.finding_id === params.get('f'))
+  const selected = view === 'inline' ? explicit : (explicit ?? inFile[0])
 
   const segQ = useSegments(jobId, file && (file.status === 'parsed' || file.status === 'converted') ? file.name : null)
 
@@ -210,6 +246,18 @@ function DocumentTab({ pkg, jobId }: { pkg: PackageDetail; jobId: string }) {
     )
   }
 
+  function setView(next: FindingMode) {
+    setParams(
+      (prev) => {
+        const p = new URLSearchParams(prev)
+        if (next === 'inline') p.set('view', 'inline')
+        else p.delete('view')
+        return p
+      },
+      { replace: true },
+    )
+  }
+
   function selectFinding(id: string) {
     const f = all?.find((x) => x.finding_id === id)
     if (!f) return
@@ -217,6 +265,23 @@ function DocumentTab({ pkg, jobId }: { pkg: PackageDetail; jobId: string }) {
     const place = here ?? f.what_written[0]
     update({ f: id, file: place?.file })
     if (place) setFocus({ file: place.file, segment: place.segment_id })
+  }
+
+  // сценарий Б: повторный клик по раскрытому замечанию сворачивает его (стрелка у абзаца)
+  function toggleFinding(id: string) {
+    if (view === 'inline' && id === explicit?.finding_id) {
+      setParams(
+        (prev) => {
+          const p = new URLSearchParams(prev)
+          p.delete('f')
+          return p
+        },
+        { replace: true },
+      )
+      setFocus(null)
+      return
+    }
+    selectFinding(id)
   }
 
   function openPlace(w: WrittenPlace) {
@@ -234,37 +299,48 @@ function DocumentTab({ pkg, jobId }: { pkg: PackageDetail; jobId: string }) {
   }
 
   return (
-    <div className="flex min-h-[560px] flex-1 gap-3.5">
-      <FilesList
-        files={files}
-        findings={all}
-        selected={fileName}
-        onSelect={(name) => {
-          update({ file: name })
-          setFocus(null)
-        }}
-      />
-      <DocumentView
-        file={file}
-        segments={segQ.data?.segments}
-        loading={segQ.isPending}
-        error={segQ.error ?? filesQ.error}
-        selectedId={selected?.finding_id ?? null}
-        focusSegment={focusSegment}
-        onSelect={selectFinding}
-      />
-      <FindingsPanel
-        all={all}
-        inFile={inFile}
-        selected={selected}
-        norms={normsQ.data?.items}
-        loading={findingsQ.isPending}
-        error={findingsQ.error}
-        onSelect={selectFinding}
-        onOpenPlace={openPlace}
-        onDecide={decide}
-        pending={decision.isPending}
-      />
+    <div className="flex min-h-0 flex-1 flex-col gap-3.5">
+      <ViewToggle view={view} onChange={setView} />
+      <div className="flex min-h-[560px] flex-1 gap-3.5">
+        <FilesList
+          files={files}
+          findings={all}
+          selected={fileName}
+          onSelect={(name) => {
+            update({ file: name })
+            setFocus(null)
+          }}
+        />
+        <DocumentView
+          file={file}
+          segments={segQ.data?.segments}
+          loading={segQ.isPending}
+          error={segQ.error ?? filesQ.error}
+          selectedId={selected?.finding_id ?? null}
+          focusSegment={focusSegment}
+          onSelect={toggleFinding}
+          mode={view}
+          inline={
+            view === 'inline'
+              ? { finding: explicit, onOpenPlace: openPlace, onDecide: decide, pending: decision.isPending }
+              : undefined
+          }
+        />
+        {view === 'panel' && (
+          <FindingsPanel
+            all={all}
+            inFile={inFile}
+            selected={selected}
+            norms={normsQ.data?.items}
+            loading={findingsQ.isPending}
+            error={findingsQ.error}
+            onSelect={selectFinding}
+            onOpenPlace={openPlace}
+            onDecide={decide}
+            pending={decision.isPending}
+          />
+        )}
+      </div>
     </div>
   )
 }

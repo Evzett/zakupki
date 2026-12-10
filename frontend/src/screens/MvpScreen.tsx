@@ -1,0 +1,431 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
+import { toast } from 'sonner'
+
+import { isMock } from '@/api/client'
+import {
+  useDecision,
+  useFilters,
+  useFindings,
+  useJobFiles,
+  useNorms,
+  usePackage,
+  usePackages,
+  useSegments,
+} from '@/api/queries'
+import type { Decision, PackageDetail, PackagesQuery, Period, WrittenPlace } from '@/api/types'
+import { ALL, FilterSelect } from '@/components/packages/FilterSelect'
+import { PackagesTable } from '@/components/packages/PackagesTable'
+import { BackIcon, DownloadIcon, FilterIcon, SearchIcon, UploadIcon, XIcon } from '@/components/icons'
+import { MvpCompare } from '@/components/mvp/MvpCompare'
+import { MvpDocument } from '@/components/mvp/MvpDocument'
+import { MvpFiles } from '@/components/mvp/MvpFiles'
+import { DownloadDialog, FixAllDialog, UploadDialog } from '@/components/mvp/MvpModals'
+import { StatusBadge } from '@/components/StatusBadge'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { perFileCounts } from '@/lib/findings'
+import { formatDateTime } from '@/lib/format'
+
+const PERIODS: { value: Period; label: string }[] = [
+  { value: 'today', label: 'За сегодня' },
+  { value: 'week', label: 'За неделю' },
+  { value: 'month', label: 'За месяц' },
+  { value: 'all', label: 'За всё время' },
+]
+const FILTER_KEYS = ['status', 'customer', 'object', 'period', 'q'] as const
+
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value)
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms)
+    return () => clearTimeout(t)
+  }, [value, ms])
+  return v
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center gap-1.5 font-golos whitespace-nowrap">
+      <span className="text-[12px] leading-[17px] tracking-[-0.02em] text-info-label">{label}</span>
+      <span className="text-[14px] leading-4 font-medium tracking-[-0.02em] text-info-value">{value}</span>
+    </div>
+  )
+}
+
+function TopBar({ title, root }: { title?: string; root?: boolean }) {
+  return (
+    <header className="flex h-16 w-full shrink-0 items-center gap-6 border-b border-border bg-card px-8">
+      {!root && (
+        <nav className="flex items-center gap-2 text-[14px] whitespace-nowrap">
+          <Link to="/mvp" className="text-primary hover:underline">
+            Пакеты
+          </Link>
+          {title && (
+            <>
+              <span className="text-muted-foreground">/</span>
+              <span className="font-semibold text-ink">{title}</span>
+            </>
+          )}
+        </nav>
+      )}
+      <span className="flex-1" />
+      <div className="flex items-center gap-2.5">
+        <span className="flex size-8 items-center justify-center rounded-full bg-lavender text-[12px] font-semibold text-primary">
+          ИА
+        </span>
+        <span className="text-[14px] text-ink">Иванова А. С.</span>
+      </div>
+    </header>
+  )
+}
+
+function Frame({ title, root, children }: { title?: string; root?: boolean; children: ReactNode }) {
+  return (
+    <div className="flex h-screen flex-col bg-background">
+      <TopBar title={title} root={root} />
+      <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-8 pt-5 pb-6">{children}</main>
+      {isMock && (
+        <div className="pointer-events-none fixed right-3 bottom-3 rounded-full bg-ink/80 px-3 py-1 text-[11px] font-semibold text-white">
+          демо-данные
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Header({
+  pkg,
+  onFixAll,
+  onDownload,
+}: {
+  pkg: PackageDetail
+  onFixAll: () => void
+  onDownload: () => void
+}) {
+  return (
+    <div className="flex w-full items-center gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <Link
+          to="/mvp"
+          className="flex w-fit items-center gap-1.5 text-[12px] leading-[1.5] font-semibold text-muted-foreground hover:text-ink"
+        >
+          <BackIcon className="size-4" />
+          Все пакеты
+        </Link>
+        <div className="flex min-w-0 items-center gap-3">
+          <h1 className="truncate text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] text-ink">{pkg.title}</h1>
+          <StatusBadge status={pkg.status} label={pkg.status_ru} dot={false} />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+          <Info label="Закупка" value={pkg.purchase_number ? `№ ${pkg.purchase_number}` : 'номер не найден'} />
+          <Info label="Заказчик" value={pkg.customer ?? '—'} />
+          <Info label="Файлов" value={String(pkg.files_count)} />
+          {pkg.checked_at && <Info label="Проверено" value={formatDateTime(pkg.checked_at, ' в ')} />}
+        </div>
+      </div>
+      <Button size="pill" className="bg-[#deddfd] text-primary hover:bg-[#cfcefb]" onClick={onFixAll}>
+        Исправить все
+      </Button>
+      <Button size="pill" onClick={onDownload}>
+        <DownloadIcon className="size-4" />
+        Скачать результат
+      </Button>
+    </div>
+  )
+}
+
+/** MVP-экран пакета (вариант Б из Figma «MVP — экраны и A/B»): замечание раскрывается под абзацем */
+function MvpPackage({ id }: { id: string }) {
+  const [params, setParams] = useSearchParams()
+  const [focus, setFocus] = useState<{ file: string; segment: string } | null>(null)
+  const [wide, setWide] = useState(false)
+  const [view, setView] = useState<'document' | 'compare'>('document')
+  const [fixOpen, setFixOpen] = useState(false)
+  const [dlOpen, setDlOpen] = useState(false)
+
+  const pkgQ = usePackage(id)
+  const pkg = pkgQ.data
+  const jobId = pkg?.job?.stage === 'done' ? pkg.job.id : null
+
+  const filesQ = useJobFiles(jobId)
+  const findingsQ = useFindings(jobId)
+  const normsQ = useNorms(jobId)
+  const decision = useDecision(jobId ?? '', id)
+
+  const files = filesQ.data?.files
+  const all = findingsQ.data?.items
+
+  // открытый файл: из адреса, иначе файл с наибольшим числом замечаний (как на макете — «Прил. 2»)
+  const defaultFile = useMemo(() => {
+    if (!files?.length) return null
+    const c = perFileCounts(all)
+    const total = (n: string) => (c.get(n)?.errors ?? 0) + (c.get(n)?.review ?? 0)
+    const readable = files.filter((f) => f.status === 'parsed' || f.status === 'converted')
+    return [...readable].sort((a, b) => total(b.name) - total(a.name))[0]?.name ?? files[0].name
+  }, [files, all])
+
+  const fileName = params.get('file') ?? defaultFile
+  const file = files?.find((f) => f.name === fileName)
+  const explicit = all?.find((f) => f.finding_id === params.get('f'))
+
+  const segQ = useSegments(jobId, file && (file.status === 'parsed' || file.status === 'converted') ? file.name : null)
+
+  const focusSegment =
+    focus?.file === fileName
+      ? focus.segment
+      : (explicit?.what_written.find((w) => w.file === fileName)?.segment_id ?? null)
+
+  function update(next: { file?: string; f?: string }, clear?: 'f') {
+    setParams(
+      (prev) => {
+        const p = new URLSearchParams(prev)
+        if (next.file) p.set('file', next.file)
+        if (next.f) p.set('f', next.f)
+        if (clear) p.delete(clear)
+        return p
+      },
+      { replace: true },
+    )
+  }
+
+  // клик по абзацу/шеврону: раскрыть замечание, повторный — свернуть (сценарий Б)
+  function toggle(findingId: string) {
+    if (findingId === explicit?.finding_id) {
+      update({}, 'f')
+      setFocus(null)
+      return
+    }
+    const f = all?.find((x) => x.finding_id === findingId)
+    if (!f) return
+    const place = f.what_written.find((w) => w.file === fileName) ?? f.what_written[0]
+    update({ f: findingId, file: place?.file })
+    if (place) setFocus({ file: place.file, segment: place.segment_id })
+  }
+
+  function openPlace(w: WrittenPlace) {
+    update({ file: w.file })
+    setFocus({ file: w.file, segment: w.segment_id })
+  }
+
+  function decide(d: Decision, comment?: string) {
+    if (!explicit || !jobId) return Promise.resolve()
+    update({ f: explicit.finding_id })
+    return decision
+      .mutateAsync({ findingId: explicit.finding_id, decision: d, comment })
+      .catch((e: Error) => toast.error('Решение не сохранилось', { description: e.message }))
+  }
+
+  function selectFile(name: string) {
+    update({ file: name }, 'f')
+    setFocus(null)
+    setView('document')
+  }
+
+  // «Исправить все» (M2): принять выбранные замечания — правки уйдут в Word
+  async function applyFixes(ids: string[]) {
+    if (!jobId) return
+    for (const id of ids) {
+      await decision.mutateAsync({ findingId: id, decision: 'accepted' }).catch(() => {})
+    }
+  }
+
+  if (pkgQ.error) {
+    return (
+      <Frame>
+        <div className="rounded-[24px] bg-card px-8 py-10 text-[14px]">
+          <p className="font-semibold text-ink">Пакет не открылся</p>
+          <p className="text-muted-foreground">{pkgQ.error.message}</p>
+        </div>
+      </Frame>
+    )
+  }
+
+  if (!pkg) {
+    return (
+      <Frame>
+        <Skeleton className="h-[83px] w-[640px] rounded-[24px]" />
+        <Skeleton className="flex-1 rounded-[24px]" />
+      </Frame>
+    )
+  }
+
+  return (
+    <Frame title={pkg.title}>
+      <Header pkg={pkg} onFixAll={() => setFixOpen(true)} onDownload={() => setDlOpen(true)} />
+      {jobId ? (
+        <div className="flex min-h-0 flex-1 gap-3.5">
+          {!wide && (
+            <MvpFiles
+              files={files}
+              findings={all}
+              selected={view === 'compare' ? null : fileName}
+              onSelect={selectFile}
+              onCompare={() => setView('compare')}
+            />
+          )}
+          {view === 'compare' ? (
+            <MvpCompare />
+          ) : (
+            <MvpDocument
+              file={file}
+              segments={segQ.data?.segments}
+              loading={segQ.isPending}
+              error={segQ.error ?? filesQ.error}
+              findings={all}
+              norms={normsQ.data?.items}
+              selectedId={explicit?.finding_id ?? null}
+              focusSegment={focusSegment}
+              expanded={wide}
+              onToggle={toggle}
+              onToggleExpand={() => setWide((v) => !v)}
+              onOpenPlace={openPlace}
+              onDecide={decide}
+              pending={decision.isPending}
+            />
+          )}
+        </div>
+      ) : (
+        <div className="rounded-[24px] bg-card px-8 py-10 text-[14px] text-ink">
+          {pkg.status === 'checking' ? 'Идёт проверка — страница обновится сама.' : 'Пакет ещё не проверяли.'}
+        </div>
+      )}
+
+      <FixAllDialog
+        open={fixOpen}
+        onOpenChange={setFixOpen}
+        findings={all}
+        onApply={applyFixes}
+        pending={decision.isPending}
+      />
+      <DownloadDialog open={dlOpen} onOpenChange={setDlOpen} findings={all} />
+    </Frame>
+  )
+}
+
+/** Главный экран MVP (Figma: MVP · S1 Пакеты) — список пакетов, строка ведёт в /mvp/:id */
+function MvpList() {
+  const [params, setParams] = useSearchParams()
+  const query: PackagesQuery = {
+    status: params.get('status') ?? undefined,
+    customer: params.get('customer') ?? undefined,
+    object: params.get('object') ?? undefined,
+    period: (params.get('period') as Period | null) ?? 'all',
+    q: params.get('q') ?? undefined,
+  }
+
+  const [search, setSearch] = useState(query.q ?? '')
+  const [upOpen, setUpOpen] = useState(false)
+  const debounced = useDebounced(search.trim(), 300)
+  useEffect(() => {
+    setParams(
+      (prev) => {
+        if ((prev.get('q') ?? '') === debounced) return prev
+        const next = new URLSearchParams(prev)
+        if (debounced) next.set('q', debounced)
+        else next.delete('q')
+        return next
+      },
+      { replace: true },
+    )
+  }, [debounced, setParams])
+
+  function setParam(key: (typeof FILTER_KEYS)[number], value: string | undefined) {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (!value || value === ALL) next.delete(key)
+        else next.set(key, value)
+        return next
+      },
+      { replace: true },
+    )
+  }
+
+  const list = usePackages(query)
+  const filters = useFilters()
+  const filtered = FILTER_KEYS.some((k) => params.has(k))
+
+  return (
+    <Frame root>
+      <header className="flex items-center gap-2.5">
+        <h1 className="min-w-0 flex-1 text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-ink">
+          Все Пакеты
+        </h1>
+        <label className="flex h-10 w-[280px] shrink-0 cursor-text items-center gap-2.5 rounded-full bg-card px-4 focus-within:ring-2 focus-within:ring-primary">
+          <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Поиск по пакетам"
+            aria-label="Поиск по названию, номеру закупки и заказчику"
+            className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+          />
+        </label>
+        <Button size="pill" onClick={() => setUpOpen(true)}>
+          <UploadIcon className="size-4" />
+          Загрузить пакет
+        </Button>
+      </header>
+
+      <UploadDialog open={upOpen} onOpenChange={setUpOpen} />
+
+      <section className="flex flex-1 flex-col gap-3.5 overflow-x-auto rounded-3xl bg-card px-5 pt-5 pb-3.5" aria-label="Все пакеты">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 pr-1.5 text-[13px] font-semibold text-primary">
+            <FilterIcon className="size-4" />
+            Фильтры
+          </div>
+          <FilterSelect
+            label="Статус"
+            allLabel="Все статусы"
+            value={query.status ?? ALL}
+            options={(filters.data?.statuses ?? []).map((x) => ({ value: x.id, label: x.label }))}
+            onChange={(v) => setParam('status', v)}
+          />
+          <FilterSelect
+            label="Заказчик"
+            allLabel="Все заказчики"
+            value={query.customer ?? ALL}
+            options={(filters.data?.customers ?? []).map((x) => ({ value: x, label: x }))}
+            onChange={(v) => setParam('customer', v)}
+          />
+          <FilterSelect label="Загружен" value={query.period ?? 'all'} options={PERIODS} onChange={(v) => setParam('period', v)} />
+          <FilterSelect
+            label="Объект"
+            allLabel="Все объекты"
+            value={query.object ?? ALL}
+            options={(filters.data?.objects ?? []).map((x) => ({ value: x, label: x.charAt(0).toUpperCase() + x.slice(1) }))}
+            onChange={(v) => setParam('object', v)}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setParams({}, { replace: true })
+              setSearch('')
+            }}
+            className="flex items-center gap-1.5 rounded-full py-1 pr-1 pl-1.5 text-[13px] font-semibold text-primary hover:underline"
+          >
+            <XIcon className="size-4" />
+            Сбросить
+          </button>
+        </div>
+
+        <PackagesTable
+          items={list.data?.items}
+          loading={list.isPending}
+          error={list.error}
+          onRetry={() => list.refetch()}
+          filtered={filtered}
+          hrefBase="/mvp"
+        />
+      </section>
+    </Frame>
+  )
+}
+
+export function MvpScreen() {
+  const { id } = useParams()
+  return id ? <MvpPackage id={id} /> : <MvpList />
+}

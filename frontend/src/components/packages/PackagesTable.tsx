@@ -36,10 +36,10 @@ function Remarks({ p }: { p: PackageItem }) {
   )
 }
 
-function Row({ p }: { p: PackageItem }) {
+function Row({ p, hrefBase }: { p: PackageItem; hrefBase: string }) {
   return (
     <Link
-      to={`/packages/${p.id}`}
+      to={`${hrefBase}/${p.id}`}
       className={cn(
         GRID,
         'rounded-2xl bg-muted py-3 transition-colors hover:bg-accent-soft',
@@ -71,12 +71,15 @@ export function PackagesTable({
   error,
   onRetry,
   filtered,
+  hrefBase = '/packages',
 }: {
   items: PackageItem[] | undefined
   loading: boolean
   error: Error | null
   onRetry: () => void
   filtered: boolean
+  /** куда ведёт строка: `/packages` (полный) или `/mvp` (демо) */
+  hrefBase?: string
 }) {
   return (
     <div className="flex min-w-[880px] flex-col gap-3.5">
@@ -109,7 +112,7 @@ export function PackagesTable({
           </div>
         )}
 
-        {items?.map((p) => <Row key={p.id} p={p} />)}
+        {items?.map((p) => <Row key={p.id} p={p} hrefBase={hrefBase} />)}
       </div>
     </div>
   )

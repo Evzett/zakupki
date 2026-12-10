@@ -1,11 +1,15 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 
 import { AppLayout } from '@/components/layout/AppLayout'
+import { MvpScreen } from '@/screens/MvpScreen'
 import { PackageScreen } from '@/screens/PackageScreen'
 import { PackagesScreen } from '@/screens/PackagesScreen'
 import { PlaceholderScreen } from '@/screens/PlaceholderScreen'
 
 export const router = createBrowserRouter([
+  // MVP-демо (Figma «MVP — экраны и A/B», вариант Б) — без левого меню и вкладок
+  { path: 'mvp', element: <MvpScreen /> },
+  { path: 'mvp/:id', element: <MvpScreen /> },
   {
     element: <AppLayout />,
     children: [

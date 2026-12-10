@@ -133,6 +133,23 @@ def find_soffice() -> str | None:
     return soffice
 
 
+def have_msword() -> bool:
+    """Есть ли MS Word для COM-конвертации (Windows). Тот же запасной путь, что у convert_doc_msword."""
+    if os.name != 'nt':
+        return False
+    try:
+        import winreg
+        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, 'Word.Application'))
+        return True
+    except OSError:
+        return False
+
+
+def have_converter() -> bool:
+    """Можно ли перевести .doc/.rtf в DOCX: LibreOffice или (на Windows) MS Word."""
+    return bool(find_soffice()) or have_msword()
+
+
 def convert_doc(path: Path, out_dir: Path) -> Path | None:
     soffice = find_soffice()
     if not soffice:

@@ -114,6 +114,11 @@ def _scan_docx_bytes() -> bytes:
     return buf.getvalue()
 
 
+def _conv() -> bool:
+    from reviser.ingest import have_converter
+    return have_converter()
+
+
 def _rtf_cp1251(text: str) -> bytes:
     body = ''.join(f"\\'{b:02x}" if b > 127 else chr(b) for b in text.encode('cp1251'))
     body = body.replace('\n', '\\par\n')
@@ -194,8 +199,8 @@ def build(dst: Path) -> list[Case]:
     put('11_мусор.pdf', b'\x00\x01not a pdf at all' * 50, 'мусор с расширением .pdf', 'failed', 'ошибка', 'повреждён')
     text_1251 = '\n'.join(TZ_LINES)
     put('12_cp1251.rtf', _rtf_cp1251(text_1251), 'RTF в cp1251 (\\ansicpg1251)',
-        'converted' if shutil.which('soffice') or shutil.which('libreoffice') else 'failed',
-        'разобран' if shutil.which('soffice') or shutil.which('libreoffice') else 'ошибка')
+        'converted' if _conv() else 'failed',
+        'разобран' if _conv() else 'ошибка')
     put('13_cp1251.txt', text_1251.encode('cp1251'), 'TXT в cp1251', 'failed', 'неподдерживаемый', 'неподдерживаемый')
     put('14_cp1251.csv', ('Параметр;Значение\n' + 'Напор;не менее 20 м\n').encode('cp1251'), 'CSV в cp1251',
         'failed', 'неподдерживаемый', 'неподдерживаемый')

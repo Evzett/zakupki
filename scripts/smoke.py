@@ -319,6 +319,8 @@ def main(argv: list[str] | None = None, client: httpx.Client | None = None, out=
                 fn()
             except Red as exc:
                 failed = (name, str(exc))
+            except httpx.ConnectTimeout:            # Windows: на закрытый порт часто таймаут, а не отказ
+                failed = (name, f'сервер {a.url} не отвечает (таймаут соединения)')
             except httpx.TimeoutException as exc:
                 failed = (name, f'таймаут запроса к {a.url}: {type(exc).__name__}')
             except httpx.ConnectError:

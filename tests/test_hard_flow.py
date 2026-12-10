@@ -101,7 +101,7 @@ def test_eis_unpack_zip_keeps_cyrillic_names(tmp_path):
         z.writestr('Техническое задание.docx', 'ТЗ')
     out = download.unpack(arc, tmp_path / 'ex')
     assert [p.name for p in out] == ['Техническое задание.docx']
-    assert (tmp_path / 'ex' / 'Техническое задание.docx').read_text() == 'ТЗ'
+    assert (tmp_path / 'ex' / 'Техническое задание.docx').read_text(encoding='utf-8') == 'ТЗ'
 
 
 def test_eis_unpack_rar_without_7zip_fails_clearly(tmp_path, monkeypatch):

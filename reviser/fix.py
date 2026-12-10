@@ -323,7 +323,7 @@ def fix_text(f: Finding) -> str:
     if not f.fixes:
         return ''
     ok = f.fixes[0].verified
-    mark = 'проверена солвером' if ok else 'не подтверждена солвером — проверьте вручную'
+    mark = (f.fixes[0].check_note or 'проверена солвером') if ok else 'не подтверждена солвером — проверьте вручную'
     edits = '; '.join(f'{x.file}: «{x.old}» → «{x.new}»' for x in f.fixes)
     return f'Предлагаемая правка ({mark}): {edits}'
 

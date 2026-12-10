@@ -4,6 +4,7 @@ import type { Api } from './client'
 import { EIS_PER_PAGE, makeEis } from './mockEis'
 import type {
   Decision,
+  DocBlock,
   DocSegment,
   FindingCard,
   JobFile,
@@ -116,17 +117,50 @@ const files: Omit<JobFile, 'findings'>[] = [
   { name: F_OPIS, short: 'Описание объекта закупки', status: 'parsed', segments: 6, note: '' },
   { name: F_P1, short: 'Прил. 1 Описание предмета', status: 'parsed', segments: 3, note: '' },
   { name: F_P11, short: 'Прил. 1.1 План школы', status: 'skipped_graphic', segments: 0, note: 'скан — текст не распознать' },
-  { name: F_P2, short: 'Прил. 2 Котельная Хета', status: 'converted', segments: 9, note: '' },
+  { name: F_P2, short: 'Прил. 2 Котельная Хета', status: 'converted', segments: 19, note: '' },
   { name: F_P22, short: 'Прил. 2.2 Сертификат угля', status: 'skipped_graphic', segments: 0, note: 'скан — текст не распознать' },
-  { name: F_P3, short: 'Прил. 3 ЛОС', status: 'parsed', segments: 5, note: '' },
+  { name: F_P3, short: 'Прил. 3 ЛОС', status: 'parsed', segments: 37, note: '' },
 ]
 
-type RawSegment = Omit<DocSegment, 'n' | 'marks' | 'kind'> & { file: string }
+type RawSegment = Omit<DocSegment, 'n' | 'marks' | 'kind'> & { file: string; kind?: string }
 
 const seg = (file: string, segment_id: string, section: string, text: string, page: number | null = null): RawSegment => {
   const m = /^(\d+(?:\.\d+)+)\.?\s/.exec(text)
   return { file, segment_id, section, text, page, where: m ? `п. ${m[1]}` : section }
 }
+
+/** Плоская таблица, как её сейчас отдаёт бэкенд: kind=table и «файл#t{таблица}r{строка}c{ячейка}p0» */
+const flatTable = (file: string, t: number, section: string, rows: string[][]): RawSegment[] =>
+  rows.flatMap((cells, r) =>
+    cells.map((text, c) => ({
+      file, kind: 'table', segment_id: `${file}#t${t}r${r}c${c}p0`, section: rows[r][0] || section, text, page: null,
+      where: `табл. ${t + 1}, стр. ${r + 1}`,
+    })),
+  )
+
+/** Размеченный файл (ZAKUP-110, ZAKUP-111): у каждого сегмента тип блока */
+const blk = (s: RawSegment, block: DocBlock): RawSegment => ({ ...s, block })
+const heading = (file: string, id: string, text: string, level: number) => blk(seg(file, id, text, text), { type: 'heading', level })
+const para = (file: string, id: string, section: string, text: string) => blk(seg(file, id, section, text), { type: 'paragraph' })
+const item = (file: string, id: string, section: string, text: string) =>
+  blk(seg(file, id, section, text), { type: 'list_item', level: 0, marker: '—' })
+const cells = (file: string, t: number, section: string, rows: string[][]): RawSegment[] =>
+  flatTable(file, t, section, rows).map((s) => {
+    const [, r, c] = /r(\d+)c(\d+)/.exec(s.segment_id)!
+    return { ...s, block: { type: 'table_cell', table: { index: t, row: +r, col: +c, header: r === '0' } } }
+  })
+
+// чертёж для демо: технологическая схема ЛОС
+const LOS_SCHEME = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="760" height="260" viewBox="0 0 760 260" font-family="Arial" font-size="13">
+<rect width="760" height="260" fill="#fff"/><g fill="none" stroke="#222" stroke-width="1.5">
+<rect x="20" y="90" width="120" height="70"/><rect x="200" y="70" width="180" height="110"/><line x1="290" y1="70" x2="290" y2="180" stroke-dasharray="5 4"/>
+<rect x="440" y="90" width="120" height="70"/><rect x="620" y="90" width="120" height="70"/>
+<path d="M140 125h60M380 125h60M560 125h60M0 125h20"/><path d="M190 120l10 5-10 5M430 120l10 5-10 5M610 120l10 5-10 5"/>
+<path d="M245 180v40h-170v-60" stroke-dasharray="5 4"/></g>
+<g fill="#222" text-anchor="middle"><text x="80" y="122">Решётка-</text><text x="80" y="138">дробилка</text>
+<text x="245" y="122">Аэротенк</text><text x="335" y="122">Вторичный</text><text x="335" y="138">отстойник</text>
+<text x="500" y="122">УФ-обеззара-</text><text x="500" y="138">живание</text><text x="680" y="122">Выпуск</text><text x="680" y="138">в водоём</text>
+<text x="160" y="236" font-size="11">возврат активного ила</text><text x="380" y="30" font-size="15" font-weight="bold">Q = 50 м³/сут</text></g></svg>`)}`
 
 const SEC_P2 = '3. Технические требования к котельной'
 const segments: RawSegment[] = [
@@ -142,6 +176,13 @@ const segments: RawSegment[] = [
   seg(F_P1, 'f2:p12', '1. Общие сведения', '1.3. Срок выполнения работ — до 30 сентября 2027 года.'),
 
   seg(F_P2, 'f4:p118', SEC_P2, '3.1. Котельная оснащается тремя водогрейными котлами на твёрдом топливе номинальной тепловой мощностью 0,1 МВт каждый. Суммарная установленная мощность котельной — 0,3 МВт.', 3),
+  ...flatTable(F_P2, 0, SEC_P2, [
+    ['Параметр', 'Значение'],
+    ['Количество котлов, шт.', '3'],
+    ['Тепловая мощность одного котла, МВт', '0,1'],
+    ['Суммарная мощность, МВт', '0,3'],
+    ['Топливо', 'каменный уголь марки ДПК'],
+  ]),
   seg(F_P2, 'f4:p119', SEC_P2, '3.2. Топливо — каменный уголь марки ДПК по ГОСТ 32464-2013. Запас топлива на складе — не менее 30 суток работы котельной.', 3),
   seg(F_P2, 'f4:p120', SEC_P2, '3.3. Расчётная температура наружного воздуха принимается по СНиП 23-01-99 «Строительная климатология».', 3),
   seg(F_P2, 'f4:p121', SEC_P2, '3.4. Высота помещения котельной в чистоте — не менее 2,70 м.', 3),
@@ -151,11 +192,32 @@ const segments: RawSegment[] = [
   seg(F_P2, 'f4:p131', '4. Требования к топливному складу', '4.2. Площадка склада имеет твёрдое покрытие и уклон для отвода поверхностных вод.', 4),
   seg(F_P2, 'f4:p190', '9. Приложения', '9.1. Принципиальная тепловая схема котельной — лист 12.', 12),
 
-  seg(F_P3, 'f6:p20', '1. Общие сведения', '1.3. Наружные сети канализации проектируются по СНиП 2.04.03-85 «Канализация. Наружные сети и сооружения».'),
-  seg(F_P3, 'f6:p31', '2. Производительность', '2.1. Общая производительность очистных сооружений — 50 м³/сут.'),
-  seg(F_P3, 'f6:p32', '2. Производительность', '2.2. Очистные сооружения состоят из двух технологических линий производительностью 20 м³/сут каждая.'),
-  seg(F_P3, 'f6:p60', '6. Гарантийные обязательства', '6.1. Гарантийный ремонт выполняется не позднее 14 рабочих дней с момента уведомления.'),
-  seg(F_P3, 'f6:p61', '6. Гарантийные обязательства', '6.2. Гарантийный срок на оборудование — не менее 24 месяцев.'),
+  heading(F_P3, 'f6:p1', 'Приложение 3 к техническому заданию. Локальные очистные сооружения', 1),
+  heading(F_P3, 'f6:p19', '1. Общие сведения', 2),
+  blk(seg(F_P3, 'f6:p20', '1. Общие сведения', '1.3. Наружные сети канализации проектируются по СНиП 2.04.03-85 «Канализация. Наружные сети и сооружения».'), { type: 'paragraph' }),
+  heading(F_P3, 'f6:p30', '2. Производительность', 2),
+  para(F_P3, 'f6:p31', '2. Производительность', '2.1. Общая производительность очистных сооружений — 50 м³/сут.'),
+  para(F_P3, 'f6:p32', '2. Производительность', '2.2. Очистные сооружения состоят из двух технологических линий производительностью 20 м³/сут каждая.'),
+  para(F_P3, 'f6:p33', '2. Производительность', '2.3. В состав каждой линии входят:'),
+  item(F_P3, 'f6:p34', '2. Производительность', 'решётка-дробилка;'),
+  item(F_P3, 'f6:p35', '2. Производительность', 'аэротенк со вторичным отстойником;'),
+  item(F_P3, 'f6:p36', '2. Производительность', 'установка ультрафиолетового обеззараживания.'),
+  heading(F_P3, 'f6:p40', '3. Состав сточной воды', 2),
+  para(F_P3, 'f6:p41', '3. Состав сточной воды', 'Таблица 1. Концентрации загрязнений до и после очистки'),
+  ...cells(F_P3, 0, '3. Состав сточной воды', [
+    ['Показатель', 'До очистки, мг/л', 'После очистки, мг/л', 'Норматив сброса, мг/л'],
+    ['Взвешенные вещества', '250', '3,0', '3,25'],
+    ['БПК₅', '200', '3,0', '3,0'],
+    ['Азот аммонийный', '25', '0,4', '0,4'],
+    ['Фосфаты (по P)', '8', '0,2', '0,2'],
+  ]),
+  heading(F_P3, 'f6:p50', '4. Технологическая схема', 2),
+  blk(seg(F_P3, 'f6:p51', '4. Технологическая схема', 'Рис. 1. Принципиальная технологическая схема очистных сооружений'), {
+    type: 'image', image: { src: LOS_SCHEME, alt: 'Технологическая схема ЛОС', width: 760, height: 260 },
+  }),
+  heading(F_P3, 'f6:p59', '6. Гарантийные обязательства', 2),
+  para(F_P3, 'f6:p60', '6. Гарантийные обязательства', '6.1. Гарантийный ремонт выполняется не позднее 14 рабочих дней с момента уведомления.'),
+  para(F_P3, 'f6:p61', '6. Гарантийные обязательства', '6.2. Гарантийный срок на оборудование — не менее 24 месяцев.'),
 ]
 
 const findings: FindingCard[] = [
@@ -167,6 +229,7 @@ const findings: FindingCard[] = [
     what_written: [
       { file: F_OPIS, short: 'Описание объекта', where: 'п. 2.3', quote: 'установленная мощность котельной — 0,4 МВт', value: '0,4 МВт', segment_id: 'f1:p40' },
       { file: F_P2, short: 'Прил. 2 Котельная', where: 'п. 3.1', quote: 'три котла… мощностью 0,1 МВт каждый', value: '0,3 МВт', segment_id: 'f4:p118' },
+      { file: F_P2, short: 'Прил. 2 Котельная', where: 'табл. 1, стр. 4', quote: 'Суммарная мощность, МВт — 0,3', value: '0,3 МВт', segment_id: `${F_P2}#t0r3c1p0` },
     ],
     calculation: '3 × 0,1 МВт = 0,3 МВт ≠ 0,4 МВт',
     how_to_fix: { text: 'В «Описании объекта», п. 2.3 заменить «0,4 МВт» на «0,3 МВт»', verified: true, verified_note: 'после правки противоречий нет', fix_group: 'g1' },
@@ -376,7 +439,9 @@ export const mockApi: Api = {
     if (!f) return notFound('Файл')
     const list = segments
       .filter((s) => s.file === file)
-      .map(({ file: _file, ...s }, i): DocSegment => ({ ...s, n: i + 1, kind: s.page ? 'pdf' : 'para', marks: marksFor(s.segment_id) }))
+      .map(({ file: _file, kind, ...s }, i): DocSegment => ({
+        ...s, n: i + 1, kind: kind ?? (s.page ? 'pdf' : 'para'), marks: marksFor(s.segment_id),
+      }))
     return wait({ file, short: f.short, segments: list })
   },
   findings: () => wait({ items: findings, total: findings.length }),

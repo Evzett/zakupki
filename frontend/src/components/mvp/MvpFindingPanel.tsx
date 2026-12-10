@@ -164,30 +164,60 @@ export function MvpFindingPanel({
         </div>
       )}
 
-      {f.sources.length > 0 && (
-        <div className="flex w-full flex-col gap-1">
-          <Label>ИСТОЧНИКИ</Label>
-          <div className="flex w-full flex-col gap-1.5 rounded-[16px] bg-background p-2.5 text-[12px] leading-[18px]">
-            {f.sources.map((s, i) => (
-              <div key={i} className="flex flex-col">
-                {s.url ? (
-                  <a
-                    href={s.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary underline decoration-from-font hover:no-underline"
-                  >
-                    {s.title}
-                  </a>
-                ) : (
-                  <span className="text-ink">{s.title}</span>
-                )}
-                {s.summary && <span className="text-muted-foreground">{s.summary}</span>}
-              </div>
-            ))}
+      {f.sources.length > 0 && (() => {
+        const direct = f.sources.filter((s) => !s.typical)
+        const typical = f.sources.filter((s) => s.typical)
+        return (
+          <div className="flex w-full flex-col gap-1">
+            <Label>ИСТОЧНИКИ</Label>
+            <div className="flex w-full flex-col gap-1.5 rounded-[16px] bg-background p-2.5 text-[12px] leading-[18px]">
+              {direct.map((s, i) => (
+                <div key={i} className="flex flex-col">
+                  {s.url ? (
+                    <a
+                      href={s.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary underline decoration-from-font hover:no-underline"
+                    >
+                      {s.title}
+                    </a>
+                  ) : (
+                    <span className="font-medium text-ink">{s.title}</span>
+                  )}
+                  {s.summary && <span className="text-muted-foreground">{s.summary}</span>}
+                </div>
+              ))}
+              {typical.length > 0 && (
+                <details className="mt-0.5 border-t border-border/60 pt-1.5">
+                  <summary className="cursor-pointer select-none text-[11px] font-medium text-muted-foreground hover:text-ink">
+                    Типовая практика ФАС ({typical.length})
+                  </summary>
+                  <div className="mt-1.5 flex flex-col gap-1.5">
+                    {typical.map((s, i) => (
+                      <div key={i} className="flex flex-col">
+                        {s.url ? (
+                          <a
+                            href={s.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-primary underline decoration-from-font hover:no-underline"
+                          >
+                            {s.title}
+                          </a>
+                        ) : (
+                          <span className="text-ink">{s.title}</span>
+                        )}
+                        {s.summary && <span className="text-muted-foreground">{s.summary}</span>}
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
 
       {f.calculation && (
         <div className="flex w-full flex-col gap-1">
@@ -200,7 +230,7 @@ export function MvpFindingPanel({
         <div className="flex w-full flex-col gap-1">
           <Label>КАК ИСПРАВИТЬ</Label>
           <div className="flex min-h-14 flex-col justify-center rounded-[12px] bg-accent-soft px-3 py-2">
-            <p className="text-[13px] leading-5 text-ink">{fix.text}</p>
+            <p className="whitespace-pre-line text-[13px] leading-5 text-ink">{fix.text}</p>
           </div>
         </div>
       )}

@@ -87,10 +87,12 @@ def clean_findings(findings: list[Finding], segments: list[Segment], stats: dict
     result = [merged[k] for k in order]
 
     exact = [set(e.segment_id for e in f.evidence) for f in result if f.source != 'llm_judge']
+    exact_typed = [(f.type, set(e.segment_id for e in f.evidence)) for f in result if f.source != 'llm_judge']
     final = []
     for f in result:
         ids = {e.segment_id for e in f.evidence}
-        if f.source == 'llm_judge' and any(ids <= other for other in exact):
+        if f.source == 'llm_judge' and (any(ids <= other for other in exact)
+                                         or any(t == f.type and ids & other for t, other in exact_typed)):
             dropped['covered'] += 1
             titles.append(f'дубль: {f.title[:80]}')
             continue

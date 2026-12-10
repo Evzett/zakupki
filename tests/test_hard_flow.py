@@ -106,6 +106,7 @@ def test_eis_unpack_zip_keeps_cyrillic_names(tmp_path):
 
 def test_eis_unpack_rar_without_7zip_fails_clearly(tmp_path, monkeypatch):
     monkeypatch.setattr(download.shutil, 'which', lambda name: None)   # ни 7z, ни unrar, ни bsdtar
+    monkeypatch.setattr(download, 'find_7z', lambda: None)             # и не C:\Program Files\7-Zip\7z.exe
     (tmp_path / 'a.rar').write_bytes(b'Rar!\x1a\x07\x00')
     with pytest.raises(RuntimeError, match='7-Zip'):
         download.unpack(tmp_path / 'a.rar', tmp_path / 'o')

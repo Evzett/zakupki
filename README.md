@@ -156,6 +156,8 @@ antiword: только текст, без рецензии.
 
 ## Конвейер
 
+Схемы конвейера и развёртывания — [docs/architecture.md](docs/architecture.md); массовая проверка ЕИС — [docs/eis-mass-check.md](docs/eis-mass-check.md).
+
 ```text
 ingest.py          DOCX/DOC/PDF -> Segment (файл, раздел, абзац или ячейка таблицы, текст, norm)
 normalize.py       Segment.norm для поиска: «20 (двадцати) дней» -> «20 дней», латиница-двойник -> кириллица

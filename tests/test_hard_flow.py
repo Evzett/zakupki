@@ -363,3 +363,33 @@ def test_pipeline_end_to_end_offline(tmp_path, monkeypatch):
     assert any('СП 60.13330.2020' in (x or '') for x in instexts)     # и заменён действующим СП
     with zipfile.ZipFile(review) as z:
         assert 'word/comments.xml' in z.namelist()       # комментарии замечаний на месте
+
+
+def test_eis_unpack_rar_7z_without_rar_codec_is_not_used(tmp_path, monkeypatch):
+    """p7zip без кодека RAR (Fedora) сканирует .rar, находит внутри ZIP-сигнатуру .docx и выдаёт его внутренности
+    (_rels/.rels, word/document.xml) за файлы закупки. Такой 7z для .rar не берём; тип архива 7z задаём явно."""
+    monkeypatch.setattr(download.shutil, 'which', lambda name: '/usr/bin/7z' if name == '7z' else None)
+    monkeypatch.setattr(download, '_7z_formats', lambda exe: frozenset({'zip', '7z'}))
+    assert not download.can_unpack('.rar')
+    (tmp_path / 'a.rar').write_bytes(b'Rar!\x1a\x07\x00')
+    with pytest.raises(RuntimeError, match='7-Zip с поддержкой RAR'):
+        download.unpack(tmp_path / 'a.rar', tmp_path / 'o')
+    assert download._unpack_cmds(tmp_path / 'a.7z', tmp_path / 'o')[0][:4] == ['/usr/bin/7z', 'e', '-y', '-t7z']
+
+
+def test_eis_unpack_falls_back_to_next_tool(tmp_path, monkeypatch):
+    """Первый распаковщик отказал — его недораспакованное убрано, работает следующий."""
+    calls = []
+
+    def fake_run(cmd, dest, max_bytes):
+        calls.append(cmd[0])
+        (dest / 'мусор.xml').write_text('x')
+        if cmd[0] == '7z':
+            raise download.subprocess.CalledProcessError(2, cmd)
+        (dest / 'ТЗ.docx').write_text('ТЗ')
+
+    monkeypatch.setattr(download, '_unpack_cmds', lambda a, d: [['7z'], ['unrar']])
+    monkeypatch.setattr(download, '_run_unpacker', fake_run)
+    (tmp_path / 'o').mkdir()
+    out = download.unpack(tmp_path / 'a.rar', tmp_path / 'o')
+    assert calls == ['7z', 'unrar'] and sorted(p.name for p in out) == ['ТЗ.docx', 'мусор.xml']

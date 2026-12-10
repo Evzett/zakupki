@@ -16,7 +16,7 @@ import pytest
 
 from dirty_corpus import TZ_LINES, _docx_bytes, build, rar4_stored
 from reviser.eis.client import EisClient
-from reviser.eis.download import download_all, import_dir, unpack
+from reviser.eis.download import can_unpack, download_all, import_dir, unpack
 from reviser.eis.parse import Notice
 from reviser.eis.store import connect, upsert_notice
 from reviser.ingest import find_soffice, ingest
@@ -29,7 +29,7 @@ CORPUS = _DIR / 'corpus'
 CASES = build(CORPUS)
 DOCS = [c for c in CASES if c.status != 'archive']
 ARCH = [c for c in CASES if c.status == 'archive']
-HAS_UNRAR = bool(shutil.which('7z') or shutil.which('7za') or shutil.which('unrar') or shutil.which('bsdtar'))
+HAS_UNRAR = can_unpack('.rar')   # 7z без кодека RAR (p7zip в Fedora) не считается
 
 # известные недоработки: имя файла -> (владелец, причина)
 KNOWN = {
@@ -152,7 +152,7 @@ def test_eis_stats_show_parse_coverage(tmp_path):
 
 def test_unpack_rar():
     if not HAS_UNRAR:
-        pytest.skip('нет 7z / unrar / bsdtar — .rar не распаковать (в отчёте: пометка)')
+        pytest.skip('нет 7z с RAR / unrar / bsdtar — .rar не распаковать (в отчёте: пометка)')
     d = _DIR / 'rar'
     out = unpack(CORPUS / '22_архив.rar', d)
     assert [p.name for p in out] == ['TZ_rar.docx']
@@ -176,7 +176,7 @@ def test_upload_nested_zip(tmp_path):            # ZAKUP-88-2, закрыт в Z
 
 def test_upload_rar(tmp_path):                   # ZAKUP-88-3, закрыт в ZAKUP-99 (reviser/uploads.py)
     if not HAS_UNRAR:
-        pytest.skip('нет 7z / unrar / bsdtar — .rar не распаковать')
+        pytest.skip('нет 7z с RAR / unrar / bsdtar — .rar не распаковать')
     from reviser.packages import accept_files
     saved, rejected = accept_files(tmp_path, [('a.rar', rar4_stored('TZ.docx', _docx_bytes()))])
     assert [p.name for p in saved] == ['TZ.docx'], rejected

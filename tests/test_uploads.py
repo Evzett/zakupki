@@ -18,10 +18,11 @@ from dirty_corpus import (_docx_bytes, _pdf_bytes, _scan_docx_bytes, _scan_pdf_b
                           rar4_stored)
 from reviser import uploads
 from reviser.api import app
+from reviser.eis.download import can_unpack
 from reviser.ingest import ingest
 from reviser.uploads import UploadLimitError, inspect_upload, save_uploads
 
-HAS_UNRAR = bool(shutil.which('7z') or shutil.which('7za') or shutil.which('unrar') or shutil.which('bsdtar'))
+HAS_UNRAR = can_unpack('.rar')   # 7z без кодека RAR (p7zip в Fedora) не считается
 OLE = b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'
 DOCX, PDF = _docx_bytes(), _pdf_bytes()
 
@@ -192,7 +193,7 @@ def test_broken_and_encrypted_archives(tmp_path):
     assert items['пустой.zip']['note'] == 'в архиве нет файлов'
 
 
-@pytest.mark.skipif(not HAS_UNRAR, reason='нет 7z / unrar / bsdtar — .rar не распаковать')
+@pytest.mark.skipif(not HAS_UNRAR, reason='нет 7z с RAR / unrar / bsdtar — .rar не распаковать')
 def test_rar(tmp_path):
     arc = _put(tmp_path / 'up', 'пакет.rar', rar4_stored('TZ.docx', DOCX))
     items = inspect_upload([arc], tmp_path / 'work')
@@ -239,7 +240,7 @@ def test_limit_unzipped_sums_all_levels(tmp_path, monkeypatch):
         inspect_upload([arc], tmp_path / 'work')
 
 
-@pytest.mark.skipif(not HAS_UNRAR, reason='нет 7z / unrar / bsdtar — .rar не распаковать')
+@pytest.mark.skipif(not HAS_UNRAR, reason='нет 7z с RAR / unrar / bsdtar — .rar не распаковать')
 def test_limit_unzipped_actual_size_external_tool(tmp_path, monkeypatch):
     """У .rar заявленный размер не читаем — останавливаем распаковщик по фактическому размеру папки."""
     monkeypatch.setattr(uploads, 'MAX_UNZIPPED', 100_000)

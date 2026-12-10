@@ -111,7 +111,7 @@ def unpack(archive: Path, dest: Path, max_bytes: int | None = None) -> list[Path
                 out.append(target)
         return out
     before = set(dest.rglob('*'))
-    _run_unpacker(_unpack_cmd(archive, dest), dest, max_bytes)
+    _unpack_external(archive, dest, max_bytes)
     out = []
     for p in sorted(dest.rglob('*')):
         if p in before:
@@ -154,15 +154,62 @@ def _run_unpacker(cmd: list[str], dest: Path, max_bytes: int | None, timeout: fl
         raise subprocess.CalledProcessError(proc.returncode, cmd)
 
 
-def _unpack_cmd(archive: Path, dest: Path) -> list[str]:
-    """7-Zip, если есть; иначе unrar для .rar или bsdtar (libarchive читает и .rar, и .7z)."""
-    if exe := shutil.which('7z') or shutil.which('7za'):
-        return [exe, 'e', '-y', f'-o{dest}', str(archive)]
-    if archive.suffix.lower() == '.rar' and (exe := shutil.which('unrar')):
-        return [exe, 'e', '-o+', '-y', str(archive), f'{dest}{os.sep}']
+_7Z_FORMATS: dict[str, frozenset[str]] = {}
+
+
+def _7z_formats(exe: str) -> frozenset[str]:
+    """Какие форматы умеет этот 7z (`7z i`). p7zip в Fedora/RHEL собран без кодека RAR."""
+    if exe not in _7Z_FORMATS:
+        try:
+            out = subprocess.run([exe, 'i'], capture_output=True, text=True, timeout=30).stdout
+        except (OSError, subprocess.SubprocessError):
+            out = ''
+        # раздел Formats: строки « 0 CK  Rar  rar r00  52 61 72 21…» — имя формата и расширения; берём все слова
+        section = out.split('Formats:', 1)[-1].split('Codecs:', 1)[0] if 'Formats:' in out else ''
+        _7Z_FORMATS[exe] = frozenset(t.lower() for t in section.split())
+    return _7Z_FORMATS[exe]
+
+
+def _unpack_cmds(archive: Path, dest: Path) -> list[list[str]]:
+    """Распаковщики, которые могут открыть этот архив, по порядку: 7-Zip, unrar (для .rar), bsdtar (.rar и .7z).
+
+    7z получает тип явно (-trar / -t7z): без кодека RAR он иначе ищет внутри файла знакомую сигнатуру и
+    «распаковывает» вложенный .docx на _rels/.rels, word/document.xml… вместо самого .docx.
+    """
+    kind = archive.suffix.lower().lstrip('.')
+    cmds = []
+    if (exe := shutil.which('7z') or shutil.which('7za')) and kind in _7z_formats(exe):
+        cmds.append([exe, 'e', '-y', f'-t{kind}', f'-o{dest}', str(archive)])
+    if kind == 'rar' and (exe := shutil.which('unrar')):
+        cmds.append([exe, 'e', '-o+', '-y', str(archive), f'{dest}{os.sep}'])
     if exe := shutil.which('bsdtar'):
-        return [exe, '-x', '-f', str(archive), '-C', str(dest)]
-    raise RuntimeError('для .rar и .7z нужен 7-Zip (или unrar / bsdtar) в PATH')
+        cmds.append([exe, '-x', '-f', str(archive), '-C', str(dest)])
+    if not cmds:
+        raise RuntimeError(f'для .{kind} нужен 7-Zip с поддержкой {kind.upper()} (или unrar / bsdtar) в PATH')
+    return cmds
+
+
+def can_unpack(suffix: str) -> bool:
+    """Есть ли на машине распаковщик для .rar / .7z (тесты пропускают RAR-случаи, если нет)."""
+    try:
+        return bool(_unpack_cmds(Path('x' + suffix), Path('.')))
+    except RuntimeError:
+        return False
+
+
+def _unpack_external(archive: Path, dest: Path, max_bytes: int | None) -> None:
+    """Пробуем распаковщики по очереди; отказ одного (нет кодека, неизвестный вариант формата) — следующий."""
+    before = set(dest.rglob('*'))
+    err: Exception | None = None
+    for cmd in _unpack_cmds(archive, dest):
+        try:
+            _run_unpacker(cmd, dest, max_bytes)
+            return
+        except subprocess.CalledProcessError as e:
+            err = e
+            for p in sorted(set(dest.rglob('*')) - before, reverse=True):   # недораспакованное — убрать
+                p.rmdir() if p.is_dir() and not p.is_symlink() else p.unlink()
+    raise err
 
 
 def _sha256(path: Path) -> str:

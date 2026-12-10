@@ -115,7 +115,8 @@ def _scan_docx_bytes() -> bytes:
 
 
 def _unrar() -> bool:
-    return bool(shutil.which('7z') or shutil.which('7za') or shutil.which('unrar') or shutil.which('bsdtar'))
+    from reviser.eis.download import can_unpack
+    return can_unpack('.rar')                    # 7z без кодека RAR (p7zip в Fedora) не считается
 
 
 def _conv() -> bool:
@@ -231,6 +232,6 @@ def build(dst: Path) -> list[Case]:
                                        ('Описание.pdf', pdf)]),
         'архив внутри архива', 'archive', 'архив')
     put('22_архив.rar', rar4_stored('TZ_rar.docx', _docx_bytes(TZ_LINES + ['Из архива RAR.'])), 'RAR (RAR 4, без сжатия)', 'archive',
-        'архив' if _unrar() else 'ошибка')   # без 7-Zip/unrar RAR не открыть — это честная «ошибка»
+        'архив' if _unrar() else 'ошибка')   # без 7-Zip с RAR / unrar / bsdtar RAR не открыть — это честная «ошибка»
     put('23_битый.zip', b'PK\x03\x04' + b'\x00' * 40, 'битый ZIP', 'archive', 'ошибка', 'повреждён')
     return cases

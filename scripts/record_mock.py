@@ -243,6 +243,7 @@ def record(out: Path) -> dict[str, object]:
         build_eis(eis)
         os.environ['REVISER_EIS_DIR'] = str(eis)
         data['eis_stats'] = get('/api/eis/stats')
+        data['eis_notices'] = get('/api/eis/notices', per_page=200)
 
     # пути на сервере (JobResult.downloads) — к виду по умолчанию, время этапов — до сотых: запись не шумит в git
     data = _replace_ids(data, {pid: PKG_ID, jid: JOB_ID, os.environ['REVISER_DATA_DIR']: 'data/app'})

@@ -1,6 +1,7 @@
 // Демо-данные из макета (Figma, экраны 01 и 02) для работы без бэкенда: npm run dev:mock.
 // Решения по замечаниям хранятся в памяти и пересчитывают счётчики, как это делает сервер.
 import type { Api } from './client'
+import { EIS_PER_PAGE, makeEis } from './mockEis'
 import type {
   Decision,
   DocSegment,
@@ -310,6 +311,8 @@ function readableOf(name: string, size: number): UploadFileInfo {
   return { name, size, readable: 'unsupported', note: `формат ${ext || 'без расширения'} не читаем — сохраните в DOCX или PDF` }
 }
 
+const eis = makeEis(packages)
+
 export const mockApi: Api = {
   packages(q) {
     const statuses = q.status?.split(',').filter(Boolean)
@@ -402,4 +405,6 @@ export const mockApi: Api = {
     return wait({ finding: f, package: recount() })
   },
   reviewZipUrl: () => null,
+  eisStats: (q) => wait(eis.stats(q)),
+  eisNotices: (q) => wait(eis.notices(q, EIS_PER_PAGE)),
 }

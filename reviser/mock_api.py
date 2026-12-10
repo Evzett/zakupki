@@ -584,3 +584,25 @@ def eis_stats(year: int | None = None, region: str | None = None, method: str | 
               object: str | None = None):  # noqa: A002
     """Фильтры только возвращаются в ответе: цифры — один записанный срез (на макете они тоже пример)."""
     return {**D['eis_stats'], 'filters': {'year': year, 'region': region, 'method': method, 'object': object}}
+
+
+@app.get('/api/eis/notices')
+def eis_notices(type: str | None = None, customer: str | None = None,  # noqa: A002
+                year: int | None = None, region: str | None = None, method: str | None = None,
+                object: str | None = None, page: int = Query(1, ge=1),  # noqa: A002
+                per_page: int = Query(50, ge=1, le=200)):
+    """Записанный список закупок; фильтры работают по нему в памяти, package_id — пакет мока с тем же номером."""
+    items = [n for n in D['eis_notices']['items']
+             if (not type or any(t['type'] == type for t in n['types']))
+             and (not customer or n['customer'] == customer)
+             and (not year or (n['published'] or '').endswith(f'.{year}'))
+             and (not region or region in (n['customer'] or ''))
+             and (not method or n['method'] == method)
+             and (not object or object in (n['object'] or ''))]
+    by_number = {p['purchase_number']: pid for pid, p in S['packages'].items() if p.get('purchase_number')}
+    page_items = [{**n, 'package_id': by_number.get(n['reg_number'])}
+                  for n in items[(page - 1) * per_page:page * per_page]]
+    names = {t['type']: t['name'] for n in D['eis_notices']['items'] for t in n['types']}
+    return {'items': page_items, 'total': len(items), 'page': page, 'per_page': per_page,
+            'type': type, 'type_name': names.get(type, type) if type else None, 'customer': customer,
+            'filters': {'year': year, 'region': region, 'method': method, 'object': object}}

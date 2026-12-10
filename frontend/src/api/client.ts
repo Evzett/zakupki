@@ -1,6 +1,11 @@
 import { mockApi } from './mock'
+import { EIS_PER_PAGE } from './mockEis'
 import type {
   Decision,
+  EisNoticesList,
+  EisNoticesQuery,
+  EisQuery,
+  EisStats,
   FileSegments,
   FindingCard,
   JobFile,
@@ -38,6 +43,10 @@ export interface Api {
   checkPackage(id: string): Promise<{ job_id: string }>
   /** Ссылка на ZIP с рецензированными Word-файлами; null — скачать нельзя (демо-данные) */
   reviewZipUrl(jobId: string): string | null
+  /** Аналитика ЕИС: цифры по выгрузке закупок */
+  eisStats(q: EisQuery): Promise<EisStats>
+  /** Закупки выгрузки по типу ошибки или заказчику */
+  eisNotices(q: EisNoticesQuery): Promise<EisNoticesList>
 }
 
 export class ApiError extends Error {
@@ -107,6 +116,11 @@ const httpApi: Api = {
   },
   checkPackage: (id) => request(`/packages/${enc(id)}/check`, { method: 'POST', body: JSON.stringify({ mode: 'full' }) }),
   reviewZipUrl: (jobId) => `/api/jobs/${enc(jobId)}/review.zip`,
+  eisStats: (q) => request(`/eis/stats${qs({ year: q.year, method: q.method })}`),
+  eisNotices: (q) =>
+    request(
+      `/eis/notices${qs({ type: q.type, customer: q.customer, year: q.year, method: q.method, page: q.page ? String(q.page) : undefined, per_page: String(EIS_PER_PAGE) })}`,
+    ),
 }
 
 /** VITE_MOCK=1 — демо-данные из макета, без бэкенда (npm run dev:mock) */

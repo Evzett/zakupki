@@ -1,0 +1,2522 @@
+{
+ "items": [
+  {
+   "reg_number": "0319300000126000000",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000000",
+   "object": "Детский сад",
+   "customer": "Администрация Таймырского района",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "12.11.2026",
+   "findings": 5,
+   "errors": 5,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 2
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000021",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000021",
+   "object": "Детский сад",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "28.11.2026",
+   "findings": 5,
+   "errors": 5,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 2
+    },
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000028",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000028",
+   "object": "Школа",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "16.10.2026",
+   "findings": 5,
+   "errors": 5,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 2
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 2
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000043",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000043",
+   "object": "Школа",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "23.09.2026",
+   "findings": 5,
+   "errors": 5,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 2
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 2
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000048",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000048",
+   "object": "Котельная",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "14.12.2026",
+   "findings": 5,
+   "errors": 5,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 2
+    },
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000096",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000096",
+   "object": "Детский сад",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "27.08.2026",
+   "findings": 5,
+   "errors": 5,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 4
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000032",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000032",
+   "object": "Очистные сооружения",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "17.09.2026",
+   "findings": 5,
+   "errors": 4,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 2
+    },
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000034",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000034",
+   "object": "Котельная",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "16.08.2026",
+   "findings": 5,
+   "errors": 4,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 2
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000041",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000041",
+   "object": "Детский сад",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "11.08.2026",
+   "findings": 5,
+   "errors": 4,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000050",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000050",
+   "object": "Водоснабжение",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "18.10.2026",
+   "findings": 5,
+   "errors": 4,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 2
+    },
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000069",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000069",
+   "object": "Школа",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "21.09.2026",
+   "findings": 5,
+   "errors": 4,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 2
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000093",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000093",
+   "object": "Котельная",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "14.11.2026",
+   "findings": 5,
+   "errors": 4,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 2
+    },
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000105",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000105",
+   "object": "Детский сад",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "20.11.2026",
+   "findings": 5,
+   "errors": 4,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 2
+    },
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000109",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000109",
+   "object": "Школа",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "11.12.2026",
+   "findings": 5,
+   "errors": 4,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 2
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000116",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000116",
+   "object": "Водоснабжение",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "19.11.2026",
+   "findings": 5,
+   "errors": 4,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 2
+    },
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000118",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000118",
+   "object": "Детский сад",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "01.07.2026",
+   "findings": 5,
+   "errors": 3,
+   "types": [
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 2
+    },
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000082",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000082",
+   "object": "Котельная",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "08.11.2026",
+   "findings": 5,
+   "errors": 2,
+   "types": [
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 3
+    },
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000005",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000005",
+   "object": "Детский сад",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "11.11.2026",
+   "findings": 3,
+   "errors": 3,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 2
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000033",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000033",
+   "object": "Котельная",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "17.12.2026",
+   "findings": 3,
+   "errors": 3,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000038",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000038",
+   "object": "Школа",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "27.08.2026",
+   "findings": 3,
+   "errors": 3,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 2
+    },
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000051",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000051",
+   "object": "Детский сад",
+   "customer": "Администрация Таймырского района",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "16.09.2026",
+   "findings": 3,
+   "errors": 3,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 2
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000062",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000062",
+   "object": "Котельная",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "23.11.2026",
+   "findings": 3,
+   "errors": 3,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 2
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000066",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000066",
+   "object": "Школа",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "20.09.2026",
+   "findings": 3,
+   "errors": 3,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 2
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000075",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000075",
+   "object": "Водоснабжение",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "22.12.2026",
+   "findings": 3,
+   "errors": 3,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 2
+    },
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000083",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000083",
+   "object": "Водоснабжение",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "18.08.2026",
+   "findings": 3,
+   "errors": 3,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000090",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000090",
+   "object": "Очистные сооружения",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "17.07.2026",
+   "findings": 3,
+   "errors": 3,
+   "types": [
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 2
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000091",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000091",
+   "object": "Очистные сооружения",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "13.11.2026",
+   "findings": 3,
+   "errors": 3,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 2
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000100",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000100",
+   "object": "Водоснабжение",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "11.07.2026",
+   "findings": 3,
+   "errors": 3,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000111",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000111",
+   "object": "Очистные сооружения",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "08.09.2026",
+   "findings": 3,
+   "errors": 3,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000019",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000019",
+   "object": "Школа",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "08.07.2026",
+   "findings": 3,
+   "errors": 2,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 2
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000042",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000042",
+   "object": "Водоснабжение",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "06.12.2026",
+   "findings": 3,
+   "errors": 2,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000045",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000045",
+   "object": "Детский сад",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "18.09.2026",
+   "findings": 3,
+   "errors": 2,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000099",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000099",
+   "object": "Котельная",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "09.07.2026",
+   "findings": 3,
+   "errors": 2,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000107",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000107",
+   "object": "Детский сад",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "25.11.2026",
+   "findings": 3,
+   "errors": 2,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 2
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000003",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000003",
+   "object": "Водоснабжение",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "16.08.2026",
+   "findings": 3,
+   "errors": 1,
+   "types": [
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 2
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000079",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000079",
+   "object": "Водоснабжение",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "16.11.2026",
+   "findings": 3,
+   "errors": 1,
+   "types": [
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 2
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000114",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000114",
+   "object": "Детский сад",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "04.11.2026",
+   "findings": 3,
+   "errors": 1,
+   "types": [
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 2
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000001",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000001",
+   "object": "Детский сад",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "01.07.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000002",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000002",
+   "object": "Водоснабжение",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "27.08.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000004",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000004",
+   "object": "Котельная",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "07.12.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 2
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000006",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000006",
+   "object": "Очистные сооружения",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "24.08.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000010",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000010",
+   "object": "Очистные сооружения",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "25.10.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000011",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000011",
+   "object": "Водоснабжение",
+   "customer": "Администрация Таймырского района",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "18.07.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000022",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000022",
+   "object": "Детский сад",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "21.07.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000052",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000052",
+   "object": "Школа",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "18.11.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000055",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000055",
+   "object": "Очистные сооружения",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "22.11.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000063",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000063",
+   "object": "Школа",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "17.11.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000065",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000065",
+   "object": "Водоснабжение",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "17.10.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000071",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000071",
+   "object": "Очистные сооружения",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "24.09.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000074",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000074",
+   "object": "Школа",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "11.12.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000086",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000086",
+   "object": "Очистные сооружения",
+   "customer": "Администрация Таймырского района",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "24.07.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000095",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000095",
+   "object": "Школа",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "07.11.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 2
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000106",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000106",
+   "object": "Школа",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "21.08.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000115",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000115",
+   "object": "Очистные сооружения",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "26.08.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    },
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000119",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000119",
+   "object": "Детский сад",
+   "customer": "Администрация Таймырского района",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "14.11.2026",
+   "findings": 2,
+   "errors": 2,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000017",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000017",
+   "object": "Очистные сооружения",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "03.12.2026",
+   "findings": 2,
+   "errors": 1,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": "a1b2c3d4e5f6"
+  },
+  {
+   "reg_number": "0319300000126000056",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000056",
+   "object": "Школа",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "02.10.2026",
+   "findings": 2,
+   "errors": 1,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    },
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000009",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000009",
+   "object": "Котельная",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "23.11.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000012",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000012",
+   "object": "Очистные сооружения",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "12.07.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "value_mismatch",
+     "name": "разные значения в файлах",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000020",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000020",
+   "object": "Котельная",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "19.07.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000030",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000030",
+   "object": "Очистные сооружения",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "16.08.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000044",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000044",
+   "object": "Детский сад",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "05.12.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000061",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000061",
+   "object": "Школа",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "01.08.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000064",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000064",
+   "object": "Котельная",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "14.08.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000070",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000070",
+   "object": "Очистные сооружения",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "13.11.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000076",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000076",
+   "object": "Котельная",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "25.12.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000078",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000078",
+   "object": "Детский сад",
+   "customer": "Администрация Таймырского района",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "15.12.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "norm_status",
+     "name": "НПА отменён или заменён",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000081",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000081",
+   "object": "Детский сад",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "26.09.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000084",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000084",
+   "object": "Очистные сооружения",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "15.08.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000087",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000087",
+   "object": "Котельная",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "24.08.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000092",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000092",
+   "object": "Школа",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "05.08.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "arithmetic",
+     "name": "не сходится арифметика",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000097",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000097",
+   "object": "Водоснабжение",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "23.10.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000101",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000101",
+   "object": "Школа",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "22.07.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000102",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000102",
+   "object": "Школа",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "15.12.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "unit_mismatch",
+     "name": "разные единицы / виды дней",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000112",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000112",
+   "object": "Школа",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "19.12.2026",
+   "findings": 1,
+   "errors": 1,
+   "types": [
+    {
+     "type": "broken_xref",
+     "name": "ссылка на несуществующее приложение или пункт",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000013",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000013",
+   "object": "Детский сад",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "23.07.2026",
+   "findings": 1,
+   "errors": 0,
+   "types": [
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000014",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000014",
+   "object": "Очистные сооружения",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "10.08.2026",
+   "findings": 1,
+   "errors": 0,
+   "types": [
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000031",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000031",
+   "object": "Детский сад",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "02.11.2026",
+   "findings": 1,
+   "errors": 0,
+   "types": [
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000035",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000035",
+   "object": "Котельная",
+   "customer": "Администрация Таймырского района",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "21.07.2026",
+   "findings": 1,
+   "errors": 0,
+   "types": [
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000057",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000057",
+   "object": "Котельная",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "09.07.2026",
+   "findings": 1,
+   "errors": 0,
+   "types": [
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000104",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000104",
+   "object": "Котельная",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "03.09.2026",
+   "findings": 1,
+   "errors": 0,
+   "types": [
+    {
+     "type": "vague_requirement",
+     "name": "неизмеримая формулировка",
+     "count": 1
+    }
+   ],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000007",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000007",
+   "object": "Водоснабжение",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "27.07.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000008",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000008",
+   "object": "Детский сад",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "12.12.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000015",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000015",
+   "object": "Детский сад",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "01.11.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000016",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000016",
+   "object": "Очистные сооружения",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "17.08.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000018",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000018",
+   "object": "Очистные сооружения",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "02.11.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000023",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000023",
+   "object": "Школа",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "21.07.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000024",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000024",
+   "object": "Детский сад",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "28.09.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000025",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000025",
+   "object": "Котельная",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "13.11.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000026",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000026",
+   "object": "Очистные сооружения",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "09.07.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000027",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000027",
+   "object": "Детский сад",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "01.12.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000029",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000029",
+   "object": "Водоснабжение",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "03.12.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000036",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000036",
+   "object": "Водоснабжение",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "11.07.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000037",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000037",
+   "object": "Водоснабжение",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "02.07.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000039",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000039",
+   "object": "Котельная",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "14.07.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000040",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000040",
+   "object": "Школа",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "17.09.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000046",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000046",
+   "object": "Школа",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "03.09.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000047",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000047",
+   "object": "Школа",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "20.12.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000049",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000049",
+   "object": "Водоснабжение",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "06.12.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000053",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000053",
+   "object": "Очистные сооружения",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "17.07.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000054",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000054",
+   "object": "Водоснабжение",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "18.12.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000058",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000058",
+   "object": "Водоснабжение",
+   "customer": "Администрация пос. Диксон",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "26.10.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000059",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000059",
+   "object": "Детский сад",
+   "customer": "Администрация Таймырского района",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "17.12.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000060",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000060",
+   "object": "Водоснабжение",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "07.11.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000067",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000067",
+   "object": "Водоснабжение",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "24.08.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000068",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000068",
+   "object": "Водоснабжение",
+   "customer": "Администрация Таймырского района",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "11.07.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000072",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000072",
+   "object": "Детский сад",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "07.10.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000073",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000073",
+   "object": "Котельная",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "24.10.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000077",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000077",
+   "object": "Очистные сооружения",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "27.09.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000080",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000080",
+   "object": "Детский сад",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "01.10.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000085",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000085",
+   "object": "Водоснабжение",
+   "customer": "Администрация Таймырского района",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "27.08.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000088",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000088",
+   "object": "Детский сад",
+   "customer": "КГКУ «УКС»",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "10.11.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000089",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000089",
+   "object": "Детский сад",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "25.12.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000094",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000094",
+   "object": "Детский сад",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "19.08.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000098",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000098",
+   "object": "Детский сад",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "22.12.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000103",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000103",
+   "object": "Водоснабжение",
+   "customer": "Администрация Таймырского района",
+   "method": "Электронный аукцион",
+   "price": null,
+   "published": "15.11.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000108",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000108",
+   "object": "Очистные сооружения",
+   "customer": "МКУ «Служба заказчика»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "13.08.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000110",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000110",
+   "object": "Детский сад",
+   "customer": "КГКУ «УКС»",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "11.12.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000113",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000113",
+   "object": "Котельная",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "27.10.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  },
+  {
+   "reg_number": "0319300000126000117",
+   "url": "https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=0319300000126000117",
+   "object": "Котельная",
+   "customer": "Администрация пос. Диксон",
+   "method": "Открытый конкурс в электронной форме",
+   "price": null,
+   "published": "20.09.2026",
+   "findings": 0,
+   "errors": 0,
+   "types": [],
+   "package_id": null
+  }
+ ],
+ "total": 120,
+ "page": 1,
+ "per_page": 200,
+ "type": null,
+ "type_name": null,
+ "customer": null,
+ "filters": {
+  "year": null,
+  "region": null,
+  "method": null,
+  "object": null
+ }
+}

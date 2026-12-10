@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from './client'
-import type { Decision, PackagesQuery } from './types'
+import type { Decision, EisNoticesQuery, EisQuery, PackagesQuery } from './types'
 
 export const keys = {
   packages: (q: PackagesQuery) => ['packages', 'list', q] as const,
@@ -14,6 +14,8 @@ export const keys = {
   findings: (jobId: string) => ['job', jobId, 'findings'] as const,
   norms: (jobId: string) => ['job', jobId, 'norms'] as const,
   matrix: (jobId: string) => ['job', jobId, 'matrix'] as const,
+  eisStats: (q: EisQuery) => ['eis', 'stats', q] as const,
+  eisNotices: (q: EisNoticesQuery) => ['eis', 'notices', q] as const,
 }
 
 /** Пока что-то проверяется, обновляем список раз в 3 с */
@@ -90,5 +92,26 @@ export function useReturnPackage(packageId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['packages'] })
     },
+  })
+}
+
+/** Выгрузка ЕИС меняется раз в сутки — данные свежие 5 минут */
+const EIS_STALE_MS = 5 * 60_000
+
+export function useEisStats(q: EisQuery) {
+  return useQuery({
+    queryKey: keys.eisStats(q),
+    queryFn: () => api.eisStats(q),
+    placeholderData: keepPreviousData,
+    staleTime: EIS_STALE_MS,
+  })
+}
+
+export function useEisNotices(q: EisNoticesQuery) {
+  return useQuery({
+    queryKey: keys.eisNotices(q),
+    queryFn: () => api.eisNotices(q),
+    placeholderData: keepPreviousData,
+    staleTime: EIS_STALE_MS,
   })
 }

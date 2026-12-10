@@ -103,6 +103,39 @@ def compute(db, min_customer: int = 3) -> dict:
     }
 
 
+def notices(db, type: str | None = None, customer: str | None = None,  # noqa: A002
+            page: int = 1, per_page: int = 50) -> dict:
+    """Проверенные закупки выгрузки для экрана «Аналитика ЕИС»: клик по типу ошибки или по заказчику.
+
+    type — тип замечания (есть хотя бы одно такого типа); customer — заказчик как в compute()['customers'].
+    Сначала закупки с большим числом замечаний."""
+    where, args = ["r.status='done'"], []
+    if type:
+        where.append('exists(select 1 from findings x where x.reg_number=n.reg_number and x.type=?)')
+        args.append(type)
+    if customer:
+        where.append('n.customer = ?')
+        args.append(customer)
+    w = ' and '.join(where)
+    total = db.execute(f'select count(*) from notices n join runs r using(reg_number) where {w}', args).fetchone()[0]
+    rows = db.execute(
+        f"select n.reg_number, n.url, n.object, n.customer, n.method, n.price, n.published, coalesce(r.findings, 0), "
+        f"(select count(*) from findings x where x.reg_number=n.reg_number and x.severity='error') "
+        f"from notices n join runs r using(reg_number) where {w} "
+        f"order by 8 desc, 9 desc, n.reg_number limit ? offset ?", (*args, per_page, (page - 1) * per_page)).fetchall()
+    regs = [r[0] for r in rows]
+    by_type: dict[str, list[dict]] = {}
+    if regs:
+        for reg, t, k in db.execute(f'select reg_number, type, count(*) from findings where reg_number in '
+                                    f'({",".join("?" * len(regs))}) group by reg_number, type order by 3 desc, 2', regs):
+            by_type.setdefault(reg, []).append({'type': t, 'name': TYPE_RU.get(t, t), 'count': k})
+    items = [{'reg_number': reg, 'url': url, 'object': obj, 'customer': cust, 'method': method, 'price': price,
+              'published': pub, 'findings': f, 'errors': e, 'types': by_type.get(reg, [])}
+             for reg, url, obj, cust, method, price, pub, f, e in rows]
+    return {'items': items, 'total': total, 'page': page, 'per_page': per_page,
+            'type': type, 'type_name': TYPE_RU.get(type, type) if type else None, 'customer': customer}
+
+
 def filtered(db, year: int | None = None, region: str | None = None, method: str | None = None,
              object: str | None = None) -> sqlite3.Connection:  # noqa: A002
     """Срез каталога по фильтрам экрана 08: копия в памяти только с подходящими закупками — compute() не меняется.

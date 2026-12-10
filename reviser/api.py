@@ -11,6 +11,7 @@ GET  /api/jobs/{id}/report.docx сводный отчёт (?errors=&review=&fixe
 GET  /api/jobs/{id}/review.zip  все рецензированные .docx (те же параметры)
 GET  /api/jobs/{id}/review/{n}  один рецензированный .docx
 GET  /api/eis/stats             статистика по выгрузке ЕИС (reviser/eis/stats.py), для экрана «Аналитика ЕИС»
+GET  /api/eis/notices           проверенные закупки выгрузки (?type=&customer= + фильтры stats), со ссылкой на пакет
                                 (?year=&region=&method=&object= — срез; kpi, by_month, top_bad_norms)
 /api/packages/…, /api/jobs/{id}/files|findings|matrix|norms|report/preview — reviser/packages.py (экраны 01–07)
 
@@ -25,7 +26,7 @@ import shutil
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
@@ -162,14 +163,41 @@ def review(job_id: str, errors: int = 1, review: int = 1, fixes: int = 1, dismis
     return packages.review_zip_response(job_id, errors=errors, review=review, fixes=fixes, dismissed=dismissed)
 
 
-@app.get('/api/eis/stats')
-def eis_stats(year: int | None = None, region: str | None = None, method: str | None = None,
-              object: str | None = None):  # noqa: A002
-    from .eis.stats import compute, filtered
+def _eis_db(year: int | None, region: str | None, method: str | None, object: str | None):  # noqa: A002
+    from .eis.stats import filtered
     from .eis.store import ROOT as EIS_DEFAULT, connect
     root = Path(os.environ.get('REVISER_EIS_DIR', EIS_DEFAULT))
     if not (root / 'eis.sqlite').exists():
         raise HTTPException(404, 'выгрузки ЕИС нет: python -m reviser.eis search / download / check')
-    s = compute(filtered(connect(root), year, region, method, object))
+    return filtered(connect(root), year, region, method, object)
+
+
+@app.get('/api/eis/stats')
+def eis_stats(year: int | None = None, region: str | None = None, method: str | None = None,
+              object: str | None = None):  # noqa: A002
+    from .eis.stats import compute
+    s = compute(_eis_db(year, region, method, object))
     s['filters'] = {'year': year, 'region': region, 'method': method, 'object': object}
     return s
+
+
+@app.get('/api/eis/notices')
+def eis_notices(type: str | None = None, customer: str | None = None,  # noqa: A002
+                year: int | None = None, region: str | None = None, method: str | None = None,
+                object: str | None = None, page: int = Query(1, ge=1),  # noqa: A002
+                per_page: int = Query(50, ge=1, le=200)):
+    """Закупки по типу ошибки или заказчику. package_id — пакет ревизора с тем же номером закупки (экран пакета),
+    null — закупка есть только в выгрузке, открыть можно в ЕИС по url."""
+    from .eis.stats import notices
+    res = notices(_eis_db(year, region, method, object), type, customer, page, per_page)
+    regs = [n['reg_number'] for n in res['items']]
+    pkgs = {}
+    if regs:
+        for p in store.query(f'SELECT id, purchase_number FROM packages WHERE purchase_number IN '
+                             f'({",".join("?" * len(regs))}) ORDER BY created_at', tuple(regs)):
+            pkgs[p['purchase_number']] = p['id']          # при повторе — самый свежий пакет
+    for n in res['items']:
+        n['package_id'] = pkgs.get(n['reg_number'])
+        n['url'] = n['url'] or f'https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString={n["reg_number"]}'
+    res['filters'] = {'year': year, 'region': region, 'method': method, 'object': object}
+    return res

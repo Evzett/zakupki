@@ -25,7 +25,7 @@ SPEC = {
     ('POST', '/api/jobs/{}/findings/{}/decision'), ('GET', '/api/jobs/{}/matrix'),
     ('GET', '/api/etalons'), ('GET', '/api/jobs/{}/etalon'), ('GET', '/api/jobs/{}/norms'),
     ('GET', '/api/jobs/{}/report/preview'), ('GET', '/api/jobs/{}/review.zip'), ('GET', '/api/jobs/{}/report.docx'),
-    ('GET', '/api/eis/stats'), ('GET', '/api/health'),
+    ('GET', '/api/eis/stats'), ('GET', '/api/eis/notices'), ('GET', '/api/health'),
 }
 # Есть в ТЗ и в моке, но ещё нет в настоящем API. Когда ручку сделают — тест упадёт: убрать её отсюда.
 NOT_IN_REAL_YET = {('GET', '/api/jobs/{}/etalon')}   # ZAKUP-94, сверка с типовым ТЗ
@@ -58,7 +58,8 @@ def test_every_endpoint_answers(c):
             f'/api/jobs/{JID}', f'/api/jobs/{JID}/files', f'/api/jobs/{JID}/files/{name}/segments',
             f'/api/jobs/{JID}/findings', f'/api/jobs/{JID}/matrix', f'/api/jobs/{JID}/etalon', f'/api/jobs/{JID}/norms',
             f'/api/jobs/{JID}/report/preview', f'/api/jobs/{JID}/report.docx', f'/api/jobs/{JID}/review.zip',
-            f'/api/jobs/{JID}/review/{name}', '/api/config', '/api/health', '/api/etalons', '/api/eis/stats']
+            f'/api/jobs/{JID}/review/{name}', '/api/config', '/api/health', '/api/etalons', '/api/eis/stats',
+            '/api/eis/notices']
     for url in gets:
         r = c.get(url)
         assert r.status_code == 200, (url, r.text)
@@ -153,3 +154,17 @@ def test_mock_data_matches_real_formats():
     for r in D['matrix']['rows']:
         assert {c['segment_id'] for c in r['cells'] if c} <= segs
     assert D['package']['tabs']['document'] == D['findings']['total']
+
+
+def test_eis_notices(c):
+    """Экран «Аналитика ЕИС»: закупки по типу ошибки и заказчику; у закупки, загруженной пакетом, есть package_id."""
+    all_ = c.get('/api/eis/notices', params={'per_page': 200}).json()
+    assert all_['total'] == c.get('/api/eis/stats').json()['checked']
+    t = c.get('/api/eis/stats').json()['types'][0]
+    r = c.get('/api/eis/notices', params={'type': t['type'], 'per_page': 200}).json()
+    assert r['total'] == t['packages'] and r['type_name'] == t['name']
+    assert all(any(x['type'] == t['type'] for x in n['types']) for n in r['items'])
+    cust = c.get('/api/eis/stats').json()['customers'][0]
+    assert c.get('/api/eis/notices', params={'customer': cust['customer']}).json()['total'] == cust['checked']
+    linked = {n['reg_number']: n['package_id'] for n in all_['items'] if n['package_id']}
+    assert linked.get('0319300000126000017') == PID

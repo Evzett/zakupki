@@ -169,3 +169,84 @@ export interface NormsList {
   counts: { total: number; bad: number; not_found: number; active: number; unchecked: number }
   items: NormItem[]
 }
+
+// Аналитика ЕИС — GET /api/eis/stats, GET /api/eis/notices (reviser/eis/stats.py)
+export interface EisQuery {
+  year?: string
+  method?: string
+}
+
+export interface EisType {
+  type: string
+  name: string
+  findings: number
+  /** закупок, где встретился тип */
+  packages: number
+  /** доля проверенных закупок, % */
+  share_pct: number
+}
+
+export interface EisCustomer {
+  customer: string
+  checked: number
+  with_findings: number
+  share_pct: number
+  findings: number
+}
+
+export interface EisStats {
+  generated_at: string
+  notices: { total: number } & Record<string, number>
+  checked: number
+  with_findings: number
+  with_findings_pct: number
+  with_errors: number
+  with_errors_pct: number
+  findings_total: number
+  findings_per_package: number
+  types: EisType[]
+  customers: EisCustomer[]
+  old_norms: {
+    packages: number
+    share_pct: number
+    top: { code: string; status: 'cancelled' | 'replaced'; replaced_by: string | null; packages: number }[]
+  }
+  methods: { method: string; checked: number; share_pct: number }[]
+  files: { total: number; to_check: number; scans: number; size_mb: number }
+  kpi: { checked: number; downloaded: number; share_errors: number; share_old_norms: number; cost_rub: number; cost_per_package_rub: number }
+  /** доли — от 0 до 1 */
+  by_month: { month: string; share_errors: number; checked: number }[]
+}
+
+export interface EisNotice {
+  reg_number: string
+  /** страница закупки в ЕИС */
+  url: string
+  object: string | null
+  customer: string | null
+  method: string | null
+  price: number | null
+  /** «12.11.2026» — как в ЕИС */
+  published: string | null
+  findings: number
+  errors: number
+  types: { type: string; name: string; count: number }[]
+  /** пакет ревизора с тем же номером закупки → экран пакета; null — закупка есть только в выгрузке */
+  package_id: string | null
+}
+
+export interface EisNoticesQuery extends EisQuery {
+  type?: string
+  customer?: string
+  page?: number
+}
+
+export interface EisNoticesList {
+  items: EisNotice[]
+  total: number
+  page: number
+  per_page: number
+  type: string | null
+  type_name: string | null
+  customer: string | null
+}

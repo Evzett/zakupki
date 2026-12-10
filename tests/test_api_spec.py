@@ -60,6 +60,29 @@ def test_eis_stats_filters(eis_dir):
     assert get()['checked'] == 3                                          # срез не трогает базу
 
 
+def test_eis_notices(eis_dir):
+    """Экран «Аналитика ЕИС»: клик по типу ошибки или заказчику → закупки; package_id ведёт на экран пакета."""
+    from reviser import store                     # база пакетов — во временной папке (tests/conftest.py)
+    c = TestClient(app)
+    r = c.get('/api/eis/notices', params={'type': 'unit_mismatch'}).json()
+    assert r['total'] == 2 and r['type_name'] == 'разные единицы / виды дней'
+    assert [n['reg_number'] for n in r['items']] == ['0119200000125000001', '0119200000126000002']  # больше замечаний — выше
+    first = r['items'][0]
+    assert (first['findings'], first['errors']) == (2, 2)
+    assert first['types'] == [{'type': 'unit_mismatch', 'name': 'разные единицы / виды дней', 'count': 2}]
+    assert first['url'].startswith('https://zakupki.gov.ru/') and first['package_id'] is None
+    assert c.get('/api/eis/notices', params={'customer': 'Администрация, Таймырский район'}).json()['total'] == 1
+    assert c.get('/api/eis/notices', params={'type': 'unit_mismatch', 'year': 2026}).json()['total'] == 1
+    assert c.get('/api/eis/notices', params={'per_page': 1, 'page': 2}).json()['items'][0]['reg_number'] == '0119200000126000002'
+
+    p = store.create_package('Котельная', purchase_number='0119200000125000001')
+    r = c.get('/api/eis/notices', params={'type': 'unit_mismatch'}).json()
+    try:
+        assert r['items'][0]['package_id'] == p['id']
+    finally:
+        store.delete_package(p['id'])
+
+
 def test_norm_action_future_year_with_dot():
     """ТЗ 4.7: not_found с годом редакции в будущем — «проверьте год редакции», и для «СП 4.13130.2099» (через точку)."""
     from reviser.contracts import NormRef

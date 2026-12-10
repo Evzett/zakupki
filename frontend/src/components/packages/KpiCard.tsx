@@ -20,12 +20,14 @@ export function KpiCard({
   actionLabel,
 }: {
   title: string
-  value: number | undefined
+  /** число или готовая строка («38 %», «1,7») */
+  value: number | string | undefined
   caption: string
   tone?: Tone
   active?: boolean
+  /** без onOpen стрелки нет — карточка только показывает цифру */
   onOpen?: () => void
-  actionLabel: string
+  actionLabel?: string
 }) {
   const t = TONE[tone]
   return (
@@ -36,23 +38,25 @@ export function KpiCard({
         active && 'ring-2 ring-primary ring-offset-2 ring-offset-background',
       )}
     >
-      <div className="flex h-[29px] items-center pb-2">
+      <div className="flex h-[29px] items-center gap-2 pb-2">
         <p className={cn('min-w-0 flex-1 truncate text-[12px] leading-[1.5] font-bold tracking-[0.05em]', t.title)}>
           {title}
         </p>
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label={actionLabel}
-          title={actionLabel}
-          className={cn(
-            'flex size-8 shrink-0 items-center justify-center rounded-full text-ink transition-transform hover:scale-105',
-            'focus-visible:ring-2 focus-visible:ring-ink focus-visible:outline-none',
-            t.button,
-          )}
-        >
-          <ArrowIcon className="size-4" />
-        </button>
+        {onOpen && (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={actionLabel}
+            title={actionLabel}
+            className={cn(
+              'flex size-8 shrink-0 items-center justify-center rounded-full text-ink transition-transform hover:scale-105',
+              'focus-visible:ring-2 focus-visible:ring-ink focus-visible:outline-none',
+              t.button,
+            )}
+          >
+            <ArrowIcon className="size-4" />
+          </button>
+        )}
       </div>
       <p className="h-[60px] text-[75px] leading-[0.8] font-semibold tracking-[-0.03em] tabular-nums">
         {value ?? '–'}

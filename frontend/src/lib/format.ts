@@ -15,6 +15,10 @@ export const count = (n: number, forms: [string, string, string]) => `${n} ${plu
 export const ERRORS: [string, string, string] = ['ошибка', 'ошибки', 'ошибок']
 export const FINDINGS: [string, string, string] = ['замечание', 'замечания', 'замечаний']
 export const FILES: [string, string, string] = ['файл', 'файла', 'файлов']
+export const NOTICES: [string, string, string] = ['закупка', 'закупки', 'закупок']
+
+/** 1240 → «1 240», 1.74 → «1,7» */
+export const num = (n: number, digits = 0) => n.toLocaleString('ru-RU', { maximumFractionDigits: digits })
 
 const pad = (n: number) => String(n).padStart(2, '0')
 

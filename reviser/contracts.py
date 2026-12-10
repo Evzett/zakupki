@@ -79,7 +79,7 @@ class Evidence(BaseModel):
 
 FindingType = Literal['arithmetic', 'value_mismatch', 'threshold_mismatch', 'unit_mismatch',
                       'norm_status', 'norm_format', 'norm_value', 'text_conflict', 'broken_xref',
-                      'vague_requirement']
+                      'vague_requirement', 'missing_info']
 
 
 class Fix(BaseModel):

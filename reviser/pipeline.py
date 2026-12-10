@@ -7,9 +7,11 @@ import time
 import uuid
 from pathlib import Path
 
+from .checkers.dedup import clean_findings
 from .checkers.norm_value import check_norm_values
 from .checkers.norms_status import check_status, norm_findings
 from .checkers.solver import check, group_requirements
+from .checkers.semantic import semantic_findings
 from .checkers.xrefs import xref_findings
 from .checkers.vague import vague_findings
 from .contracts import JobResult
@@ -49,6 +51,14 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
 
     stage('ingest', use_llm=use_llm, files=[safe_file(p) for p in paths])
     segments, statuses, review_src = ingest(paths, out_dir / '_work')
+    from . import config as _cfg
+    if use_llm and _cfg.OCR_ENABLED and any(s.status == 'skipped_graphic' for s in statuses):
+        from .ocr import ocr_scans                      # сканы -> текст моделью с распознаванием картинок
+        t_ocr = time.perf_counter()
+        ocr_segs, ocr_usage = ocr_scans(paths, statuses, model=None)
+        segments += ocr_segs
+        stats['ocr'] = {'files': ocr_usage['files'], 'segments': len(ocr_segs),
+                        'cost_rub': round(ocr_usage['cost'], 4), 'seconds': round(time.perf_counter() - t_ocr, 1)}
     job.files = statuses
     stats['files'] = len(statuses)
     stats['segments'] = len(segments)
@@ -91,8 +101,11 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
     stats['grouping'] = 'bge-m3' if emb else 'stems'
     findings = (check(reqs, segments, emb, stats) + norm_findings(job.norms, segments)
                 + check_norm_values(reqs, job.norms, segments, emb)
-                + xref_findings(segments, job.files, review_src)
+                + xref_findings([s for s in segments if '#ocr' not in s.segment_id], job.files, review_src)
                 + vague_findings(segments, use_llm=use_llm, model=model))
+    if use_llm:
+        findings += semantic_findings(segments, model=model, stats=stats)
+    findings = clean_findings(findings, segments, stats)
     for i, f in enumerate(findings):
         f.finding_id = f'F{i + 1}'
     # группы параметров — те же, что сравнивал солвер: по ним строится матрица «параметр × файл» (экран 03)

@@ -10,6 +10,7 @@ from pathlib import Path
 from .checkers.norm_value import check_norm_values
 from .checkers.norms_status import check_status, norm_findings
 from .checkers.solver import check, group_requirements
+from .checkers.text_conflict import text_conflict_findings
 from .checkers.xrefs import xref_findings
 from .checkers.vague import vague_findings
 from .contracts import JobResult
@@ -27,9 +28,10 @@ log = logging.getLogger('reviser.pipeline')
 
 def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: bool = True,
         norms_online: bool = True, fixes: bool = True, progress=lambda stage: None,
-        live: dict | None = None, job_id: str | None = None) -> JobResult:
+        live: dict | None = None, job_id: str | None = None, text_conflict: bool = True) -> JobResult:
     """live — словарь, куда пишется stats по ходу работы (шаги проверки на экране 07);
-    job_id — id проверки из store (для журнала), иначе новый."""
+    job_id — id проверки из store (для журнала), иначе новый;
+    text_conflict — запускать LLM-судью текстовых разночтений (отключается в мутационном бенчмарке солвера)."""
     t0 = time.perf_counter()
     paths = [Path(x) for x in paths]
     out_dir = Path(out_dir)
@@ -92,7 +94,9 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
     findings = (check(reqs, segments, emb, stats) + norm_findings(job.norms, segments)
                 + check_norm_values(reqs, job.norms, segments, emb)
                 + xref_findings(segments, job.files, review_src)
-                + vague_findings(segments, use_llm=use_llm, model=model))
+                + vague_findings(segments, use_llm=use_llm, model=model)
+                + (text_conflict_findings(segments, use_llm=use_llm, model=model, stats=stats)
+                   if text_conflict else []))
     for i, f in enumerate(findings):
         f.finding_id = f'F{i + 1}'
     # группы параметров — те же, что сравнивал солвер: по ним строится матрица «параметр × файл» (экран 03)

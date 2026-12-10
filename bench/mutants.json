@@ -1,0 +1,529 @@
+{
+  "extractor": "deepseek/deepseek-v4-flash",
+  "summary": {
+    "by_type": {
+      "value_mismatch": {
+        "injected": 24,
+        "found": 24,
+        "recall": 1.0,
+        "fp": 0,
+        "precision": 1.0,
+        "avg_sec": 7.500887803165521
+      },
+      "threshold_mismatch": {
+        "injected": 12,
+        "found": 12,
+        "recall": 1.0,
+        "fp": 0,
+        "precision": 1.0,
+        "avg_sec": 7.70972544425058
+      },
+      "unit_mismatch": {
+        "injected": 12,
+        "found": 12,
+        "recall": 1.0,
+        "fp": 0,
+        "precision": 1.0,
+        "avg_sec": 7.224890323000484
+      },
+      "arithmetic": {
+        "injected": 12,
+        "found": 12,
+        "recall": 1.0,
+        "fp": 0,
+        "precision": 1.0,
+        "avg_sec": 8.662023933749273
+      }
+    },
+    "overall": {
+      "injected": 60,
+      "found": 60,
+      "recall": 1.0,
+      "fp": 0,
+      "precision": 1.0,
+      "avg_sec": 7.7196830614662755
+    }
+  },
+  "mutations": [
+    {
+      "mid": "v0-flow",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 7.145397551001224,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 0).docx · Поставляемое оборудование · абз. 1: «5,0» → «10,0»"
+    },
+    {
+      "mid": "v0-thr",
+      "type": "threshold_mismatch",
+      "detected": true,
+      "seconds": 7.7908361080044415,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 0).docx · Строительные решения · абз. 3: «2,70 м» → «2,80 м»"
+    },
+    {
+      "mid": "v0-unit",
+      "type": "unit_mismatch",
+      "detected": true,
+      "seconds": 7.196304939003312,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 0).docx · Гарантийные обязательства · абз. 5: «календарных» → «рабочих»"
+    },
+    {
+      "mid": "v0-guar",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 6.693879565995303,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 0).docx · Гарантия качества товара · абз. 7: «24 месяцев» → «36 месяцев»"
+    },
+    {
+      "mid": "v0-arith",
+      "type": "arithmetic",
+      "detected": true,
+      "seconds": 6.702925593002874,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 0).docx · Состав котельной · абз. 9: «0,3 МВт» → «0,4 МВт»"
+    },
+    {
+      "mid": "v1-flow",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 6.366760824006633,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 1).docx · Поставляемое оборудование · абз. 1: «7,5» → «15,0»"
+    },
+    {
+      "mid": "v1-thr",
+      "type": "threshold_mismatch",
+      "detected": true,
+      "seconds": 7.882731621997664,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 1).docx · Строительные решения · абз. 3: «150 мм» → «200 мм»"
+    },
+    {
+      "mid": "v1-unit",
+      "type": "unit_mismatch",
+      "detected": true,
+      "seconds": 6.476860766000755,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 1).docx · Гарантийные обязательства · абз. 5: «календарных» → «рабочих»"
+    },
+    {
+      "mid": "v1-guar",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 7.330550134996884,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 1).docx · Гарантия качества товара · абз. 7: «12 месяцев» → «24 месяцев»"
+    },
+    {
+      "mid": "v1-arith",
+      "type": "arithmetic",
+      "detected": true,
+      "seconds": 10.062546999994083,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 1).docx · Состав котельной · абз. 9: «0,3 МВт» → «0,4 МВт»"
+    },
+    {
+      "mid": "v2-flow",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 5.937803560998873,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 2).docx · Поставляемое оборудование · абз. 1: «9,0» → «18,0»"
+    },
+    {
+      "mid": "v2-thr",
+      "type": "threshold_mismatch",
+      "detected": true,
+      "seconds": 6.0574295519982115,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 2).docx · Строительные решения · абз. 3: «1,80 м» → «2,00 м»"
+    },
+    {
+      "mid": "v2-unit",
+      "type": "unit_mismatch",
+      "detected": true,
+      "seconds": 6.651308025997423,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 2).docx · Гарантийные обязательства · абз. 5: «календарных» → «рабочих»"
+    },
+    {
+      "mid": "v2-guar",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 8.373130886000581,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 2).docx · Гарантия качества товара · абз. 7: «36 месяцев» → «48 месяцев»"
+    },
+    {
+      "mid": "v2-arith",
+      "type": "arithmetic",
+      "detected": true,
+      "seconds": 6.147633557993686,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 2).docx · Состав котельной · абз. 9: «0,2 МВт» → «0,3 МВт»"
+    },
+    {
+      "mid": "v3-flow",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 5.786280082000303,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 3).docx · Поставляемое оборудование · абз. 1: «12,0» → «24,0»"
+    },
+    {
+      "mid": "v3-thr",
+      "type": "threshold_mismatch",
+      "detected": true,
+      "seconds": 7.863493415003177,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 3).docx · Строительные решения · абз. 3: «2,50 м» → «2,60 м»"
+    },
+    {
+      "mid": "v3-unit",
+      "type": "unit_mismatch",
+      "detected": true,
+      "seconds": 9.52211927499593,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 3).docx · Гарантийные обязательства · абз. 5: «календарных» → «рабочих»"
+    },
+    {
+      "mid": "v3-guar",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 6.452187762995891,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 3).docx · Гарантия качества товара · абз. 7: «18 месяцев» → «30 месяцев»"
+    },
+    {
+      "mid": "v3-arith",
+      "type": "arithmetic",
+      "detected": true,
+      "seconds": 9.966471569998248,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 3).docx · Состав котельной · абз. 9: «0,6 МВт» → «0,7 МВт»"
+    },
+    {
+      "mid": "v4-flow",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 6.363044475998322,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 4).docx · Поставляемое оборудование · абз. 1: «6,0» → «12,0»"
+    },
+    {
+      "mid": "v4-thr",
+      "type": "threshold_mismatch",
+      "detected": true,
+      "seconds": 7.398948820999067,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 4).docx · Строительные решения · абз. 3: «180 мм» → «230 мм»"
+    },
+    {
+      "mid": "v4-unit",
+      "type": "unit_mismatch",
+      "detected": true,
+      "seconds": 6.925187394001114,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 4).docx · Гарантийные обязательства · абз. 5: «календарных» → «рабочих»"
+    },
+    {
+      "mid": "v4-guar",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 8.853203407001274,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 4).docx · Гарантия качества товара · абз. 7: «48 месяцев» → «60 месяцев»"
+    },
+    {
+      "mid": "v4-arith",
+      "type": "arithmetic",
+      "detected": true,
+      "seconds": 11.817839303002984,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 4).docx · Состав котельной · абз. 9: «0,5 МВт» → «0,6 МВт»"
+    },
+    {
+      "mid": "v5-flow",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 8.472038686995802,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 5).docx · Поставляемое оборудование · абз. 1: «5,0» → «10,0»"
+    },
+    {
+      "mid": "v5-thr",
+      "type": "threshold_mismatch",
+      "detected": true,
+      "seconds": 7.7279502660021535,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 5).docx · Строительные решения · абз. 3: «2,00 м» → «2,20 м»"
+    },
+    {
+      "mid": "v5-unit",
+      "type": "unit_mismatch",
+      "detected": true,
+      "seconds": 7.102888077002717,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 5).docx · Гарантийные обязательства · абз. 5: «календарных» → «рабочих»"
+    },
+    {
+      "mid": "v5-guar",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 7.926898004996474,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 5).docx · Гарантия качества товара · абз. 7: «24 месяцев» → «36 месяцев»"
+    },
+    {
+      "mid": "v5-arith",
+      "type": "arithmetic",
+      "detected": true,
+      "seconds": 8.372464994994516,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 5).docx · Состав котельной · абз. 9: «0,3 МВт» → «0,4 МВт»"
+    },
+    {
+      "mid": "v6-flow",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 8.300887479999801,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 6).docx · Поставляемое оборудование · абз. 1: «7,5» → «15,0»"
+    },
+    {
+      "mid": "v6-thr",
+      "type": "threshold_mismatch",
+      "detected": true,
+      "seconds": 8.313646009999502,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 6).docx · Строительные решения · абз. 3: «2,75 м» → «2,85 м»"
+    },
+    {
+      "mid": "v6-unit",
+      "type": "unit_mismatch",
+      "detected": true,
+      "seconds": 7.004463660006877,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 6).docx · Гарантийные обязательства · абз. 5: «календарных» → «рабочих»"
+    },
+    {
+      "mid": "v6-guar",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 8.266704531997675,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 6).docx · Гарантия качества товара · абз. 7: «12 месяцев» → «24 месяцев»"
+    },
+    {
+      "mid": "v6-arith",
+      "type": "arithmetic",
+      "detected": true,
+      "seconds": 8.59233331699943,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 6).docx · Состав котельной · абз. 9: «0,3 МВт» → «0,4 МВт»"
+    },
+    {
+      "mid": "v7-flow",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 7.735978338998393,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 7).docx · Поставляемое оборудование · абз. 1: «9,0» → «18,0»"
+    },
+    {
+      "mid": "v7-thr",
+      "type": "threshold_mismatch",
+      "detected": true,
+      "seconds": 7.127278289997776,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 7).docx · Строительные решения · абз. 3: «200 мм» → «250 мм»"
+    },
+    {
+      "mid": "v7-unit",
+      "type": "unit_mismatch",
+      "detected": true,
+      "seconds": 6.83005566799693,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 7).docx · Гарантийные обязательства · абз. 5: «календарных» → «рабочих»"
+    },
+    {
+      "mid": "v7-guar",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 7.0460518969994155,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 7).docx · Гарантия качества товара · абз. 7: «36 месяцев» → «48 месяцев»"
+    },
+    {
+      "mid": "v7-arith",
+      "type": "arithmetic",
+      "detected": true,
+      "seconds": 8.717452140001114,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 7).docx · Состав котельной · абз. 9: «0,2 МВт» → «0,3 МВт»"
+    },
+    {
+      "mid": "v8-flow",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 5.567064003997075,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 8).docx · Поставляемое оборудование · абз. 1: «12,0» → «24,0»"
+    },
+    {
+      "mid": "v8-thr",
+      "type": "threshold_mismatch",
+      "detected": true,
+      "seconds": 7.125079041004938,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 8).docx · Строительные решения · абз. 3: «2,50 м» → «2,70 м»"
+    },
+    {
+      "mid": "v8-unit",
+      "type": "unit_mismatch",
+      "detected": true,
+      "seconds": 7.8109916469984455,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 8).docx · Гарантийные обязательства · абз. 5: «календарных» → «рабочих»"
+    },
+    {
+      "mid": "v8-guar",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 7.031510449996858,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 8).docx · Гарантия качества товара · абз. 7: «18 месяцев» → «30 месяцев»"
+    },
+    {
+      "mid": "v8-arith",
+      "type": "arithmetic",
+      "detected": true,
+      "seconds": 7.324309029005235,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 8).docx · Состав котельной · абз. 9: «0,6 МВт» → «0,7 МВт»"
+    },
+    {
+      "mid": "v9-flow",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 7.880869328997505,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 9).docx · Поставляемое оборудование · абз. 1: «6,0» → «12,0»"
+    },
+    {
+      "mid": "v9-thr",
+      "type": "threshold_mismatch",
+      "detected": true,
+      "seconds": 6.310097932997451,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 9).docx · Строительные решения · абз. 3: «2,80 м» → «2,90 м»"
+    },
+    {
+      "mid": "v9-unit",
+      "type": "unit_mismatch",
+      "detected": true,
+      "seconds": 7.156355851999251,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 9).docx · Гарантийные обязательства · абз. 5: «календарных» → «рабочих»"
+    },
+    {
+      "mid": "v9-guar",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 6.863707038995926,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 9).docx · Гарантия качества товара · абз. 7: «48 месяцев» → «60 месяцев»"
+    },
+    {
+      "mid": "v9-arith",
+      "type": "arithmetic",
+      "detected": true,
+      "seconds": 9.25270940700284,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 9).docx · Состав котельной · абз. 9: «0,5 МВт» → «0,6 МВт»"
+    },
+    {
+      "mid": "v10-flow",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 11.414829112996813,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 10).docx · Поставляемое оборудование · абз. 1: «5,0» → «10,0»"
+    },
+    {
+      "mid": "v10-thr",
+      "type": "threshold_mismatch",
+      "detected": true,
+      "seconds": 12.565894882005523,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 10).docx · Строительные решения · абз. 3: «100 мм» → «150 мм»"
+    },
+    {
+      "mid": "v10-unit",
+      "type": "unit_mismatch",
+      "detected": true,
+      "seconds": 7.758559772999433,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 10).docx · Гарантийные обязательства · абз. 5: «календарных» → «рабочих»"
+    },
+    {
+      "mid": "v10-guar",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 10.834718142003112,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 10).docx · Гарантия качества товара · абз. 7: «24 месяцев» → «36 месяцев»"
+    },
+    {
+      "mid": "v10-arith",
+      "type": "arithmetic",
+      "detected": true,
+      "seconds": 10.448614282999188,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 10).docx · Состав котельной · абз. 9: «0,3 МВт» → «0,4 МВт»"
+    },
+    {
+      "mid": "v11-flow",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 7.2425236540002516,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 11).docx · Поставляемое оборудование · абз. 1: «7,5» → «15,0»"
+    },
+    {
+      "mid": "v11-thr",
+      "type": "threshold_mismatch",
+      "detected": true,
+      "seconds": 6.353319390997058,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 11).docx · Строительные решения · абз. 3: «2,20 м» → «2,40 м»"
+    },
+    {
+      "mid": "v11-unit",
+      "type": "unit_mismatch",
+      "detected": true,
+      "seconds": 6.263588799003628,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 11).docx · Гарантийные обязательства · абз. 5: «календарных» → «рабочих»"
+    },
+    {
+      "mid": "v11-guar",
+      "type": "value_mismatch",
+      "detected": true,
+      "seconds": 6.135288354002114,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 11).docx · Гарантия качества товара · абз. 7: «12 месяцев» → «24 месяцев»"
+    },
+    {
+      "mid": "v11-arith",
+      "type": "arithmetic",
+      "detected": true,
+      "seconds": 6.538987009997072,
+      "fp_types": [],
+      "coords": "Приложение к ТЗ (вариант 11).docx · Состав котельной · абз. 9: «0,3 МВт» → «0,4 МВт»"
+    }
+  ]
+}

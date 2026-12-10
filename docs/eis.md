@@ -15,7 +15,7 @@ python -m reviser.eis download --limit 500
 python -m reviser.eis import путь/к/папке
 # 3. проверить: по умолчанию правила (бесплатно); --llm — через модель, с потолком расходов
 python -m reviser.eis check --limit 100
-python -m reviser.eis check --llm --budget-rub 300
+python -m reviser.eis check --llm --budget-rub 300 --workers 4
 # 4. статистика → data/eis/stats.json, data/eis/stats.md; в API — GET /api/eis/stats
 python -m reviser.eis stats
 ```
@@ -23,6 +23,25 @@ python -m reviser.eis stats
 Всё складывается в `data/eis/` (в git не попадает, см. `.gitignore`): `eis.sqlite` — каталог, `packages/<номер>/` —
 файлы закупки, `runs/<номер>/` — результат проверки (result.json, рецензия Word), `logs/` — журналы скачивания,
 `ftp/<регион>/` — архивы XML-извещений.
+
+## Массовая проверка (ZAKUP-84)
+
+* **Очередь.** `check` берёт закупки со скачанными файлами, которые ещё не проверены, упали в прошлый раз (сбой сети,
+  402 RouterAI) или чьи файлы изменились с прошлой проверки — отпечаток `runs.files_hash` по SHA-256 файлов ТЗ.
+  `--recheck` — перепроверить все.
+* **Воркеры.** `--workers N` — N закупок параллельно (конвейер в потоках, в SQLite пишет один поток).
+* **Без Word-рецензий.** В массовом режиме пишется только `runs/<номер>/result.json`; `--reports` — и рецензии.
+* **Падение не портит каталог.** Замечания закупки заменяются в одной транзакции; прерванная закупка остаётся в очереди.
+* **В фоне на сервере** — те же параметры через API:
+
+| Ручка | Что делает |
+|---|---|
+| `POST /api/eis/check` `{llm, model, workers, budget_rub, limit, recheck, offline}` | запустить (202; 409 — уже идёт; 404 — выгрузки нет) |
+| `GET /api/eis/check` | `{state: idle/running/stopping/done/stopped/failed, total, checked, failed, no_tz, cost_rub, current, started_at, finished_at}` |
+| `POST /api/eis/check/stop` | остановить после текущих закупок |
+
+  Параметры запуска лежат в `data/eis/batch.json`. Если сервер упал посреди проверки, при старте он продолжает её
+  с теми же параметрами — проверенные закупки пропускаются.
 
 ## Массовая выгрузка на сервере с российским IP (ZAKUP-82)
 

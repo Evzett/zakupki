@@ -14,6 +14,9 @@ GET  /api/jobs/{id}/review.zip  все рецензированные .docx (т�
 GET  /api/jobs/{id}/review/{n}  один рецензированный .docx
 GET  /api/eis/stats             статистика по выгрузке ЕИС (reviser/eis/stats.py), для экрана «Аналитика ЕИС»
 GET  /api/eis/notices           проверенные закупки выгрузки (?type=&customer= + фильтры stats), со ссылкой на пакет
+POST /api/eis/check             запустить проверку выгрузки в фоне (очередь, воркеры, продолжение после падения)
+GET  /api/eis/check             ход фоновой проверки: сколько в очереди, проверено, ошибок, потрачено ₽
+POST /api/eis/check/stop        остановить после текущих закупок
                                 (?year=&region=&method=&object= — срез; kpi, by_month, top_bad_norms)
 /api/packages/…, /api/jobs/{id}/files|findings|matrix|norms|report/preview — reviser/packages.py (экраны 01–07)
 
@@ -31,6 +34,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 
 from . import health as health_mod, logs, packages, retention, store
 from .config import LLM_BASE_URL, LLM_MODEL
@@ -59,6 +63,12 @@ async def lifespan(_app):
                                          llm_local=health_mod.is_local_url(LLM_BASE_URL), interrupted=stuck,
                                          retention_days=retention.retention_days() or None))
     retention.start_auto()
+    try:   # сервер упал посреди фоновой проверки выгрузки ЕИС — продолжаем (ZAKUP-84)
+        from .eis.batch import resume_interrupted
+        if resume_interrupted(_eis_root()):
+            log.info('продолжена проверка выгрузки ЕИС', extra=ctx(stage='startup'))
+    except Exception:  # noqa: BLE001 — выгрузка не должна мешать старту сервера
+        log.exception('не удалось продолжить проверку выгрузки ЕИС')
     yield
     log.info('сервер остановлен', extra=ctx(stage='shutdown'))
 
@@ -170,10 +180,15 @@ def review(job_id: str, errors: int = 1, review: int = 1, fixes: int = 1, dismis
     return packages.review_zip_response(job_id, errors=errors, review=review, fixes=fixes, dismissed=dismissed)
 
 
+def _eis_root() -> Path:
+    from .eis.store import ROOT as EIS_DEFAULT
+    return Path(os.environ.get('REVISER_EIS_DIR', EIS_DEFAULT))
+
+
 def _eis_db(year: int | None, region: str | None, method: str | None, object: str | None):  # noqa: A002
     from .eis.stats import filtered
-    from .eis.store import ROOT as EIS_DEFAULT, connect
-    root = Path(os.environ.get('REVISER_EIS_DIR', EIS_DEFAULT))
+    from .eis.store import connect
+    root = _eis_root()
     if not (root / 'eis.sqlite').exists():
         raise HTTPException(404, 'выгрузки ЕИС нет: python -m reviser.eis search / download / check')
     return filtered(connect(root), year, region, method, object)
@@ -208,3 +223,40 @@ def eis_notices(type: str | None = None, customer: str | None = None,  # noqa: A
         n['url'] = n['url'] or f'https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString={n["reg_number"]}'
     res['filters'] = {'year': year, 'region': region, 'method': method, 'object': object}
     return res
+
+
+class EisCheck(BaseModel):
+    llm: bool = False                    # по умолчанию правила, бесплатно
+    model: str | None = None
+    workers: int = Field(2, ge=1, le=16)
+    budget_rub: float | None = Field(None, ge=0)
+    limit: int | None = Field(None, ge=1)
+    recheck: bool = False                # перепроверить и те, чьи файлы не менялись
+    offline: bool = False                # статус НПА только из кэша
+
+
+@app.post('/api/eis/check', status_code=202)
+def eis_check_start(body: EisCheck | None = None):
+    """Массовая проверка выгрузки в фоне: только result.json, без Word-рецензий (ZAKUP-84)."""
+    from .eis.batch import RUNNER
+    b = body or EisCheck()
+    root = _eis_root()
+    if not (root / 'eis.sqlite').exists():
+        raise HTTPException(404, 'выгрузки ЕИС нет: python -m reviser.eis search / download / import')
+    try:
+        return RUNNER.start(root, use_llm=b.llm, model=b.model, workers=b.workers, budget_rub=b.budget_rub,
+                            limit=b.limit, recheck=b.recheck, norms_online=not b.offline)
+    except RuntimeError as e:
+        raise HTTPException(409, str(e)) from e
+
+
+@app.get('/api/eis/check')
+def eis_check_status():
+    from .eis.batch import RUNNER
+    return RUNNER.status()
+
+
+@app.post('/api/eis/check/stop')
+def eis_check_stop():
+    from .eis.batch import RUNNER
+    return RUNNER.stop()

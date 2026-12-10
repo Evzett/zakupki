@@ -103,5 +103,5 @@ def test_pdf_from_same_docx(tmp_path):
     import pymupdf
     with pymupdf.open(pdf) as doc:
         text = ''.join(page.get_text() for page in doc)
-    assert 'Отчёт ИИ-ревизора' in text and 'Мощность котельной' in text
+    assert 'Отчёт о проверке документации закупки' in text and 'Мощность котельной' in text   # 3c21193: без «ИИ-ревизор»
     assert not list(tmp_path.glob('pdf_*')) and not list(tmp_path.glob('lo_*')), 'временные папки не убраны'

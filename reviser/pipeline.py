@@ -30,9 +30,10 @@ log = logging.getLogger('reviser.pipeline')
 
 def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: bool = True,
         norms_online: bool = True, fixes: bool = True, progress=lambda stage: None,
-        live: dict | None = None, job_id: str | None = None) -> JobResult:
+        live: dict | None = None, job_id: str | None = None, reports: bool = True) -> JobResult:
     """live — словарь, куда пишется stats по ходу работы (шаги проверки на экране 07);
-    job_id — id проверки из store (для журнала), иначе новый."""
+    job_id — id проверки из store (для журнала), иначе новый;
+    reports=False — без Word-рецензий и сводного отчёта, только result.json (массовая проверка ЕИС, ZAKUP-84)."""
     t0 = time.perf_counter()
     paths = [Path(x) for x in paths]
     out_dir = Path(out_dir)
@@ -120,7 +121,8 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
                 + vague_findings(segments, use_llm=use_llm, model=model, norms=job.norms)
                 + structure_findings(segments, job.norms, files=job.files))
     if use_llm:
-        findings += semantic_findings(segments, model=model, stats=stats)
+        findings += semantic_findings(segments, model=model, stats=stats,
+                                      package_files=[f.name for f in job.files])
     findings = clean_findings(findings, segments, stats)
     if use_llm and fas_docs:
         for i, f in enumerate(findings):
@@ -138,9 +140,10 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
         stats['seconds_fixes'] = time.perf_counter() - t
 
     stage('report')
-    review_files = write_review(job, segments, review_src, out_dir / 'review')
-    summary = write_summary(job, out_dir / 'report.docx', segments)
-    job.downloads = {'report_docx': str(summary), 'review': [str(p) for p in review_files]}
+    if reports:
+        review_files = write_review(job, segments, review_src, out_dir / 'review')
+        summary = write_summary(job, out_dir / 'report.docx', segments)
+        job.downloads = {'report_docx': str(summary), 'review': [str(p) for p in review_files]}
     stats['seconds_total'] = time.perf_counter() - t0
     job.stats = stats
     job.stage = 'done'

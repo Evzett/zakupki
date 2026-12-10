@@ -81,6 +81,13 @@ def test_semantic_items_never_merged_with_each_other():
     assert len(clean_findings(items, [a, b])) == 2
 
 
+def test_sizes_are_variants():
+    """Пакет ЕИС с перчатками: «вес размером XS ≥ 6 г, S ≥ 6,5 г» — разные размеры, не противоречие."""
+    a, b = seg('a', 'Вес перчатки, 1 штука размером ХS Грамм >= 6'), seg('b', 'Вес перчатки, 1 штука размером L Грамм >= 7.5')
+    out = clean_findings([fnd('threshold_mismatch', 'Разные пороги: вес', [a, b], '≥ 6 Грамм vs ≥ 7,5 Грамм')], [a, b])
+    assert out == []
+
+
 def test_distinct_cancelled_norms_and_sp_editions_not_merged():
     a = seg('a', 'Применять СП 53-101-98 и СП 3.13130.2026')
     b = seg('b', 'Применять СНиП 2.04.05-91 и СП 131.13330.2025')

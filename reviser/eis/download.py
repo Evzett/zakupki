@@ -187,13 +187,17 @@ def find_7z() -> str | None:
 def _unpack_cmds(archive: Path, dest: Path) -> list[list[str]]:
     """Распаковщики, которые могут открыть этот архив, по порядку: 7-Zip, unrar (для .rar), bsdtar (.rar и .7z).
 
-    7z получает тип явно (-trar / -t7z): без кодека RAR он иначе ищет внутри файла знакомую сигнатуру и
+    7z получает тип явно (-trar, затем -trar5 / -t7z): без кодека RAR он иначе ищет внутри файла знакомую сигнатуру и
     «распаковывает» вложенный .docx на _rels/.rels, word/document.xml… вместо самого .docx.
     """
     kind = archive.suffix.lower().lstrip('.')
     cmds = []
     if (exe := find_7z()) and kind in _7z_formats(exe):
         cmds.append([exe, 'e', '-y', f'-t{kind}', f'-o{dest}', str(archive)])
+        # -trar в 7-Zip — только RAR4; RAR5 (сигнатура Rar!\x1a\x07\x01\x00) отдельный тип: «Is not archive».
+        # В выгрузке ЕИС 11.12 так не открывались 104 архива из 75 закупок
+        if kind == 'rar' and 'rar5' in _7z_formats(exe):
+            cmds.append([exe, 'e', '-y', '-trar5', f'-o{dest}', str(archive)])
     if kind == 'rar' and (exe := shutil.which('unrar')):
         cmds.append([exe, 'e', '-o+', '-y', str(archive), f'{dest}{os.sep}'])
     if exe := shutil.which('bsdtar'):

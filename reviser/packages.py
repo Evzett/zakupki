@@ -236,13 +236,14 @@ def start_check(pid: str, mode: str = 'full', model: str | None = None, etalon_i
             except Exception as exc:  # noqa: BLE001
                 # в БД — текст для экрана (без ключа API); в файл журнала — обезличенный, без имён файлов
                 err = redact_secrets(f'{type(exc).__name__}: {exc}')
-                store.update_job(jid, stage='failed', error=err, finished_at=store.now(),
-                                 progress=steps('failed', live))
-                store.update_package(pid, status='failed')
-                store.log('check_failed', pid, jid, error=redact_secrets(str(exc))[:300])
+                # сначала журнал, потом статус: кто ждёт «failed» (экран, тест журнала), видит и запись об ошибке
                 log.error('проверка упала', exc_info=exc,
                           extra=ctx(jid, live.get('_stage', 'queued'), round(_since(t0), 2),
                                     float((live.get('llm') or {}).get('cost_rub') or 0), package_id=pid))
+                store.log('check_failed', pid, jid, error=redact_secrets(str(exc))[:300])
+                store.update_job(jid, stage='failed', error=err, finished_at=store.now(),
+                                 progress=steps('failed', live))
+                store.update_package(pid, status='failed')
 
     threading.Thread(target=work, daemon=True).start()
     return jid

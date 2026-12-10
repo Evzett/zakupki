@@ -24,7 +24,7 @@ from pathlib import Path
 from .eis.download import ArchiveTooBig, unpack
 from .ingest import _KIND_RU, Unreadable, _has_images, _kind, find_soffice, have_converter, parse_docx, parse_pdf
 
-DOCS = {'.docx', '.doc', '.pdf', '.rtf'}
+DOCS = {'.docx', '.doc', '.pdf', '.rtf', '.odt'}
 ARCHIVES = {'.zip', '.rar', '.7z'}
 ACCEPTED = DOCS | ARCHIVES
 MAX_FILE = 50 * 1024 * 1024        # один файл (и файл внутри архива)
@@ -113,8 +113,8 @@ def classify(p: Path, name: str | None = None) -> dict:
         out = _pdf_state(p, info)
     elif kind == '.doc' and _OLE_ENCRYPTED in p.read_bytes():
         return {**info, 'note': 'файл защищён паролем — нужен файл без пароля'}
-    elif kind == '.rtf' and not have_converter():
-        return {**info, 'note': 'RTF без LibreOffice (или MS Word) на сервере не прочитать — сохраните в DOCX'}
+    elif kind in ('.rtf', '.odt') and not have_converter():
+        return {**info, 'note': f'{_KIND_RU[kind]} без LibreOffice (или MS Word) на сервере не прочитать — сохраните в DOCX'}
     else:
         out = {**info, 'readable': 'convert', 'note': 'старый формат — переведём в DOCX'}
     return {**out, 'note': out['note'] + lie} if out['readable'] != 'unsupported' else out

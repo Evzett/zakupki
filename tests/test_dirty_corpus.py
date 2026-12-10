@@ -123,7 +123,7 @@ def test_eis_import_unpacks_nested_rar_cp866_and_batch_checks(tmp_path):
         assert files['22_архив.rar']['status'] == 'failed' and '7-Zip' in files['22_архив.rar']['error']
 
     s = check_all(db, use_llm=False, norms_online=False, root=root, log=lambda *_: None)
-    assert s == {'checked': 1, 'failed': 0, 'cost_rub': 0.0}
+    assert (s['checked'], s['failed'], s['cost_rub']) == (1, 0, 0.0)
     run = dict(db.execute('select * from runs where reg_number=?', (REG,)).fetchone())
     # 8 разобранных — на полном окружении (LibreOffice + 7-Zip, как в CI); без них часть .doc/.rtf и RAR честно
     # уходит в failed, поэтому локально проверяем только, что пакет дошёл до конца и разобранное есть

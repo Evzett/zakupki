@@ -409,6 +409,8 @@ GET /api/jobs/{id}/report.pdf?errors=1&review=1&dismissed=0
 
 `GET /api/eis/notices?type=&customer=&year=&region=&method=&object=&page=1&per_page=50` (есть) — проверенные закупки для клика по типу ошибки или заказчику: `{items: [{reg_number, url, object, customer, method, price, published, findings, errors, types: [{type, name, count}], package_id}], total, type_name}`. Сначала закупки с большим числом замечаний. `package_id` — пакет ревизора с тем же номером закупки (экран пакета), `null` — открыть в ЕИС по `url`.
 
+`POST /api/eis/check`, `GET /api/eis/check`, `POST /api/eis/check/stop` (есть, ZAKUP-84) — массовая проверка выгрузки в фоне: очередь только из непроверенных, упавших и изменившихся закупок, параллельные воркеры, без Word-рецензий, продолжение после падения сервера. Поля — в [eis.md](eis.md#массовая-проверка-zakup-84).
+
 `POST /api/eis/refresh` — запустить выгрузку и проверку в фоне (P2: zakupki.gov.ru открывается только с российского
 IP или через `EIS_PROXY`, см. `docs/eis.md`). На демо показываем заранее посчитанную базу.
 

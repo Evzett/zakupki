@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
@@ -24,8 +24,8 @@ import { DownloadDialog, FixAllDialog, UploadDialog } from '@/components/mvp/Mvp
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { perFileCounts } from '@/lib/findings'
 import { formatDateTime } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 const PERIODS: { value: Period; label: string }[] = [
   { value: 'today', label: 'За сегодня' },
@@ -175,16 +175,8 @@ function MvpPackage({ id }: { id: string }) {
   }, [])
   useEffect(() => () => { if (fixTimer.current) clearTimeout(fixTimer.current) }, [])
 
-  // открытый файл: из адреса, иначе файл с наибольшим числом замечаний (как на макете — «Прил. 2»)
-  const defaultFile = useMemo(() => {
-    if (!files?.length) return null
-    const c = perFileCounts(all)
-    const total = (n: string) => (c.get(n)?.errors ?? 0) + (c.get(n)?.review ?? 0)
-    const readable = files.filter((f) => f.status === 'parsed' || f.status === 'converted')
-    return [...readable].sort((a, b) => total(b.name) - total(a.name))[0]?.name ?? files[0].name
-  }, [files, all])
-
-  const fileName = params.get('file') ?? defaultFile
+  // открытый файл — только из адреса: при входе в пакет ничего не открыто (ZAKUP-118)
+  const fileName = params.get('file')
   const file = files?.find((f) => f.name === fileName)
   const explicit = all?.find((f) => f.finding_id === params.get('f'))
 
@@ -340,7 +332,14 @@ function MvpPackage({ id }: { id: string }) {
               onCompare={() => setView('compare')}
             />
           )}
-          {view === 'compare' ? (
+          {view === 'document' && !fileName ? (
+            <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-2 rounded-[24px] bg-card px-9 py-6 text-center">
+              <p className="text-[16px] font-semibold text-ink">Выберите файл слева</p>
+              <p className="max-w-[420px] text-[14px] text-muted-foreground">
+                Откроется текст документа с подсвеченными замечаниями. Все расхождения между файлами — в «Таблице сравнения».
+              </p>
+            </div>
+          ) : view === 'compare' ? (
             <MvpCompare
               jobId={jobId}
               onOpenCell={(f, seg) => {
@@ -430,6 +429,66 @@ function MvpList() {
   const list = usePackages(query)
   const filters = useFilters()
   const filtered = FILTER_KEYS.some((k) => params.has(k))
+  const [dropFiles, setDropFiles] = useState<File[] | undefined>()
+  const [drag, setDrag] = useState(false)
+
+  // S0: пакетов ещё нет — стартовый экран из Figma (ZAKUP-118)
+  if (list.data && list.data.total === 0 && !filtered) {
+    const open = (fl: FileList | null) => {
+      setDropFiles(fl ? Array.from(fl) : undefined)
+      setUpOpen(true)
+    }
+    return (
+      <Frame root>
+        <div className="flex min-h-0 flex-1 flex-col items-center gap-4 pt-6">
+          <h1 className="text-[24px] leading-8 font-semibold text-ink">Проверка ТЗ перед публикацией закупки</h1>
+          <p className="max-w-[620px] text-center text-[14px] leading-5 text-muted-foreground">
+            Загрузите пакет документов заказчика. Ревизор найдёт противоречия между файлами, устаревшие ГОСТ и СП, размытые
+            формулировки и битые ссылки — и предложит правки.
+          </p>
+          <label
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDrag(true)
+            }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => {
+              e.preventDefault()
+              setDrag(false)
+              open(e.dataTransfer.files)
+            }}
+            className={cn(
+              'mt-2 flex w-full flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-[32px] border-2 border-dashed transition-colors',
+              drag ? 'border-primary bg-accent-soft' : 'border-primary/50 bg-accent-soft/60 hover:bg-accent-soft',
+            )}
+          >
+            <input
+              type="file"
+              multiple
+              accept=".doc,.docx,.rtf,.pdf,.zip,.rar,.7z"
+              className="hidden"
+              onChange={(e) => {
+                open(e.target.files)
+                e.target.value = ''
+              }}
+            />
+            <span className="flex size-16 items-center justify-center rounded-full bg-card">
+              <UploadIcon className="size-6 text-ink" />
+            </span>
+            <span className="text-[16px] font-semibold text-ink">Перетащите файлы пакета сюда</span>
+            <span className="text-[12px] text-muted-foreground">DOCX, DOC, RTF, PDF · до 50 МБ · можно архивом ZIP, RAR, 7z</span>
+            <span className="mt-2 rounded-full bg-ink px-5 py-2.5 text-[14px] font-semibold text-white">Выбрать файлы</span>
+          </label>
+          {isMock && (
+            <Link to="/mvp/kheta" className="text-[14px] text-muted-foreground">
+              Нет своего пакета? <span className="font-semibold text-primary">Посмотреть на примере →</span>
+            </Link>
+          )}
+        </div>
+        <UploadDialog open={upOpen} onOpenChange={setUpOpen} initialFiles={dropFiles} />
+      </Frame>
+    )
+  }
 
   return (
     <Frame root>
@@ -454,7 +513,14 @@ function MvpList() {
         </Button>
       </header>
 
-      <UploadDialog open={upOpen} onOpenChange={setUpOpen} />
+      <UploadDialog
+        open={upOpen}
+        onOpenChange={(v) => {
+          setUpOpen(v)
+          if (!v) setDropFiles(undefined)
+        }}
+        initialFiles={dropFiles}
+      />
 
       <section className="flex flex-1 flex-col gap-3.5 overflow-x-auto rounded-3xl bg-card px-5 pt-5 pb-3.5" aria-label="Все пакеты">
         <div className="flex flex-wrap items-center gap-2">

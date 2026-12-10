@@ -42,24 +42,25 @@ function formatSize(b: number): string {
 function readableHint(name: string): { label: string; ok: boolean } {
   const ext = /\.[^.]+$/.exec(name)?.[0].toLowerCase() ?? ''
   if (ext === '.docx' || ext === '.pdf') return { label: 'читается', ok: true }
-  if (ext === '.doc') return { label: 'старый формат', ok: true }
+  if (ext === '.doc' || ext === '.rtf') return { label: 'старый формат', ok: true }
+  if (ext === '.zip' || ext === '.rar' || ext === '.7z') return { label: 'архив — распакуем', ok: true }
   return { label: 'не читается', ok: false }
 }
 
-export function UploadDialog(props: { open: boolean; onOpenChange: (v: boolean) => void }) {
+export function UploadDialog(props: { open: boolean; onOpenChange: (v: boolean) => void; initialFiles?: File[] }) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent className={MODAL}>
-        {props.open && <UploadBody onOpenChange={props.onOpenChange} />}
+        {props.open && <UploadBody onOpenChange={props.onOpenChange} initialFiles={props.initialFiles} />}
       </DialogContent>
     </Dialog>
   )
 }
 
-function UploadBody({ onOpenChange }: { onOpenChange: (v: boolean) => void }) {
+function UploadBody({ onOpenChange, initialFiles }: { onOpenChange: (v: boolean) => void; initialFiles?: File[] }) {
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [files, setFiles] = useState<File[]>([])
+  const [files, setFiles] = useState<File[]>(initialFiles ?? [])
   const [drag, setDrag] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -78,8 +79,11 @@ function UploadBody({ onOpenChange }: { onOpenChange: (v: boolean) => void }) {
       const { id } = await api.uploadPackage(files)
       await api.checkPackage(id)
       onOpenChange(false)
-      toast.success('Пакет загружен', { description: 'Проверка запущена — страница пакета откроется.' })
-      navigate(`/mvp/${id}`)
+      toast.success('Пакет загружен', {
+        description: 'Идёт проверка — статус виден в списке пакетов.',
+        action: { label: 'Открыть', onClick: () => navigate(`/mvp/${id}`) },
+      })
+      navigate('/mvp')
     } catch (e) {
       toast.error('Не удалось загрузить пакет', { description: (e as Error).message })
     } finally {
@@ -98,7 +102,7 @@ function UploadBody({ onOpenChange }: { onOpenChange: (v: boolean) => void }) {
         ref={inputRef}
         type="file"
         multiple
-        accept=".doc,.docx,.pdf,.zip"
+        accept=".doc,.docx,.rtf,.pdf,.zip,.rar,.7z"
         className="hidden"
         onChange={(e) => {
           add(e.target.files)
@@ -127,7 +131,7 @@ function UploadBody({ onOpenChange }: { onOpenChange: (v: boolean) => void }) {
           <UploadIcon className="size-5 text-ink" />
         </span>
         <span className="text-[15px] font-semibold text-ink">Перетащите файлы пакета сюда</span>
-        <span className="text-[12px] text-muted-foreground">DOCX, DOC, PDF · до 50 МБ · можно архивом ZIP</span>
+        <span className="text-[12px] text-muted-foreground">DOCX, DOC, RTF, PDF · до 50 МБ · можно архивом ZIP, RAR, 7z</span>
       </button>
 
       {files.length > 0 && (

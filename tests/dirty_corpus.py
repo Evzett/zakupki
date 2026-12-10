@@ -114,6 +114,10 @@ def _scan_docx_bytes() -> bytes:
     return buf.getvalue()
 
 
+def _unrar() -> bool:
+    return bool(shutil.which('7z') or shutil.which('7za') or shutil.which('unrar') or shutil.which('bsdtar'))
+
+
 def _conv() -> bool:
     from reviser.ingest import have_converter
     return have_converter()
@@ -226,6 +230,7 @@ def build(dst: Path) -> list[Case]:
     put('21_архив_в_архиве.zip', _zip([('внутренний.zip', _zip([('ТЗ_вложенное.docx', _docx_bytes(TZ_LINES + ['Из вложенного архива.']))])),
                                        ('Описание.pdf', pdf)]),
         'архив внутри архива', 'archive', 'архив')
-    put('22_архив.rar', rar4_stored('TZ_rar.docx', _docx_bytes(TZ_LINES + ['Из архива RAR.'])), 'RAR (RAR 4, без сжатия)', 'archive', 'архив')
+    put('22_архив.rar', rar4_stored('TZ_rar.docx', _docx_bytes(TZ_LINES + ['Из архива RAR.'])), 'RAR (RAR 4, без сжатия)', 'archive',
+        'архив' if _unrar() else 'ошибка')   # без 7-Zip/unrar RAR не открыть — это честная «ошибка»
     put('23_битый.zip', b'PK\x03\x04' + b'\x00' * 40, 'битый ZIP', 'archive', 'ошибка', 'повреждён')
     return cases

@@ -110,7 +110,7 @@ def run(paths: list[Path], out_dir: Path, model: str | None = None, use_llm: boo
     findings = (check(reqs, segments, emb, stats) + norm_findings(job.norms, segments)
                 + check_norm_values(reqs, job.norms, segments, emb)
                 + xref_findings([s for s in segments if '#ocr' not in s.segment_id], job.files, review_src)
-                + vague_findings(segments, use_llm=use_llm, model=model)
+                + vague_findings(segments, use_llm=use_llm, model=model, norms=job.norms)
                 + structure_findings(segments, job.norms))
     if use_llm:
         findings += semantic_findings(segments, model=model, stats=stats)

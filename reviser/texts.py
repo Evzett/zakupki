@@ -91,21 +91,51 @@ def _sources() -> dict:
         return {}
 
 
+def _norm_files(n: NormRef) -> set[str]:
+    return {m.split('#', 1)[0] for m in n.mentions if '#' in m}
+
+
 def sources(f: Finding, norms: list[NormRef] | None = None) -> list[dict]:
-    """Ссылки карточки: статья 44-ФЗ, КоАП, решения ФАС по типу замечания и источник статуса НПА."""
+    """Ссылки карточки: нормы из самого документа, статья 44-ФЗ, КоАП и типовая практика ФАС."""
     out: list[dict] = []
-    if norms and f.type in ('norm_status', 'norm_format', 'norm_value'):
+    seen_norms: set[str] = set()
+    if norms:
         ev = {e.segment_id for e in f.evidence}
-        for n in norms:
-            if n.source_url and ev & set(n.mentions) and (n.code in f.title or n.status in ('cancelled', 'replaced')):
-                out.append({'kind': 'norm', 'title': n.code, 'url': n.source_url})
+        ev_files = {e.file for e in f.evidence}
+        if f.type in ('norm_status', 'norm_format', 'norm_value'):
+            for n in norms:
+                if n.source_url and ev & set(n.mentions) and (n.code in f.title or n.status in ('cancelled', 'replaced')):
+                    out.append({'kind': 'norm', 'title': n.code, 'url': n.source_url, 'summary': 'из текста документа'})
+                    seen_norms.add(n.code)
+        elif f.type == 'vague_requirement':
+            # Для размытых требований подтягиваем действующие нормы из того же фрагмента / файла документа
+            for n in norms:
+                if n.code in seen_norms or n.status in ('cancelled', 'replaced'):
+                    continue
+                if ev & set(n.mentions):
+                    out.append({'kind': 'norm', 'title': n.code, 'url': n.source_url or '',
+                                'summary': 'упомянуто в этом фрагменте документа'})
+                    seen_norms.add(n.code)
+                    if len(seen_norms) >= 3:
+                        break
+            if len(seen_norms) < 3:
+                for n in norms:
+                    if n.code in seen_norms or n.status in ('cancelled', 'replaced'):
+                        continue
+                    if ev_files & _norm_files(n):
+                        out.append({'kind': 'norm', 'title': n.code, 'url': n.source_url or '',
+                                    'summary': 'действующая норма из этого файла — можно сослаться'})
+                        seen_norms.add(n.code)
+                        if len(seen_norms) >= 3:
+                            break
     src = _sources().get(f.type) or {}
     if src.get('law'):
         out.append({'kind': 'law', 'title': src['law'], 'url': src.get('law_url')})
     if src.get('koap'):
         out.append({'kind': 'koap', 'title': src['koap'], 'url': src.get('koap_url')})
     for c in src.get('cases', [])[:2]:
-        out.append({'kind': 'fas', 'title': c.get('title', ''), 'url': c.get('url'), 'summary': c.get('summary', '')})
+        out.append({'kind': 'fas', 'title': c.get('title', ''), 'url': c.get('url'),
+                    'summary': c.get('summary', ''), 'typical': True})
     return out
 
 
@@ -114,9 +144,10 @@ def risk(f: Finding) -> str:
 
 
 def sources_text(f: Finding, norms: list[NormRef] | None = None) -> str:
-    """Строка «Основание: …» для комментария Word."""
+    """Строка «Основание: …» для комментария Word (только релевантные документу нормы и статья закона)."""
     items = sources(f, norms)
-    law = [s for s in items if s['kind'] in ('law', 'norm')]
-    fas = [s for s in items if s['kind'] == 'fas'][:1]
-    parts = [f'{s["title"]} ({s["url"]})' if s.get('url') else s['title'] for s in law + fas]
+    law = [s for s in items if s['kind'] in ('law', 'norm') and s.get('url')]
+    if not law:
+        law = [s for s in items if s['kind'] in ('law', 'norm')]
+    parts = [f'{s["title"]} ({s["url"]})' if s.get('url') else s['title'] for s in law[:3]]
     return 'Основание: ' + '; '.join(parts) if parts else ''
